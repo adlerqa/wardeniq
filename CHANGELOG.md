@@ -68,6 +68,12 @@
   default-password rule was told `"Password must have must not be the default
   password."` The routes now render each unmet rule as a clause
   (`"Password must not be the default password."`).
+- Dashboard now labels its counts as in-progress while a GitHub sync is
+  running: `/api/dashboard` reports the poller's sync state, and the
+  dashboard shows a note while ingesting, so a mid-sync snapshot is no
+  longer mistaken for a final number disagreeing with the repository list
+  (#177). The filtered repository route also now attaches the same
+  per-repo `pr_count` the unfiltered list already returned.
 - **GitHub poller no longer skips failed PRs, drops pages, or grows its error
   list without bound.** `sync_repo` previously advanced `last_synced` past a
   PR even when its ingest failed (the failure is swallowed by the tracked-job
