@@ -54,6 +54,14 @@
 
 ### Fixed
 
+- **"Analyze" on a repository now navigates to Code Analysis with that repo selected.**
+  The repo list offered Analyze for test-type repos, which Code Analysis
+  can never select (it loads app repos only), so the click landed on "no
+  repos yet" with a false "Repo selected" toast; Analyze is now disabled
+  with an explanatory tooltip for test-type repos. The navigation also
+  bypassed the shared view switch, leaving the breadcrumb on Settings and
+  the URL on #projects; it now records the cycles view, breadcrumb state,
+  URL hash, and saved nav state (#176).
 - **The combined E2E call: copied titles are dropped, its repeated evidence is printed once, and a context
   overflow is reported.** A tester's run on a CPU-only machine (qwen2.5:3b, `examples/sample-prd.md`) kept 16
   cases with only 11 distinct titles. The combined E2E call had written five business tests that were
