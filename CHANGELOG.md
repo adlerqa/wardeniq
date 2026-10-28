@@ -60,6 +60,16 @@
   default-password rule was told `"Password must have must not be the default
   password."` The routes now render each unmet rule as a clause
   (`"Password must not be the default password."`).
+- **GitHub poller no longer skips failed PRs, drops pages, or grows its error
+  list without bound.** `sync_repo` previously advanced `last_synced` past a
+  PR even when its ingest failed (the failure is swallowed by the tracked-job
+  wrapper), fetched only the first 30 PRs, and appended to `SYNC["errors"]`
+  without limit while `/api/sync/status` returns the whole list. The cursor
+  no longer advances past a failed PR that is newer than every PR ingested
+  in the same cycle (a failed PR in the middle can still be passed by a
+  newer success; the per-PR watermark is the follow-up), pull listing
+  paginates until a short page, and sync errors go through a capped
+  (most recent 100) recorder used by all three append sites.
 - **The combined E2E call: copied titles are dropped, its repeated evidence is printed once, and a context
   overflow is reported.** A tester's run on a CPU-only machine (qwen2.5:3b, `examples/sample-prd.md`) kept 16
   cases with only 11 distinct titles. The combined E2E call had written five business tests that were
