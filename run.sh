@@ -194,6 +194,19 @@ else
   COMPOSE=(docker compose -f docker-compose.app.yml -f docker-compose.mongodb.yml -f docker-compose.ollama.yml)
 fi
 
+# `docker compose ps -a` lists orphan containers by default: no compose file
+# here sets `name:`, so every set in this directory is the same Compose
+# project, and a stale container from another set (e.g. warden-mongod-percona
+# left over after switching back from the Percona set) shows up in this set's
+# listing. `--orphans=false` hides them; it exists since Compose v2.24.0
+# (#11220), so probe for it and fall back to plain `ps -a` on older Compose
+# rather than failing on an unknown flag.
+if docker compose ps --help 2>/dev/null | grep -q -- '--orphans'; then
+  PS_ORPHANS=(--orphans=false)
+else
+  PS_ORPHANS=()
+fi
+
 # Fail fast on a kernel MongoDB's tcmalloc allocator refuses to start on (see #27).
 # Applies to EITHER bundled MongoDB profile (Community or Percona — the Percona
 # validation in #41/PR #105 confirmed Percona's mongod hits the identical
@@ -267,17 +280,18 @@ check_port() { # $1 = port, $2 = container name, $3 = hint
 # warden-percona-setup are one-shot and exit 0 by design, so they must never
 # count as failures.
 #
-# Scoped to the current compose project ("${COMPOSE[@]}" ps -a), not the
-# global `docker ps -a --filter name=warden-`: a stale container from
-# ANOTHER compose set (e.g. warden-mongod-percona left over after switching
-# back from the Percona set) must not abort a healthy start of this set.
+# Scoped to the current compose project (`ps -a --orphans=false`, see
+# PS_ORPHANS above), not the global `docker ps -a --filter name=warden-`:
+# a stale container from ANOTHER compose set (e.g. warden-mongod-percona
+# left over after switching back from the Percona set) must not abort a
+# healthy start of this set.
 dead_containers() {
-  "${COMPOSE[@]}" ps -a --format '{{.Name}} {{.Status}}' 2>/dev/null \
+  "${COMPOSE[@]}" ps -a "${PS_ORPHANS[@]}" --format '{{.Name}} {{.Status}}' 2>/dev/null \
     | grep -E '^warden-(app|mongod1|mongod2|mongod3|mongot|mongod-percona|mongot-percona|ollama) ' \
     | grep -E ' (Exited|Dead)' || true
 }
 failing_containers() {
-  "${COMPOSE[@]}" ps -a --format '{{.Name}} {{.Status}}' 2>/dev/null \
+  "${COMPOSE[@]}" ps -a "${PS_ORPHANS[@]}" --format '{{.Name}} {{.Status}}' 2>/dev/null \
     | grep -E '^warden-(app|mongod1|mongod2|mongod3|mongot|mongod-percona|mongot-percona|ollama) ' \
     | grep -E ' (Exited|Dead|Restarting)|\(unhealthy\)' || true
 }

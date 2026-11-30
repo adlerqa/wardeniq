@@ -9,10 +9,17 @@ never the real 8001/11434 -- so the suite does not depend on those ports
 being free on the machine running it (review on #213).
 
 The fake `docker` models the two listings run.sh consults: the global
-`docker ps [-a]` (used by warden_publishes_port and, before the fix, by the
-dead-container check) and the project-scoped `docker compose ps -a` (used
-by the dead/failing-container checks since the fix -- a stale container
-from another compose set does not appear in it).
+`docker ps [-a]` (used by warden_publishes_port) and the project-scoped
+`docker compose ps -a --orphans=false` (used by the dead/failing-container
+checks). Note what the fake does NOT model: real `docker compose ps -a`
+lists orphan containers by default -- no compose file here sets `name:`,
+so every set in this directory is the same Compose project and a stale
+container from another set (e.g. warden-mongod-percona left over after
+switching back from the Percona set) shows up in this set's listing. The
+scoping in FAKE_COMPOSE_PS_A is therefore only faithful because run.sh
+passes `--orphans=false` (Compose >= 2.24.0, #11220); the flag itself is
+asserted by test_dead_container_check_passes_orphans_false, and the
+pre-flag fallback by test_old_compose_without_orphans_flag_still_reports_dead.
 """
 import contextlib
 import os
@@ -33,10 +40,25 @@ if [ "$1" = "info" ]; then
   exit 0
 fi
 if [ "$1" = "compose" ]; then
+  # `ps --help` probe: run.sh checks whether this Compose supports
+  # --orphans=false (v2.24.0+). FAKE_COMPOSE_NO_ORPHANS=1 simulates an
+  # older Compose whose help lists no such flag.
+  for arg in "$@"; do
+    if [ "$arg" = "--help" ]; then
+      echo "Usage: docker compose ps [OPTIONS] [SERVICE...]"
+      if [ "$FAKE_COMPOSE_NO_ORPHANS" != "1" ]; then
+        echo "      --orphans[=true]  Include orphaned services (not declared by project)"
+      fi
+      exit 0
+    fi
+  done
   # `ps`/`up` may sit behind -f flags (COMPOSE carries them when .env does
   # not pin COMPOSE_FILE), so scan all args, not just $2.
   for arg in "$@"; do
-    if [ "$arg" = "ps" ]; then echo "$FAKE_COMPOSE_PS_A"; exit 0; fi
+    if [ "$arg" = "ps" ]; then
+      [ -n "$FAKE_COMPOSE_PS_ARGV_LOG" ] && printf '%s\n' "$*" >> "$FAKE_COMPOSE_PS_ARGV_LOG"
+      echo "$FAKE_COMPOSE_PS_A"; exit 0
+    fi
   done
   for arg in "$@"; do
     if [ "$arg" = "up" ]; then [ -n "$FAKE_UP_MARKER" ] && touch "$FAKE_UP_MARKER"; fi
@@ -191,8 +213,10 @@ def test_stale_container_from_another_compose_set_does_not_abort(sandbox):
     # Review repro for the scoping fix: a stale warden-mongod-percona left
     # over after switching back from the Percona set. The GLOBAL `docker
     # ps -a` listing still shows it, but the current (community) project's
-    # `docker compose ps -a` listing does not -- and the start must succeed.
-    # Fails on the pre-fix run.sh, which consulted the global listing.
+    # `docker compose ps -a --orphans=false` listing does not -- and the
+    # start must succeed. Fails on the pre-fix run.sh, which consulted the
+    # global listing. (Real `ps -a` lists orphans by default, see the module
+    # docstring: the empty FAKE_COMPOSE_PS_A here is what --orphans=false buys.)
     r = _run(sandbox, env={
         "FAKE_PS_A": "warden-mongod-percona Exited (0) 3 days ago",
         "FAKE_COMPOSE_PS_A": ""})
@@ -215,3 +239,32 @@ def test_compose_up_failure_fails_fast_instead_of_waiting_5_minutes(sandbox):
     r = _run(sandbox, env={"FAKE_COMPOSE_FAIL": "1"})
     assert r.returncode == 1, r.stderr
     assert "docker compose up failed" in r.stderr
+
+
+def test_dead_container_check_passes_orphans_false(sandbox):
+    # Review on #213: real `docker compose ps -a` lists orphans by default
+    # (no `name:` set, so all sets in this directory are one project) --
+    # the scoping the fake models above only holds because run.sh passes
+    # `--orphans=false`. Assert the flag reaches the compose ps invocation.
+    # Fails on the pre-fix run.sh, which passes no such flag.
+    argv_log = sandbox[0] / "compose-ps-argv.log"
+    r = _run(sandbox, env={
+        "FAKE_COMPOSE_PS_A": "warden-ollama Exited (1) 2 minutes ago",
+        "FAKE_COMPOSE_PS_ARGV_LOG": str(argv_log)})
+    assert r.returncode == 1, r.stderr
+    assert "first failing container: warden-ollama" in r.stderr
+    assert "--orphans=false" in argv_log.read_text()
+
+
+def test_old_compose_without_orphans_flag_still_reports_dead(sandbox):
+    # Same dead container, old Compose (help lists no --orphans flag):
+    # run.sh must fall back to plain `ps -a` instead of failing on an
+    # unknown flag, and still report the dead container.
+    argv_log = sandbox[0] / "compose-ps-argv.log"
+    r = _run(sandbox, env={
+        "FAKE_COMPOSE_NO_ORPHANS": "1",
+        "FAKE_COMPOSE_PS_A": "warden-ollama Exited (1) 2 minutes ago",
+        "FAKE_COMPOSE_PS_ARGV_LOG": str(argv_log)})
+    assert r.returncode == 1, r.stderr
+    assert "first failing container: warden-ollama" in r.stderr
+    assert "--orphans=false" not in argv_log.read_text()

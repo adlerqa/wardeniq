@@ -69,6 +69,9 @@
   after startup is reported with its log lines immediately; and on a
   readiness timeout the first failing container is named before the app's
   boot-status text. Re-running while the stack is up is not a collision.
+  The dead-container check now passes `--orphans=false` (Compose >= 2.24.0),
+  so a stale container from another compose set no longer aborts a healthy
+  start; older Compose falls back to plain `ps -a`.
 - **"Analyze" on a repository now navigates to Code Analysis with that repo selected.**
   The repo list offered Analyze for test-type repos, which Code Analysis
   can never select (it loads app repos only), so the click landed on "no
