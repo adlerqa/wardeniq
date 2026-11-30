@@ -124,6 +124,30 @@ class TestSyncRepoRunningCounter:
         second.join(timeout=10)
         assert poller.SYNC["running"] == 0
 
+    def test_sync_repo_increments_under_lock(self, monkeypatch, _wired):
+        # The counter update is atomic across threads (#177 follow-up): hold
+        # SYNC_LOCK in this thread and a sync_repo() in another thread must
+        # block on the increment until the lock is released, instead of
+        # racing += 1 / -= 1 and losing an update.
+        store, seen = _wired
+        _github(monkeypatch, pulls=[{"number": 1,
+                                     "updated_at": "2026-11-01T00:00:00Z"}])
+        assert hasattr(poller.SYNC_LOCK, "acquire") \
+            and hasattr(poller.SYNC_LOCK, "release")
+        poller.SYNC_LOCK.acquire()
+        done = threading.Event()
+        try:
+            worker = threading.Thread(
+                target=lambda: (poller.sync_repo("r1"), done.set()))
+            worker.start()
+            assert not done.wait(timeout=2), \
+                "sync_repo finished while SYNC_LOCK was held"
+        finally:
+            poller.SYNC_LOCK.release()
+        assert done.wait(timeout=5)
+        assert seen == [1]
+        assert poller.SYNC["running"] == 0
+
     def test_dashboard_route_reports_counter(self, monkeypatch):
         import api.routes.system as system
 

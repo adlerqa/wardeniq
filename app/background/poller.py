@@ -24,7 +24,7 @@ import github
 
 from core.config import GITHUB_API
 from core.deps import _oid, current_poll_interval, project_github_token
-from core.state import SYNC, record_sync_error, store  # noqa: F401  (bare name-imports are safe:
+from core.state import SYNC, SYNC_LOCK, record_sync_error, store  # noqa: F401  (bare name-imports are safe:
                                      # both are mutated in place, never rebound)
 
 from workers.code_coverage_worker import ingest_pr_tracked
@@ -43,7 +43,11 @@ def sync_repo(rid: str):
     # repo-connect paths call sync_repo() directly in a thread, outside the
     # poller loop, so the dashboard note must show for those too — and a
     # counter keeps overlapping syncs from clearing each other's state.
-    SYNC["running"] += 1
+    # The increment/decrement run under SYNC_LOCK: += 1 / -= 1 are not
+    # atomic, so two threads racing could lose an update and leave the
+    # counter off by one.
+    with SYNC_LOCK:
+        SYNC["running"] += 1
     try:
         try:
             token = project_github_token(repo.get("project_id"))
@@ -95,7 +99,8 @@ def sync_repo(rid: str):
             newest = max(newest, upd)
         store.set_repo_synced(repo["id"], newest)
     finally:
-        SYNC["running"] -= 1
+        with SYNC_LOCK:
+            SYNC["running"] -= 1
 
 
 def _ts(iso):
@@ -116,14 +121,16 @@ def poller():
             # Hold the counter for the whole cycle (sync_repo adds one more
             # per repo): between repos the count must not drop to 0, or the
             # dashboard note would flicker off mid-cycle.
-            SYNC["running"] += 1
+            with SYNC_LOCK:
+                SYNC["running"] += 1
             for r in store.repos_watching():
                 sync_repo(str(r["_id"]))
             SYNC["last"] = time.time()
         except Exception as e:  # noqa: BLE001
             record_sync_error(f"poller: {e}")
         finally:
-            SYNC["running"] -= 1
+            with SYNC_LOCK:
+                SYNC["running"] -= 1
 
 
 _ACCEPTED_GH_ACTIONS = {"opened", "synchronize", "reopened"}

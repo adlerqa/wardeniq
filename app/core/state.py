@@ -27,10 +27,11 @@ time; it is never updated when `core.deps` (or the reembed worker) later does
 `state.embedder = <new Embedder>`, so any consumer that name-imported it would
 silently keep using a stale, pre-switch embedder forever.
 """
+import threading
+
 from core.config import DB_NAME, EMBED_DIM, MONGO_URI
 from embeddings import Embedder
 from store import Store
-
 store = Store(MONGO_URI, DB_NAME, EMBED_DIM)
 
 # Shared poller/sync status dict, read by /api/sync/status and written by the
@@ -58,6 +59,11 @@ def record_sync_error(msg):
     errors = SYNC["errors"]
     errors.append(msg)
     del errors[:-SYNC_ERROR_LIMIT]
+# Guards SYNC["running"] increments/decrements (#177 follow-up): += 1 / -= 1
+# are not atomic across threads, so the poller and a Sync-button thread can
+# occasionally lose an update and leave the counter off by one. Readers
+# (system.py, workers/registry.py) only test truthiness, so they need no lock.
+SYNC_LOCK = threading.Lock()
 
 # Placeholder — see module docstring. Populated by core/deps.py in Phase 2, before
 # any request-handling code runs. Annotated as a concrete Embedder (not Optional)
