@@ -229,10 +229,18 @@ if [ "${1:-}" = "--reset" ]; then
 fi
 
 # ── port pre-flight + container-state checks (#190) ───────────────────────
-# A host process already on 8001/11434 makes the matching bundled container
-# fail to bind, but the readiness loop used to hide that for a full 5 minutes
-# behind the app's boot-status text ("Preparing MongoDB search indexes…",
-# "No user accounts exist") — neither of which is the real cause. Fail fast.
+# A host process already on the app/Ollama port makes the matching bundled
+# container fail to bind, but the readiness loop used to hide that for a full
+# 5 minutes behind the app's boot-status text ("Preparing MongoDB search
+# indexes…", "No user accounts exist") — neither of which is the real cause.
+# Fail fast.
+#
+# Ports are overridable (WARDENIQ_APP_PORT / WARDENIQ_OLLAMA_PORT, defaulting
+# to 8001 / 11434) for contributors whose ports are taken, and the whole
+# pre-flight can be skipped with WARDENIQ_SKIP_PORT_CHECK=1 (used by the
+# test harness for scenarios that never reach it).
+APP_PORT="${WARDENIQ_APP_PORT:-8001}"
+OLLAMA_PORT="${WARDENIQ_OLLAMA_PORT:-11434}"
 port_in_use() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
 # A warden container already publishing the port (re-running run.sh while the
 # stack is up) is ours, not a collision.
@@ -248,6 +256,7 @@ if grep -q '^COMPOSE_FILE=' .env 2>/dev/null; then
   esac
 fi
 check_port() { # $1 = port, $2 = container name, $3 = hint
+  [ "${WARDENIQ_SKIP_PORT_CHECK:-0}" = "1" ] && return 0
   if port_in_use "$1" && ! warden_publishes_port "$2" "$1"; then
     echo "==> refusing to start: port $1 is already in use by another process" >&2
     echo "    ($3)" >&2
@@ -257,17 +266,22 @@ check_port() { # $1 = port, $2 = container name, $3 = hint
 # Long-running warden containers only: warden-setup, warden-ollama-pull and
 # warden-percona-setup are one-shot and exit 0 by design, so they must never
 # count as failures.
+#
+# Scoped to the current compose project ("${COMPOSE[@]}" ps -a), not the
+# global `docker ps -a --filter name=warden-`: a stale container from
+# ANOTHER compose set (e.g. warden-mongod-percona left over after switching
+# back from the Percona set) must not abort a healthy start of this set.
 dead_containers() {
-  docker ps -a --filter 'name=warden-' --format '{{.Names}} {{.Status}}' 2>/dev/null \
+  "${COMPOSE[@]}" ps -a --format '{{.Name}} {{.Status}}' 2>/dev/null \
     | grep -E '^warden-(app|mongod1|mongod2|mongod3|mongot|mongod-percona|mongot-percona|ollama) ' \
     | grep -E ' (Exited|Dead)' || true
 }
-ailing_containers() {
-  docker ps -a --filter 'name=warden-' --format '{{.Names}} {{.Status}}' 2>/dev/null \
+failing_containers() {
+  "${COMPOSE[@]}" ps -a --format '{{.Name}} {{.Status}}' 2>/dev/null \
     | grep -E '^warden-(app|mongod1|mongod2|mongod3|mongot|mongod-percona|mongot-percona|ollama) ' \
     | grep -E ' (Exited|Dead|Restarting)|\(unhealthy\)' || true
 }
-report_first_container() { # $1 = list from dead_containers/ailing_containers
+report_first_container() { # $1 = list from dead_containers/failing_containers
   local line name
   line="$(printf '%s\n' "$1" | head -1)"
   [ -n "$line" ] || return 1
@@ -277,9 +291,9 @@ report_first_container() { # $1 = list from dead_containers/ailing_containers
   return 0
 }
 
-check_port 8001 warden-app "stop the process on 8001, or stop the existing wardenIQ stack first"
+check_port "$APP_PORT" warden-app "stop the process on $APP_PORT, or stop the existing wardenIQ stack first"
 if [ "$OLLAMA_IN_SET" = "1" ]; then
-  check_port 11434 warden-ollama "a host Ollama is already on 11434 — use it instead of the bundled one: remove docker-compose.ollama.yml from COMPOSE_FILE in .env and set OLLAMA_URL_BUNDLED=http://host.docker.internal:11434, then run again"
+  check_port "$OLLAMA_PORT" warden-ollama "a host Ollama is already on $OLLAMA_PORT — use it instead of the bundled one: remove docker-compose.ollama.yml from COMPOSE_FILE in .env and set OLLAMA_URL_BUNDLED=http://host.docker.internal:11434, then run again"
 fi
 
 echo "==> building + starting wardenIQ"
@@ -300,7 +314,7 @@ echo "==> waiting for wardenIQ to become ready (replica set + model pulls can ta
 READY=""
 DEADLINE=$((SECONDS + 300))
 while [ "$SECONDS" -lt "$DEADLINE" ]; do
-  BOOT_JSON=$(curl -fsS http://localhost:8001/api/auth/boot-status 2>/dev/null) || BOOT_JSON=""
+  BOOT_JSON=$(curl -fsS http://localhost:$APP_PORT/api/auth/boot-status 2>/dev/null) || BOOT_JSON=""
   case "$BOOT_JSON" in
     *'"ready":true'*|*'"ready": true'*) READY=1; break ;;
   esac
@@ -312,13 +326,13 @@ done
 if [ -z "$READY" ]; then
   echo >&2
   echo "==> wardenIQ did not become ready within 5 minutes." >&2
-  echo "    Last boot status: ${BOOT_JSON:-no response from http://localhost:8001}" >&2
+  echo "    Last boot status: ${BOOT_JSON:-no response from http://localhost:$APP_PORT}" >&2
   echo >&2
   # Name the actually-failing container first: the boot-status text above is
   # the app's view ("Preparing MongoDB search indexes…") and misleads when
   # the real cause is a dead container (e.g. ollama failing to bind 11434).
-  if AILING="$(ailing_containers)" && [ -n "$AILING" ]; then
-    report_first_container "$AILING"
+  if FAILING="$(failing_containers)" && [ -n "$FAILING" ]; then
+    report_first_container "$FAILING"
   else
     echo "--- docker logs warden-app (last 50 lines) ---" >&2
     docker logs --tail 50 warden-app 2>&1 >&2 || true
@@ -332,5 +346,5 @@ if [ -z "$READY" ]; then
 fi
 
 echo
-echo "wardenIQ → http://localhost:8001"
+echo "wardenIQ → http://localhost:$APP_PORT"
 echo "Logs captured in ./logs/"

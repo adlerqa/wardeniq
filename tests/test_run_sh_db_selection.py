@@ -87,6 +87,10 @@ def _run(sandbox, env=None, kernel_version=None):
     full_env["PATH"] = f"{bin_dir}:{os.environ['PATH']}"
     if kernel_version:
         full_env["FAKE_KERNEL_VERSION"] = kernel_version
+    # These tests exercise the first-start DB selection, never the port
+    # pre-flight: skip it so they do not depend on 8001/11434 being free
+    # on the machine running them (review on #213).
+    full_env["WARDENIQ_SKIP_PORT_CHECK"] = "1"
     full_env.update(env or {})
     return subprocess.run(
         ["./run.sh"], cwd=tmp_path, env=full_env,
