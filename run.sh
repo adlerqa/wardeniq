@@ -200,7 +200,11 @@ fi
 # left over after switching back from the Percona set) shows up in this set's
 # listing. `--orphans=false` hides them; it exists since Compose v2.24.0
 # (#11220), so probe for it and fall back to plain `ps -a` on older Compose
-# rather than failing on an unknown flag.
+# rather than failing on an unknown flag. The call sites expand the array
+# as ${PS_ORPHANS[@]+"${PS_ORPHANS[@]}"}: run.sh runs under `set -u`, and
+# expanding an empty array aborts on the stock macOS bash (3.2); the
+# portable form expands to nothing when the array is empty. CI cannot see
+# this (Linux bash 5 accepts the bare form), so do not "simplify" it back.
 if docker compose ps --help 2>/dev/null | grep -q -- '--orphans'; then
   PS_ORPHANS=(--orphans=false)
 else
@@ -286,12 +290,12 @@ check_port() { # $1 = port, $2 = container name, $3 = hint
 # left over after switching back from the Percona set) must not abort a
 # healthy start of this set.
 dead_containers() {
-  "${COMPOSE[@]}" ps -a "${PS_ORPHANS[@]}" --format '{{.Name}} {{.Status}}' 2>/dev/null \
+  "${COMPOSE[@]}" ps -a ${PS_ORPHANS[@]+"${PS_ORPHANS[@]}"} --format '{{.Name}} {{.Status}}' 2>/dev/null \
     | grep -E '^warden-(app|mongod1|mongod2|mongod3|mongot|mongod-percona|mongot-percona|ollama) ' \
     | grep -E ' (Exited|Dead)' || true
 }
 failing_containers() {
-  "${COMPOSE[@]}" ps -a "${PS_ORPHANS[@]}" --format '{{.Name}} {{.Status}}' 2>/dev/null \
+  "${COMPOSE[@]}" ps -a ${PS_ORPHANS[@]+"${PS_ORPHANS[@]}"} --format '{{.Name}} {{.Status}}' 2>/dev/null \
     | grep -E '^warden-(app|mongod1|mongod2|mongod3|mongot|mongod-percona|mongot-percona|ollama) ' \
     | grep -E ' (Exited|Dead|Restarting)|\(unhealthy\)' || true
 }

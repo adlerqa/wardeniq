@@ -23,6 +23,7 @@ pre-flag fallback by test_old_compose_without_orphans_flag_still_reports_dead.
 """
 import contextlib
 import os
+import re
 import shutil
 import socket
 import stat
@@ -268,3 +269,34 @@ def test_old_compose_without_orphans_flag_still_reports_dead(sandbox):
     assert r.returncode == 1, r.stderr
     assert "first failing container: warden-ollama" in r.stderr
     assert "--orphans=false" not in argv_log.read_text()
+
+
+def test_ps_orphans_expansion_is_portable_for_bash_32():
+    # Review on #213: run.sh runs under `set -u`, and on the stock macOS
+    # bash (3.2) expanding an empty array aborts with "unbound variable" --
+    # so on an older Compose the PS_ORPHANS=() branch would crash instead
+    # of falling back. The portable form is
+    # ${PS_ORPHANS[@]+"${PS_ORPHANS[@]}"}. CI cannot see the crash (Linux
+    # bash 5 accepts the bare form), so this pins the expansion textually
+    # in both call sites, and checks the form's semantics directly: empty
+    # expands to nothing, non-empty to the flag, both under `set -u`.
+    run_sh = (REPO_ROOT / "run.sh").read_text()
+    for fn in ("dead_containers", "failing_containers"):
+        m = re.search(rf"{fn}\(\) \{{(.*?)\n\}}", run_sh, re.S)
+        assert m is not None, fn
+        body = m.group(1)
+        assert '${PS_ORPHANS[@]+"${PS_ORPHANS[@]}"}' in body, fn
+        # Bare "${PS_ORPHANS[@]}" must not appear outside the portable
+        # form (the portable form itself contains it after `[@]+`).
+        assert not re.search(r'(?<!\[@]\+)"\$\{PS_ORPHANS\[@\]\}"', body), fn
+    snippet = (
+        'set -u\n'
+        'PS_ORPHANS=()\n'
+        'out=$(printf "<%s>" ${PS_ORPHANS[@]+"${PS_ORPHANS[@]}"})\n'
+        '[ "$out" = "<>" ] || exit 1\n'
+        'PS_ORPHANS=(--orphans=false)\n'
+        'out=$(printf "<%s>" ${PS_ORPHANS[@]+"${PS_ORPHANS[@]}"})\n'
+        '[ "$out" = "<--orphans=false>" ] || exit 2\n'
+    )
+    r = subprocess.run(["bash", "-c", snippet], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
