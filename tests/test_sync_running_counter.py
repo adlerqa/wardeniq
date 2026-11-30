@@ -40,10 +40,12 @@ class _FakeGitHub:
         self.pulls = pulls or []
         self.error = error
 
-    def list_pulls(self, owner, name, state="all", per_page=30):
+    def list_pulls(self, owner, name, state="all", per_page=30, page=1):
         if self.error is not None:
             raise self.error
-        return list(self.pulls)
+        # sync_repo paginates (#178): one page of pulls, then an empty page
+        # so the loop stops (len(batch) < per_page).
+        return list(self.pulls) if page == 1 else []
 
 
 def _repo():
@@ -62,9 +64,16 @@ def _wired(monkeypatch):
     monkeypatch.setattr(poller, "SYNC",
                         {"running": 0, "last": None, "ingested": 0,
                          "mapped": 0, "errors": []})
+    # record_sync_error writes to core.state's own SYNC, not the patched
+    # dict above -- point it at the fake so error assertions can read it.
+    monkeypatch.setattr(poller, "record_sync_error",
+                        lambda msg: poller.SYNC["errors"].append(msg))
 
     def _ingest(repo, pr):
         seen.append(poller.SYNC["running"])
+        # sync_repo treats a None return as a swallowed ingest failure
+        # (#211), so a successful ingest must return a pr id.
+        return "pr-1"
 
     monkeypatch.setattr(poller, "ingest_pr_tracked", _ingest)
     return store, seen
@@ -105,6 +114,7 @@ class TestSyncRepoRunningCounter:
             max_seen.append(poller.SYNC["running"])
             entered.wait(timeout=10)
             release.wait(timeout=10)
+            return "pr-1"
 
         monkeypatch.setattr(poller, "ingest_pr_tracked", _blocking_ingest)
         _github(monkeypatch, pulls=[{"number": 1,
