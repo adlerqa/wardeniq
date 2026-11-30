@@ -62,6 +62,12 @@
   bypassed the shared view switch, leaving the breadcrumb on Settings and
   the URL on #projects; it now records the cycles view, breadcrumb state,
   URL hash, and saved nav state (#176).
+- Password-policy failure messages now read as grammatical sentences (#173).
+  The password-change routes built the message as `"Password must have "`
+  followed by the bare requirement fragments, so a password failing only the
+  default-password rule was told `"Password must have must not be the default
+  password."` The routes now render each unmet rule as a clause
+  (`"Password must not be the default password."`).
 - **The combined E2E call: copied titles are dropped, its repeated evidence is printed once, and a context
   overflow is reported.** A tester's run on a CPU-only machine (qwen2.5:3b, `examples/sample-prd.md`) kept 16
   cases with only 11 distinct titles. The combined E2E call had written five business tests that were
