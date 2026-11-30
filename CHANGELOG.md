@@ -39,6 +39,14 @@
 
 ### Changed
 
+- **`app/test_plan.py` is now `app/testplan.py`, and dead code is removed (#199).**
+  The module rename (with its two import sites) avoids pytest collecting it
+  as a test module. Also removed: the shadowed `derive_row_fields`
+  implementation in `app/sheet_import.py` (the back-compat alias of the same
+  name, which defers to `derive_row_fields_loose`, stays), the unused
+  `search_code_chunks` in `app/store/code_coverage.py`, the `String_clean` /
+  `re_sub` aliases in `app/validator.py`, and two unused locals in the
+  test-plan fallback builder. No behaviour changes.
 - **Clearer notifications.** Toasts now have a warning style for an action that worked
   but not completely. It is used when a user is created but the invitation email could
   not be sent (on invite and on resend), and when a project is created but its access
