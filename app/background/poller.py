@@ -39,55 +39,63 @@ def sync_repo(rid: str):
     if provider != "github":
         # GitLab MR polling is webhook-driven; skip in the poller.
         return
+    # Count active syncs, not a boolean (#177): the Sync button and
+    # repo-connect paths call sync_repo() directly in a thread, outside the
+    # poller loop, so the dashboard note must show for those too — and a
+    # counter keeps overlapping syncs from clearing each other's state.
+    SYNC["running"] += 1
     try:
-        token = project_github_token(repo.get("project_id"))
-        # Ingest ALL PRs (including already-merged ones) — a feature may have
-        # merged PRs from before it was tracked in wardenIQ. Users can exclude
-        # individual PRs from Gap Analysis afterwards (see set_pr_excluded).
-        # Paginate: a single per_page=30 page silently drops PRs on busy repos.
-        # list_pulls is sorted by updated_at descending, so once a PR is no
-        # newer than the last sync, no later page can hold anything new —
-        # stop fetching instead of paging through the whole history on every
-        # cycle (#178). A missing/unparseable timestamp maps to 0 and never
-        # triggers the stop; last == 0 means "never synced", which must fetch
-        # everything.
-        last = repo.get("last_synced", 0)
-        client = github.GitHub(token, GITHUB_API)
-        pulls = []
-        page = 1
-        while True:
-            batch = client.list_pulls(
-                repo["owner"], repo["name"], state="all", per_page=30, page=page)
-            pulls.extend(batch)
-            if len(batch) < 30:
-                break
-            if last > 0 and any(
-                    0 < _ts(pr.get("updated_at")) <= last for pr in batch):
-                break
-            page += 1
-    except Exception as e:  # noqa: BLE001
-        record_sync_error(f"{repo['full_name']} list: {e}")
-        return
-    newest = last
-    for pr in pulls:
-        upd = _ts(pr.get("updated_at"))
-        if upd <= last:
-            continue
         try:
-            ingested = ingest_pr_tracked(repo, pr)
+            token = project_github_token(repo.get("project_id"))
+            # Ingest ALL PRs (including already-merged ones) — a feature may have
+            # merged PRs from before it was tracked in wardenIQ. Users can exclude
+            # individual PRs from Gap Analysis afterwards (see set_pr_excluded).
+            # Paginate: a single per_page=30 page silently drops PRs on busy repos.
+            # list_pulls is sorted by updated_at descending, so once a PR is no
+            # newer than the last sync, no later page can hold anything new —
+            # stop fetching instead of paging through the whole history on every
+            # cycle (#178). A missing/unparseable timestamp maps to 0 and never
+            # triggers the stop; last == 0 means "never synced", which must fetch
+            # everything.
+            last = repo.get("last_synced", 0)
+            client = github.GitHub(token, GITHUB_API)
+            pulls = []
+            page = 1
+            while True:
+                batch = client.list_pulls(
+                    repo["owner"], repo["name"], state="all", per_page=30, page=page)
+                pulls.extend(batch)
+                if len(batch) < 30:
+                    break
+                if last > 0 and any(
+                        0 < _ts(pr.get("updated_at")) <= last for pr in batch):
+                    break
+                page += 1
         except Exception as e:  # noqa: BLE001
-            record_sync_error(f"{repo['full_name']}#{pr.get('number')} ingest: {e}")
-            continue
-        if ingested is None:
-            # run_tracked swallowed the failure and recorded the failed job;
-            # it returns None exactly in that case (ingest_pr returns a pr_id
-            # on success). Leave the cursor below this PR so the next cycle
-            # retries it instead of skipping it forever.
-            record_sync_error(
-                f"{repo['full_name']}#{pr.get('number')} ingest failed, will retry")
-            continue
-        newest = max(newest, upd)
-    store.set_repo_synced(repo["id"], newest)
+            record_sync_error(f"{repo['full_name']} list: {e}")
+            return
+        newest = last
+        for pr in pulls:
+            upd = _ts(pr.get("updated_at"))
+            if upd <= last:
+                continue
+            try:
+                ingested = ingest_pr_tracked(repo, pr)
+            except Exception as e:  # noqa: BLE001
+                record_sync_error(f"{repo['full_name']}#{pr.get('number')} ingest: {e}")
+                continue
+            if ingested is None:
+                # run_tracked swallowed the failure and recorded the failed job;
+                # it returns None exactly in that case (ingest_pr returns a pr_id
+                # on success). Leave the cursor below this PR so the next cycle
+                # retries it instead of skipping it forever.
+                record_sync_error(
+                    f"{repo['full_name']}#{pr.get('number')} ingest failed, will retry")
+                continue
+            newest = max(newest, upd)
+        store.set_repo_synced(repo["id"], newest)
+    finally:
+        SYNC["running"] -= 1
 
 
 def _ts(iso):
@@ -105,14 +113,17 @@ def poller():
         # Resolved each loop so an in-app change to the interval takes effect next cycle.
         time.sleep(current_poll_interval())
         try:
-            SYNC["running"] = True
+            # Hold the counter for the whole cycle (sync_repo adds one more
+            # per repo): between repos the count must not drop to 0, or the
+            # dashboard note would flicker off mid-cycle.
+            SYNC["running"] += 1
             for r in store.repos_watching():
                 sync_repo(str(r["_id"]))
             SYNC["last"] = time.time()
         except Exception as e:  # noqa: BLE001
             record_sync_error(f"poller: {e}")
         finally:
-            SYNC["running"] = False
+            SYNC["running"] -= 1
 
 
 _ACCEPTED_GH_ACTIONS = {"opened", "synchronize", "reopened"}

@@ -73,7 +73,10 @@
   dashboard shows a note while ingesting, so a mid-sync snapshot is no
   longer mistaken for a final number disagreeing with the repository list
   (#177). The filtered repository route also now attaches the same
-  per-repo `pr_count` the unfiltered list already returned.
+  per-repo `pr_count` the unfiltered list already returned. The sync flag
+  is a count of active syncs, set inside `sync_repo()` as well as the
+  poller loop, so the note also shows for a manual Sync or a repo connect,
+  and overlapping syncs cannot clear each other's state.
 - **GitHub poller no longer skips failed PRs, drops pages, or grows its error
   list without bound.** `sync_repo` previously advanced `last_synced` past a
   PR even when its ingest failed (the failure is swallowed by the tracked-job

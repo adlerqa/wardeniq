@@ -39,7 +39,13 @@ store = Store(MONGO_URI, DB_NAME, EMBED_DIM)
 # annotation for SYNC" error (and the ~10 downstream errors it causes at SYNC's
 # call sites) is pre-existing docs/dev/REFACTOR_PLAN.md baseline debt, not something to
 # fix incidentally as part of this move.
-SYNC = {"running": False, "last": None, "ingested": 0, "mapped": 0, "errors": []}
+#
+# "running" is a COUNT of active syncs, not a boolean (#177): the Sync button
+# and repo-connect paths call sync_repo() directly in a thread, outside the
+# poller loop, so the flag must be set there too — and a counter keeps
+# overlapping syncs from clearing each other's state. 0 means idle; the
+# dashboard treats any nonzero value as "sync in progress".
+SYNC = {"running": 0, "last": None, "ingested": 0, "mapped": 0, "errors": []}
 
 # Bound on SYNC["errors"]: /api/sync/status returns the whole dict, so an
 # unbounded list grows the status payload forever (issue #178). All writers

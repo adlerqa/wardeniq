@@ -150,8 +150,8 @@ class TestDashboardSyncLabel:
 
         monkeypatch.setattr(system, "store", _FakeStore())
         monkeypatch.setattr(system, "SYNC",
-                            {"running": True, "last": None, "ingested": 7,
+                            {"running": 1, "last": None, "ingested": 7,
                              "mapped": 5, "errors": []})
         out = system.dashboard(request=None)
-        assert out["sync"] == {"running": True, "ingested": 7}
+        assert out["sync"] == {"running": 1, "ingested": 7}
         assert out["counts"]["pull_requests"] == 5
