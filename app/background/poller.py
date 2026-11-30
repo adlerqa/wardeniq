@@ -45,6 +45,13 @@ def sync_repo(rid: str):
         # merged PRs from before it was tracked in wardenIQ. Users can exclude
         # individual PRs from Gap Analysis afterwards (see set_pr_excluded).
         # Paginate: a single per_page=30 page silently drops PRs on busy repos.
+        # list_pulls is sorted by updated_at descending, so once a PR is no
+        # newer than the last sync, no later page can hold anything new —
+        # stop fetching instead of paging through the whole history on every
+        # cycle (#178). A missing/unparseable timestamp maps to 0 and never
+        # triggers the stop; last == 0 means "never synced", which must fetch
+        # everything.
+        last = repo.get("last_synced", 0)
         client = github.GitHub(token, GITHUB_API)
         pulls = []
         page = 1
@@ -54,11 +61,13 @@ def sync_repo(rid: str):
             pulls.extend(batch)
             if len(batch) < 30:
                 break
+            if last > 0 and any(
+                    0 < _ts(pr.get("updated_at")) <= last for pr in batch):
+                break
             page += 1
     except Exception as e:  # noqa: BLE001
         record_sync_error(f"{repo['full_name']} list: {e}")
         return
-    last = repo.get("last_synced", 0)
     newest = last
     for pr in pulls:
         upd = _ts(pr.get("updated_at"))

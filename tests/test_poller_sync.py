@@ -62,6 +62,7 @@ class _FakeGitHub:
     def __init__(self, pulls, fail_list=False):
         self._pulls = pulls
         self._fail_list = fail_list
+        self.pages = []  # page numbers requested, in order
 
     def __call__(self, token, api):
         return self
@@ -69,6 +70,7 @@ class _FakeGitHub:
     def list_pulls(self, owner, name, state="all", per_page=30, page=1):
         if self._fail_list:
             raise RuntimeError("boom")
+        self.pages.append(page)
         start = (page - 1) * per_page
         return self._pulls[start:start + per_page]
 
@@ -96,6 +98,7 @@ def _install_github(monkeypatch, pulls, fail_list=False):
     fake = _FakeGitHub(pulls, fail_list=fail_list)
     monkeypatch.setattr(poller, "github",
                         types.SimpleNamespace(GitHub=lambda t, a: fake))
+    return fake
 
 
 def test_failed_ingest_does_not_advance_cursor(sync_env, monkeypatch):
@@ -140,3 +143,31 @@ def test_sync_errors_capped(sync_env, monkeypatch):
     poller.sync_repo("repo1")
     assert len(SYNC["errors"]) <= 100
     assert SYNC["errors"][-1].endswith("list: boom")
+
+
+def test_idle_repo_stops_after_first_page(sync_env, monkeypatch):
+    """300 PRs, none newer than the last sync: one list_pulls call, no ingest.
+
+    Before the early stop this fetched 10 full pages plus an empty one per
+    cycle; list_pulls is sorted updated-descending, so the first old PR on
+    page 1 already proves no later page can hold anything new.
+    """
+    prs = [_pr(n, "2026-10-19T00:00:00Z") for n in range(1, 301)]
+    fake = _install_github(monkeypatch, prs)
+    poller.sync_repo("repo1")
+    assert fake.pages == [1]
+    assert sync_env["calls"] == []
+    assert sync_env["store"].repos.synced == [
+        ("repo1", _ts("2026-10-20T00:00:00Z"))]
+
+
+def test_mixed_page_stops_once_old_prs_appear(sync_env, monkeypatch):
+    """A page holding new and old PRs stops the fetch after that page."""
+    new = [_pr(n, "2026-10-23T00:00:00Z") for n in range(1, 6)]
+    old = [_pr(n, "2026-10-19T00:00:00Z") for n in range(6, 301)]
+    fake = _install_github(monkeypatch, new + old)
+    poller.sync_repo("repo1")
+    assert fake.pages == [1]
+    assert sync_env["calls"] == [1, 2, 3, 4, 5]
+    assert sync_env["store"].repos.synced == [
+        ("repo1", _ts("2026-10-23T00:00:00Z"))]
