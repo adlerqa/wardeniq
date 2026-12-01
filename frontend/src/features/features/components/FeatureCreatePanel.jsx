@@ -15,7 +15,7 @@ export default function FeatureCreatePanel() {
             <input id="f-name" placeholder="e.g: Login" />
           </div>
           <div>
-            <label htmlFor="Ticket key (optional)">Ticket key (optional)</label>
+            <label htmlFor="f-key">Ticket key (optional)</label>
             <select id="f-key">
               <option value="">No Jira ticket</option>
             </select>

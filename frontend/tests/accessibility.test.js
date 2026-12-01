@@ -39,7 +39,7 @@ async function renderModule(path) {
   return renderToStaticMarkup(createElement(module.default));
 }
 
-function createDocument(markup) {
+function createDocument(markup, { revealAllHidden = true } = {}) {
   const dom = new JSDOM(
     `<!doctype html><html lang="en"><head><title>Accessibility test</title></head><body>${markup}</body></html>`,
     {
@@ -48,9 +48,13 @@ function createDocument(markup) {
       url: "http://localhost/",
     },
   );
-  dom.window.document.querySelectorAll("[hidden]").forEach((node) => {
-    node.removeAttribute("hidden");
-  });
+  if (revealAllHidden) {
+    dom.window.document.querySelectorAll("[hidden]").forEach((node) => {
+      node.removeAttribute("hidden");
+    });
+  } else {
+    dom.window.document.body.firstElementChild?.removeAttribute("hidden");
+  }
   return dom;
 }
 
@@ -150,6 +154,46 @@ async function audit(markup, populate) {
     `Axe violations:\n${JSON.stringify(failures, null, 2)}`,
   );
   dom.window.close();
+}
+
+async function auditRule(markup, rule) {
+  const dom = createDocument(markup, { revealAllHidden: false });
+  dom.window.eval(axe.source);
+  const results = await dom.window.axe.run(dom.window.document, {
+    runOnly: { type: "rule", values: [rule] },
+  });
+  const failures = results.violations.map((violation) => ({
+    id: violation.id,
+    nodes: violation.nodes.map((node) => node.target.join(" ")),
+    summary: violation.help,
+  }));
+  assert.equal(
+    failures.length,
+    0,
+    `Axe ${rule} violations:\n${JSON.stringify(failures, null, 2)}`,
+  );
+  dom.window.close();
+}
+
+const selectComponents = [
+  [
+    "Feature creation panel",
+    "/src/features/features/components/FeatureCreatePanel.jsx",
+  ],
+  [
+    "Project detail panel",
+    "/src/features/projects/components/ProjectDetailPanel.jsx",
+  ],
+  [
+    "Project list panel",
+    "/src/features/projects/components/ProjectListPanel.jsx",
+  ],
+];
+
+for (const [name, path] of selectComponents) {
+  test(`${name} selects have accessible names`, async () => {
+    await auditRule(await renderModule(path), "select-name");
+  });
 }
 
 test("Users screen has no WCAG 2 A/AA axe violations", async () => {
