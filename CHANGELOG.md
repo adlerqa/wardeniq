@@ -62,6 +62,13 @@
 
 ### Fixed
 
+- **Publishing a release now also builds the Docker image (#269).** The v0.3.0
+  tag push landed inside a GitHub incident (2026-11-04 09:35-11:43 UTC) and its
+  push event never started `docker-publish.yml`, so no `0.3.0` or `latest`
+  image existed until two manual runs. The workflow now also triggers on
+  `release: published`, so publishing the release builds the images even if
+  the tag-push event is ever lost again; in the normal case it rebuilds the
+  same image tags. A short Releasing checklist is now in CONTRIBUTING.md.
 - **`run.sh` fails fast on port collisions and dead containers instead of a
   misleading 5-minute readiness timeout (#190).** A host process already on
   8001/11434 (e.g. a host Ollama) is now caught before `docker compose up`,
