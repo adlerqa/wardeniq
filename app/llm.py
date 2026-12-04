@@ -67,7 +67,19 @@ DEFAULT_BASE = {
     # Groq is OpenAI-compatible and very fast (free tier available). It uses the same
     # /v1/chat/completions path as the openai branch below, so no special handling.
     "groq": "https://api.groq.com/openai",
+    # DeepSeek and NVIDIA are OpenAI-compatible too, so they use the same /v1/chat/completions
+    # branch as openai/groq. Their base URLs are fixed, so the user never types an endpoint.
+    # llama.cpp's own server (llama-server) runs on the user's computer and needs no API key.
+    # wardenIQ runs in Docker, where "localhost" is the container, so the default reaches the
+    # host as host.docker.internal. The Endpoint URL field overrides it.
+    "llamacpp": "http://host.docker.internal:8080",
+    "deepseek": "https://api.deepseek.com",
+    "nvidia": "https://integrate.api.nvidia.com",
 }
+
+
+# Providers that run on the user's own computer and work with no API key.
+KEYLESS_PROVIDERS = {"llamacpp", "openai-compatible"}
 
 
 # Models that reject an explicit `temperature` (GPT-5 / o-series and similar only
@@ -278,8 +290,12 @@ class LLM:
             url = f"{self.base_url}/chat/completions"
         else:
             url = f"{self.base_url}/v1/chat/completions"
-        headers = {"Authorization": f"Bearer {self.api_key}",
-                   "Content-Type": "application/json"}
+        headers = {"Content-Type": "application/json"}
+        # A local OpenAI-compatible server (llama.cpp, LM Studio, vLLM, Docker Model Runner)
+        # needs no key. Sending "Bearer " with nothing after it is an illegal header value
+        # and fails before any request leaves, so the header is added only when a key exists.
+        if self.api_key:
+            headers["Authorization"] = f"Bearer {self.api_key}"
         payload = {"model": self.model,
                    "response_format": {"type": "json_object"},
                    "messages": [{"role": "system", "content": system},
@@ -289,7 +305,11 @@ class LLM:
         # once we've seen that for a model we stop sending it (no wasted retries).
         if self.model not in _NO_CUSTOM_TEMPERATURE:
             payload["temperature"] = temperature
-        timeout = timeout_seconds or resolve_timeout(120.0)
+        # A local llama.cpp server loads its model into memory on the first request after it
+        # was idle, which took longer than 120 s in a real test (so pressing Save on a model
+        # that was not loaded yet failed with a timeout). It gets the same 300 s default as
+        # local Ollama; hosted providers keep 120 s.
+        timeout = timeout_seconds or resolve_timeout(300.0 if self.provider == "llamacpp" else 120.0)
         r = httpx.post(url, timeout=timeout, headers=headers, json=payload)
         # First time a model rejects the temperature: remember it, drop the param,
         # and retry once. Subsequent calls skip temperature upfront.
@@ -365,6 +385,10 @@ class LLM:
             # Config-state check (no free ping): a model + region is the minimum;
             # credentials may come from the IAM role, so we don't require api_key.
             return {"ok": bool(self.model and self.region), "provider": "bedrock"}
+        if self.provider in KEYLESS_PROVIDERS:
+            # A server the user runs themselves needs no key, so a key is not part of
+            # "configured": a model and an address are.
+            return {"ok": bool(self.model and self.base_url), "provider": self.provider}
         # hosted: we can't cheaply ping without spending a call; report config state
         return {"ok": bool(self.api_key and self.model), "provider": self.provider}
 

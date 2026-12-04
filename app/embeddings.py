@@ -168,9 +168,12 @@ class Embedder:
         # text-embedding-3 (and Gemini's compat endpoint) accept an output dimension.
         if self.provider in ("openai", "gemini") and self.dim:
             body["dimensions"] = self.dim
-        r = self._post(url,
-                       headers={"Authorization": f"Bearer {self.api_key}",
-                                "Content-Type": "application/json"}, json=body)
+        # Same as the LLM client: a keyless local server gets no Authorization header
+        # ("Bearer " with an empty key is an illegal header value).
+        headers = {"Content-Type": "application/json"}
+        if self.api_key:
+            headers["Authorization"] = f"Bearer {self.api_key}"
+        r = self._post(url, headers=headers, json=body)
         r.raise_for_status()
         data = r.json()
         u = data.get("usage") or {}

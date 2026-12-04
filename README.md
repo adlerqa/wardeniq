@@ -233,7 +233,7 @@ Prefer to seed the admin ahead of time? Set `ADMIN_EMAIL=you@company.com` in `.e
 
 ---
 
-Bring your own model — Ollama, OpenAI, Anthropic, Gemini, Mistral, Groq or Bedrock, all
+Bring your own model — Ollama, OpenAI, Anthropic, Gemini, Mistral, Groq, DeepSeek, NVIDIA, a local llama.cpp server or Bedrock, all
 configured in the same place:
 
 ![Configuration — LLM provider, model and embedding settings](docs/assets/configuration.png)

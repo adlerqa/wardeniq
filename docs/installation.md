@@ -49,7 +49,7 @@ services it connects to over `MONGO_URI` and an API key/endpoint. For real use
   tier: the **free M0 tier only allows 3**, so it **won't work** — you need a
   **dedicated M10+ tier** (or your own self-managed MongoDB with `mongot`).
 - **LLM/embeddings:** use a hosted provider (OpenAI, Anthropic, Gemini, Mistral, Groq,
-  AWS Bedrock, or any OpenAI-compatible endpoint) under **Configuration** after first
+  DeepSeek, NVIDIA, AWS Bedrock, or any OpenAI-compatible endpoint) under **Configuration** after first
   sign-in, instead of a local model.
 
 With both of those pointed at the cloud, you only ever run **one container** — the

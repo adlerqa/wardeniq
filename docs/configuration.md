@@ -312,7 +312,7 @@ the published-image (bring-your-own) flow it points at an Ollama you run yoursel
 the host — or switch to a hosted provider, below. Either way, remember to set **both**
 generation and embeddings. Under **Configuration → LLM** you can switch
 generation/analysis to a hosted provider — **OpenAI, Anthropic (Claude), Google Gemini,
-Mistral, Groq, AWS Bedrock, or any OpenAI-compatible endpoint** — by picking the provider,
+Mistral, Groq, DeepSeek, NVIDIA, a local llama.cpp server, AWS Bedrock, or any OpenAI-compatible endpoint** — by picking the provider,
 entering a model name, and pasting an API key (encrypted at rest). A **test** button does a
 live round-trip. Under **Configuration → Embeddings** you can move the embedding model to a
 hosted provider too (OpenAI, Gemini, Voyage AI, Bedrock, or OpenAI-compatible) — then
@@ -343,13 +343,74 @@ These are guidance, not guarantees.
 | If you want... | Use | Why |
 |---|---|---|
 | To try wardenIQ, or the fastest local run | `qwen2.5:3b` (the bundled default) | Keeps about 27 test cases per run in about 6 minutes. About a quarter of what it writes is duplicates, and it covers fewer requirements than the 7B. |
-| The best quality from a local model | `qwen2.5:7b` | Highest requirement coverage, few duplicates, no unparseable replies. Needs about 16 GB of RAM and takes about twice as long. |
+| A balanced local model (recommended) | `qwen3:4b-instruct-2507-q4_K_M` | In a second, larger benchmark (four documents, five real pull requests, a 16 GB Mac, single runs) it had the fewest invented facts of the four models run through the app (4% of cases, against 18% for `qwen2.5:3b` and 24% for `qwen2.5:7b`), the best pull-request precision (0.89) and the quickest pull-request jobs (7 to 8 minutes). It is a 2.5 GB download. |
+| More requirement coverage on one document | `qwen2.5:7b` | It had the highest requirement coverage in the first evaluation (one document, table below), but not in the second benchmark, where its pull-request jobs took longer and it invented more facts than `qwen3:4b-instruct`. It is no longer in the dropdown; a saved choice is kept. |
 | To avoid | `llama3.2:3b`, `gemma3:4b` | `llama3.2:3b` copies the prompt's own examples and lost more than half of what it wrote. `gemma3:4b` wrote few cases and sometimes returned replies the pipeline could not parse. |
 
 The smallest model that gave usable output in this evaluation is `qwen2.5:3b`. Hosted
 providers (OpenAI, Anthropic, Bedrock) were **not** benchmarked, so this page makes no
 claim about them. The bundled default is unchanged: the numbers show a trade-off
 between speed and quality, not a clear reason to ship a larger download to everyone.
+
+### Local models by memory
+
+The model dropdown for Ollama is a short list of fast, small models, grouped by the memory a
+computer needs to run them. "Memory" is system RAM, or GPU memory (VRAM) if you have a
+discrete GPU. A model needs roughly its download size plus 2-3 GB for the context window and
+the operating system. The same `ollama pull <model>` works on Windows, macOS and Linux.
+
+| Memory | Model | Download | Licence | Evaluated |
+|---|---|---|---|---|
+| Up to 8 GB | `qwen2.5:3b` (default) | 1.9 GB | Qwen Research Licence (not Apache; read its terms before commercial use) | Yes |
+| Up to 8 GB | `qwen3:4b-instruct-2507-q4_K_M` (recommended) | 2.5 GB | Apache 2.0 | Yes |
+| 32 GB | `qwen3:30b-a3b-instruct-2507-q4_K_M` | 19 GB | Apache 2.0 | No |
+
+The two rows marked "Yes" have been run through the evaluations. **The 30B model is a
+suggestion chosen by size and licence, not a measured result**, so run the evaluation (see
+[Running it yourself](#running-it-yourself)) before relying on it. It activates only about 3
+billion parameters per token, but it still needs the memory to hold all 19 GB.
+
+`qwen2.5:7b` and `granite3.3:8b` used to be listed under 16 GB. In the second benchmark (four
+documents, five real pull requests, a 16 GB Mac, single runs) both took longer on pull-request
+analysis than the 4B instruct model, without a clear quality gain: in the app `qwen2.5:7b` had 24% of its test cases
+with an invented fact, and `granite3.3:8b` took 37 minutes to generate, wrote 30 empty template
+cases out of 51 and had the weakest pull-request recall (0.42). They were removed from the
+dropdown, so the 16 GB group is empty and is not shown. A model you chose earlier stays selected.
+
+- **Models that think before answering are left out** (`gpt-oss`, `deepseek-r1`, and the larger
+  `qwen3` models such as `qwen3:8b`). wardenIQ asks Ollama for strict JSON and does not switch the
+  thinking off, so these are slow and their behaviour here is unknown.
+- **A saved model that is not in the list is kept.** If you chose another model earlier (or typed
+  one in), the dropdown shows it as the current setting instead of replacing it.
+- **Docker on macOS has no GPU.** The bundled Ollama container runs on the CPU there. Run
+  Ollama on your computer (the **Use Ollama on my computer** button) to use the Apple GPU.
+  On Windows and Linux, GPU use in Docker needs extra setup; Ollama on your computer uses a
+  supported NVIDIA, AMD or Apple GPU directly.
+- **DeepSeek and NVIDIA are named providers** with a fixed endpoint and a short model list, so
+  there is no URL to type: `deepseek-flash` (DeepSeek), and `nvidia/nemotron-3.5-lightning-30b-a3b`
+  or `minimaxai/minimax-m3.1-flash` (NVIDIA, which also hosts MiniMax). Both need an API key. They
+  have **not** been measured with wardenIQ, DeepSeek's and NVIDIA's free credits and limits are
+  set by them and change, and NVIDIA's JSON mode is untested here. If a model id is wrong or
+  retired, pressing Save shows the provider's error.
+- **llama.cpp runs locally with no API key and without Ollama.** Choose **llama.cpp server** as the
+  provider. The model list is the same three models as above, as Hugging Face GGUF repos (for example
+  `unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M`). Start the server with the command wardenIQ shows under
+  the box, which downloads the model on first start, then press Save:
+
+  ```bash
+  llama-server -hf unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M --port 8080 -c 8192
+  ```
+
+  Install llama.cpp from [github.com/ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp)
+  (`brew install llama.cpp` on macOS). Add `--host 0.0.0.0` on Linux so the wardenIQ container can
+  reach it. wardenIQ runs in Docker, so the default address is `http://host.docker.internal:8080`
+  (change it in **Endpoint URL**). A llama.cpp server answers with the one model it was started
+  with, so the dropdown tells you which command to run. **Docker Model Runner** (Docker Desktop)
+  is also llama.cpp underneath: pull a model with `docker model pull`, then use
+  `http://model-runner.docker.internal/engines` as the endpoint and type the model's name through
+  **Other OpenAI-compatible server**. Not measured with wardenIQ yet.
+- **Other servers need no API key either.** The advanced **Other OpenAI-compatible server** option
+  also works with the key left blank (for LM Studio, vLLM and similar).
 
 #### Results
 
