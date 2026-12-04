@@ -1433,14 +1433,24 @@ def diff_versions(llm, old_text: str, new_text: str, prev_cases) -> dict:
     except Exception as e:  # noqa: BLE001
         return {"keep": [c["id"] for c in prev_cases], "retire": [], "error": str(e)}
     valid = {c["id"] for c in prev_cases}
-    keep = [i for i in _response_list(data, "keep") if isinstance(i, str) and i in valid]
-    retire = [{"id": x["id"], "reason": str(x.get("reason", ""))[:300]}
-              for x in _response_list(data, "retire")
-              if isinstance(x, dict) and isinstance(x.get("id"), str) and x["id"] in valid]
-    retired_ids = {x["id"] for x in retire}
+    retire = []
+    retired_ids = set()
+    for x in _response_list(data, "retire"):
+        if (isinstance(x, dict) and isinstance(x.get("id"), str)
+                and x["id"] in valid and x["id"] not in retired_ids):
+            retired_ids.add(x["id"])
+            retire.append({"id": x["id"], "reason": str(x.get("reason", ""))[:300]})
+    # Retire wins over keep so an id listed in both lists is never carried forward.
+    keep = []
+    classified = set(retired_ids)
+    for i in _response_list(data, "keep"):
+        if isinstance(i, str) and i in valid and i not in classified:
+            classified.add(i)
+            keep.append(i)
     # any case not explicitly classified -> default keep (safe)
     for cid in valid:
-        if cid not in keep and cid not in retired_ids:
+        if cid not in classified:
+            classified.add(cid)
             keep.append(cid)
     return {"keep": keep, "retire": retire}
 
