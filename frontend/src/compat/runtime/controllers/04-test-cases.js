@@ -75,7 +75,15 @@ $("#tc-reset").onclick = async () => {
   $("#tc-feat").value = "";
   loadCases();
 };
+// Sequence guard for concurrent loadCases() calls: navigateTo("cases")
+// runs initCases() fire-and-forget while openFeatureTestCases() awaits a
+// second initCases() and then calls loadCases() again, so several fetches
+// can be in flight at once. A stale response must never paint over a
+// newer one (adlerqa/wardeniq#170: the list showed "0 matching test
+// cases" right after generation until Apply filters re-ran the load).
+let tcLoadSeq = 0;
 async function loadCases() {
+  const mySeq = ++tcLoadSeq;
   const qp = new URLSearchParams();
   const m = {
     project_id: $("#tc-proj").value,
@@ -95,6 +103,7 @@ async function loadCases() {
   skIn("#tc-list", skeleton.rows(8, "Loading test cases"));
   try {
     const r = await api("/api/test-cases?" + qp.toString());
+    if (mySeq !== tcLoadSeq) return; // a newer load started; discard this stale response
     $("#tc-list").innerHTML = r.items.length
       ? `<div class="testcase-list">` +
         caseListHeader("cases") +
@@ -143,6 +152,7 @@ async function loadCases() {
       }
     };
   } catch (e) {
+    if (mySeq !== tcLoadSeq) return; // a newer load started; do not paint the stale error
     $("#tc-list").innerHTML =
       `<div class="empty-state"><div class="empty-state-icon">!</div><h3>Couldn't load test cases</h3><p>${esc(e.message)}</p><button class="ghost" onclick="loadCases()">Retry</button></div>`;
   }
