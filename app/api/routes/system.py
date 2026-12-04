@@ -14,12 +14,14 @@ main.py (status; then dashboard/tags/RetrieveIn/retrieve; then sync_status,
 needed: store, BOOT, current_llm/current_poll_interval, and the core.config
 constants were already centralized in earlier phases.
 """
+from urllib.parse import urlsplit
+
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
 from core import state
 from core.bootstrap import BOOT
-from core.config import CASE_AUTO, GITHUB_TOKEN, STEP_AUTO, SUGGEST, VERSION
+from core.config import CASE_AUTO, GITHUB_TOKEN, GITLAB_BASE_URL, STEP_AUTO, SUGGEST, VERSION
 from core.deps import current_llm, current_poll_interval
 from core.security import _allowed_project_ids, _case_project_ids, _current_user
 from core.state import SYNC, store
@@ -48,9 +50,16 @@ def status():
 def dashboard(request: Request):
     allowed = _allowed_project_ids(_current_user(request))
     try:
-        return store.dashboard(project_ids=allowed)
+        payload = store.dashboard(project_ids=allowed)
     except Exception as e:  # noqa: BLE001
         raise HTTPException(500, str(e))
+    # Issue #177: dashboard and repository-list counts are fetched
+    # independently while PRs stream in during a sync, so a mid-sync snapshot
+    # can disagree with the repo list fetched seconds earlier. Surface the
+    # poller's state so the UI can label the counts as in-progress instead
+    # of presenting a mid-flight number as final.
+    payload["sync"] = {"running": SYNC["running"], "ingested": SYNC["ingested"]}
+    return payload
 
 
 @router.get("/api/tags")
@@ -87,7 +96,8 @@ def retrieve(req: RetrieveIn, request: Request):
 @router.get("/api/sync/status")
 def sync_status():
     return {**SYNC, "poll_interval_s": current_poll_interval(),
-            "github_authenticated": bool(GITHUB_TOKEN)}
+            "github_authenticated": bool(GITHUB_TOKEN),
+            "gitlab_host": urlsplit(GITLAB_BASE_URL).hostname}
 
 
 def _trunc(pipeline):

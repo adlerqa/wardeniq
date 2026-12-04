@@ -600,6 +600,9 @@
     color 0.15s,
     box-shadow 0.15s;
 }
+.sidebar nav button[hidden] {
+  display: none !important;
+}
 .sidebar nav button > svg {
   width: 20px;
   height: 20px;
@@ -672,6 +675,7 @@ button:disabled {
 
 /* Confirmation dialogs must sit ABOVE content modals (e.g. the reuse-sheets modal),
    otherwise a confirm triggered from inside a modal renders behind it. */
-#confirm-modal {
+#confirm-modal,
+#case-confirm {
   z-index: 80;
 }

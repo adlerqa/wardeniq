@@ -163,12 +163,26 @@ def build_version_transition_block(context: dict) -> str:
     impact_str = f"\nVERSION IMPACT SIGNALS:\n{json.dumps(impact, indent=2)}" if impact else ""
     return f"\nVERSION TRANSITION INTELLIGENCE:\n{summary or 'This generation is version-aware. Respect version changes before reusing coverage.'}{impact_str}\n"
 
-def build_rag_evidence_block(rag_context: dict | None, top_k: int = 8) -> str:
+def build_rag_evidence_block(rag_context: dict | None, top_k: int = 8,
+                             shown: dict | None = None, label: str = "") -> str:
+    """The retrieved evidence as text for a prompt.
+
+    `shown` is for a prompt that carries several of these blocks (the combined E2E call has
+    three, one per suite): pass the same dict to each. A summary or passage that an earlier
+    block already printed is then replaced by a short pointer to it (`label` names this block
+    for the pointers of later ones). In a real prompt the three blocks shared 10 of their 13
+    distinct lines, about 1,700 of 5,862 tokens, in a call whose reply then had too little
+    room. With `shown=None` (the default) the text is exactly what it always was."""
     if not rag_context or not isinstance(rag_context, dict):
         return "RAG EVIDENCE: none."
 
     summary = str(rag_context.get("summary") or "").strip()
     summary = summary if summary else "No RAG summary available."
+    if shown is not None:
+        if summary in shown.get("summaries", {}):
+            summary = f"same as in the {shown['summaries'][summary]} block above."
+        else:
+            shown.setdefault("summaries", {})[summary] = label or "earlier"
 
     chunks = rag_context.get("retrieved_chunks") or []
     if not isinstance(chunks, list):
@@ -209,7 +223,14 @@ def build_rag_evidence_block(rag_context: dict | None, top_k: int = 8) -> str:
             text = chunk["payload"].get("text")
         text = str(text or "")
         short_text = " ".join(text.split()).strip()[:500]
-        
+
+        if shown is not None:
+            passages = shown.setdefault("passages", {})
+            if short_text in passages:
+                formatted.append(f"[{idx + 1}] SOURCE={source_type} | SCORE={score_str}\n"
+                                 f"(the same passage as {passages[short_text]})")
+                continue
+            passages[short_text] = f"{label or 'an earlier block'} [{idx + 1}]"
         formatted.append(f"[{idx + 1}] SOURCE={source_type} | SCORE={score_str}\n{short_text}")
         
     return f"RAG SUMMARY:\n{summary}\n\nTOP RETRIEVED CHUNKS (highest relevance first):\n" + "\n\n".join(formatted)
@@ -595,6 +616,8 @@ REASON_HYBRID_SCAFFOLD = "hybrid-scaffold"
 REASON_NO_SOURCE_GROUNDING = "no-source-grounding"
 REASON_EDGE_SUPPRESSED = "edge-suppressed"
 REASON_DUPLICATE = "duplicate"
+REASON_SUITE_COPY = "copy-of-another-suite"
+REASON_UI_RULE_NOT_IN_DOCUMENTS = "ui-rule-not-in-documents"
 
 
 def prompt_exemplar_copy_reason(case: dict, corpus: str = "") -> str | None:
@@ -969,7 +992,7 @@ RULES:
 - VERSION LINEAGE: Treat previous-version reuse as internal lineage. Keep visible labels version-neutral unless the current feature is explicitly cross-feature reuse.
 - METHOD INTEGRITY: A GET and a POST on the same endpoint are usually different actions. Only inherit across different methods if the intent is IDENTICAL.
 - DELTA RULE: If the "Current Feature" introduces a NEW PARAMETER, NEW ROLE, or NEW STATE to an existing endpoint, DO NOT reuse the old test blindly. You must identify that a new test is needed for this delta.
-- The "already_covered_summary" should be a message to subsequent agents: "DO NOT write tests for X, Y, Z as they are already in the library. Focus only on the new deltas A, B."
+- The "already_covered_summary" is a message to the agents that write the other tests: what the tests you inherited cover, and what is new. Write it ONLY about tests you inherited above. If you inherited none, it must be an empty string.
 
 OUTPUT SCHEMA:
 {{
@@ -991,13 +1014,12 @@ OUTPUT SCHEMA:
      }}
   ],
   "covered_endpoints": [
-     {{ "method": "POST", "path": "/api/v1/auth/otp" }}
+     {{ "method": "<HTTP method>", "path": "<path of an endpoint whose inherited tests cover it>" }}
   ],
   "covered_flows": [
-     "User login journey",
-     "Token validation"
+     "<a flow your inherited tests already cover>"
   ],
-  "already_covered_summary": "Endpoints A and B are fully covered. Focus only on the new Discovery logic."
+  "already_covered_summary": "<what the inherited tests cover and what is new; empty string if you inherited none>"
 }}""".strip()
 
 def build_api_agent_task_prompt(
@@ -1212,11 +1234,109 @@ def build_api_agent_prompt(
         ]
     }
 
+# --- Numbered evidence lines ---------------------------------------------------------
+# A model that is told "only write what the documents state" cannot be trusted to do so,
+# and a model that is told "quote the document" often cannot copy text exactly. What every
+# model can do is point at a number. So the PROGRAM splits the documents into numbered
+# lines, shows them as [E1] [E2] ..., and a generated test must cite the numbers of the
+# lines that state its rule. The program then checks the citation against the test
+# (see _ui_rule_evidence_problem in service.py). The same lines are used to build the
+# prompt and to check the answer, so the numbering must come from one place: this one.
+EVIDENCE_LINE_CAP = 80
+EVIDENCE_LINE_MAX_CHARS = 300
+_EVIDENCE_MIN_WORDS = 3
+_EVIDENCE_BULLET = re.compile(r"^\s*(?:[-*\u2022\u25cf\u25aa\x7f]|\d+[.)])(?:\s|$)")
+_EVIDENCE_CUE = re.compile(
+    r"\b(must|shall|should|required|cannot|only|never|at least|at most|maximum|minimum|"
+    r"reject|prevent|allow|deny|within|before|after|field|input|dropdown|button|form|"
+    r"checkbox|toggle|selector|picker|screen)\b|\d",
+    re.IGNORECASE,
+)
+
+
+def _evidence_strings(value):
+    """Every text leaf of a nested structure (a design file's summary is a dict of lists)."""
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for item in value.values():
+            yield from _evidence_strings(item)
+    elif isinstance(value, (list, tuple)):
+        for item in value:
+            yield from _evidence_strings(item)
+
+
+def _evidence_sentences(block: str):
+    """Sentences of one text. Text taken from a PDF is wrapped at the page width, so a
+    line break joins two lines of one sentence unless the next line starts a new item
+    (a bullet or a number) or the previous line already ended a sentence."""
+    lines = [line.strip() for line in str(block or "").splitlines()]
+    merged, current = [], ""
+    for line in lines:
+        if not line:
+            if current:
+                merged.append(current)
+            current = ""
+            continue
+        starts_item = bool(_EVIDENCE_BULLET.match(line))
+        ends_sentence = bool(re.search(r"[.!?;:]$", current))
+        continues = current and not starts_item and not ends_sentence and not line[0].isupper()
+        if continues:
+            current = f"{current} {line}"
+        else:
+            if current:
+                merged.append(current)
+            current = _EVIDENCE_BULLET.sub("", line, count=1).strip()
+    if current:
+        merged.append(current)
+    for piece in merged:
+        for sentence in re.split(r"(?<=[.!?;])\s+(?=[A-Z0-9\"'(\[])", piece):
+            yield sentence.strip()
+
+
+def collect_evidence_lines(sources, cap: int = EVIDENCE_LINE_CAP) -> list[dict]:
+    """The numbered evidence: [{"id": "E1", "text": "..."}, ...], in document order.
+
+    `sources` is the feature's own material only (the uploaded document text, the
+    retrieved document chunks, the design file's text), never a model-written summary.
+    Lines of fewer than 3 words are dropped (headings, page numbers) and repeats are
+    removed. Over `cap` lines, lines that mention a rule word, a number or a UI control
+    are kept first, so a long document keeps the lines that can state a rule."""
+    seen, lines = set(), []
+    for source in sources or []:
+        for text in _evidence_strings(source):
+            for sentence in _evidence_sentences(text):
+                sentence = " ".join(sentence.split())
+                if len(sentence) > EVIDENCE_LINE_MAX_CHARS:
+                    sentence = sentence[:EVIDENCE_LINE_MAX_CHARS].rsplit(" ", 1)[0]
+                key = sentence.lower()
+                if sentence.startswith("#") or len(sentence.split()) < _EVIDENCE_MIN_WORDS or key in seen:
+                    continue
+                seen.add(key)
+                lines.append(sentence)
+    if len(lines) > cap:
+        keep = {i for i, line in enumerate(lines) if _EVIDENCE_CUE.search(line)}
+        chosen = sorted(keep)[:cap]
+        if len(chosen) < cap:
+            rest = [i for i in range(len(lines)) if i not in keep][: cap - len(chosen)]
+            chosen = sorted(chosen + rest)
+        lines = [lines[i] for i in chosen]
+    return [{"id": f"E{n}", "text": text} for n, text in enumerate(lines, 1)]
+
+
+def build_evidence_lines_block(evidence_lines: list[dict] | None) -> str:
+    if not evidence_lines:
+        return "EVIDENCE LINES: none."
+    body = "\n".join(f"[{line['id']}] {line['text']}" for line in evidence_lines)
+    return f"EVIDENCE LINES (numbered by the program; cite these numbers):\n{body}"
+
+
 def build_ui_agent_prompt(
     context: dict,
     target_chunk: list = None,
     rag_context: dict = None,
     top_k: int = 8,
+    evidence_lines: list = None,
 ) -> dict:
     if target_chunk is None:
         target_chunk = []
@@ -1243,11 +1363,8 @@ def build_ui_agent_prompt(
             max_tests = min(max(component_count * 2, 10), 50)
         else:
             max_tests = min(max(math.ceil(available_field_count * 0.45), 12), 80)
-            
-        min_tests = min(max_tests, max(4, math.ceil(component_count * 0.5)) if component_count > 0 else max(8, math.ceil(max_tests * 0.45)))
     else:
         max_tests = 0
-        min_tests = 0
         
     if not has_field_evidence:
         component_instruction = 'No interactive form fields are supported by the current feature evidence. Output exactly {"ui_validations":[]}.'
@@ -1260,6 +1377,7 @@ def build_ui_agent_prompt(
     sibling_avoid = f"\n⛔ DO NOT GENERATE TESTS FOR THE FOLLOWING CONCEPTS (Already Covered by Sibling Features):\n{already_covered}\nAny test overlapping with the above will be automatically rejected and invalidate your response.\n" if already_covered else ""
 
     no_field_notice = '\nNo field evidence exists in the current feature. Output no UI validations.' if not has_field_evidence else ''
+    evidence_block = build_evidence_lines_block(evidence_lines)
 
     user_content = f"""TASK: Generate UI field validation test cases
 
@@ -1288,29 +1406,35 @@ FIELD VALUE RULES — violations make the entire response invalid:
 - {enum_constraint('validation_type', ['required', 'minLength', 'maxLength', 'format', 'state'])}
 - The "field" value must be the exact label string of the interactive element as it appears in Figma or the documents. A generic name such as "text input" or "field" makes the response invalid.
 - The "expected_behavior" value must describe what the user sees on screen when the validation triggers. Describing a server action makes the response invalid.
+- The "intent" value states the rule in the words of the cited evidence line(s). Do not add a rule the line does not say.
+- The "evidence" value is a list of 1 to 3 evidence line numbers, for example ["E4"] or ["E4","E9"]. Cite only lines that STATE the rule. A line that only names the field does not state a rule. The program checks every citation against your validation, and a validation without a valid citation is deleted.
 
 OUTPUT TARGET:
-- Generate at least {min_tests} validations when the evidence contains enough distinct fields.
+- There is NO minimum. Write a validation only when an evidence line states its rule. A field with no stated rule gets no validation: do not add the rules a form usually has (required, length limits, formats, error messages) from general knowledge.
+- Returning {{"ui_validations": []}} is a correct answer when no evidence line states a UI rule.
 - Output at most {max_tests} validations. Outputting more makes the response invalid.
 - Cover distinct field labels first. Repeating the same field and validation_type combination makes the response invalid.
 
 {component_instruction}
 
+{evidence_block}
+
 OUTPUT SCHEMA:
 The JSON object has exactly one key: "ui_validations".
-The values below are examples — replace each one with a real value from the evidence.
+Every value in angle brackets below is a placeholder: replace it with a real value from the evidence, or leave the validation out.
 
 {{
   "ui_validations": [
     {{
       "id": "UI-1",
-      "field": "Event Title",
-      "intent": "Event titles must be between 5 and 100 characters to prevent empty or excessively long listings.",
-      "test_suite": "Smoke",
-      "priority": "High",
-      "confidence": 0.90,
-      "validation_type": "maxLength",
-      "expected_behavior": "When the user types more than 100 characters into the Event Title field, the field border turns red and an inline error appears below: Title must be 100 characters or fewer"
+      "field": "<exact label of the control, as written in the evidence>",
+      "intent": "<the rule, in the words of the cited evidence line>",
+      "evidence": ["E<line number>"],
+      "test_suite": "Smoke or Regression",
+      "priority": "High, Medium or Low",
+      "confidence": 0.9,
+      "validation_type": "<one of the allowed validation_type values>",
+      "expected_behavior": "<what the user sees on screen when the rule is broken>"
     }}
   ]
 }}""".strip()
@@ -1356,9 +1480,12 @@ def build_e2e_agent_prompt(
     #    retrieval also reused by build_business_test_prompt()'s fallback below.
     hld = context.get("summaries", {}).get("hld") or ""
     business_context = context.get("businessContext") or {}
-    rag_evidence = build_rag_evidence_block(rag_context, top_k)
-    api_edge_evidence = build_rag_evidence_block(api_rag_context, api_top_k)
-    business_evidence = build_rag_evidence_block(business_rag_context, business_top_k)
+    # The three blocks come from three retrievals over the same few chunks, so most
+    # passages recur; each is printed once and later blocks point back to it.
+    shown_evidence: dict = {}
+    rag_evidence = build_rag_evidence_block(rag_context, top_k, shown_evidence, "E2E/JOURNEY")
+    api_edge_evidence = build_rag_evidence_block(api_rag_context, api_top_k, shown_evidence, "API/STATE-MUTATION")
+    business_evidence = build_rag_evidence_block(business_rag_context, business_top_k, shown_evidence, "BUSINESS RULE")
     api_count = len(pruned_api_dictionary)
     
     if discovered_api_surface is None:
@@ -1430,6 +1557,7 @@ An edge case title that is a verbatim copy of an API test title makes the respon
 
 BUSINESS TEST RULES:
 Generate exactly one test per distinct business rule. The total must not exceed {max_business}.
+A business test's title must differ from the title of every e2e_tests and edge_cases item. Do not restate an end-to-end flow as a business test: a business test is one rule and the violation the system refuses. If the evidence states fewer distinct rules than the ceiling, write fewer business tests.
 A business rule test must verify a CONSTRAINT or PERMISSION BOUNDARY — something the system actively enforces.
 It answers: "What happens when a user violates a rule?"
 A test whose intent describes display behavior, optional UX flow, slot update rendering, timer animation,
@@ -1612,7 +1740,8 @@ The values below are examples - replace each one with real values from the evide
   ]
 }}""".strip()
 
-def build_business_test_prompt(context: dict, rag_context: dict = None, top_k: int = 6) -> str:
+def build_business_test_prompt(context: dict, rag_context: dict = None, top_k: int = 6,
+                               max_tests: int | None = None) -> str:
     # Raw context["summaries"]["prd"] is intentionally not read here -- mirrors the
     # redundant-bulk-text removal already applied to build_shared_context_block() /
     # build_e2e_agent_prompt() / build_e2e_fallback_prompt(). The structured
@@ -1637,8 +1766,27 @@ def build_business_test_prompt(context: dict, rag_context: dict = None, top_k: i
         business_rules = []
     rag_evidence = build_rag_evidence_block(rag_context, top_k)
 
-    max_tests = len(business_rules) if business_rules else 10
-    count_instruction = f"The requirement evidence contains {len(business_rules)} distinct rules. Generate exactly {len(business_rules)} tests — one per rule." if business_rules else "Count the distinct rules in the evidence below. Generate exactly one test per rule. Do not group rules together."
+    rule_count = len(business_rules)
+    # How many tests to ask for. Without a caller-chosen limit this is the old behaviour:
+    # one test per rule (or a fixed ceiling of 10 when no rules were extracted). A caller
+    # that knows how many tests will actually be kept passes `max_tests`, so a feature with
+    # 20 rules is not asked for 20 tests when 9 are all that survive the later filters --
+    # a small model asked for more distinct tests than it can think of repeats itself.
+    requested = rule_count if business_rules else 10
+    if max_tests is not None:
+        requested = max(1, min(requested, int(max_tests)))
+    if business_rules and requested < rule_count:
+        count_instruction = (
+            f"The requirement evidence contains {rule_count} distinct rules. Generate exactly "
+            f"{requested} tests, each for a DIFFERENT rule: pick the {requested} most important "
+            "rules. Never write two tests for the same rule or with the same title."
+        )
+    elif business_rules:
+        count_instruction = f"The requirement evidence contains {rule_count} distinct rules. Generate exactly {rule_count} tests — one per rule."
+    elif max_tests is not None:
+        count_instruction = f"Count the distinct rules in the evidence below. Generate one test per rule, at most {requested} tests. Do not group rules together."
+    else:
+        count_instruction = "Count the distinct rules in the evidence below. Generate exactly one test per rule. Do not group rules together."
 
     return f"""{output_contract_header('Generate one business rule test per requirement rule')}
 
@@ -1653,7 +1801,7 @@ FIELD VALUE RULES — violations make the entire response invalid:
 - The "steps" array must contain at least 3 items following Given / When / Then format.
 - The "steps" array must use objects with "content" and a concise one-line "expectedResult" for every step that can show an observable outcome. Keep the top-level "expected_result" as the whole-test outcome only.
 
-OUTPUT CEILING: Output at most {max_tests} tests. Generating a test for a topic not stated in the evidence below also makes the response invalid.
+OUTPUT CEILING: Output at most {requested} tests. Generating a test for a topic not stated in the evidence below also makes the response invalid.
 
 BUSINESS CONTEXT (structured — authoritative for which rules exist):
 {json.dumps(business_context, indent=2)}
@@ -1738,7 +1886,10 @@ FIELD VALUE RULES for all new tests — violations make the response invalid:
 - {enum_constraint('priority', ['High', 'Medium', 'Low'])}
 - {enum_constraint('method', ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])}
 - The "expected_result" in api_tests_delta items must be a JSON object, not a plain string.
+- Every new test in ui_validations_delta must have an "evidence" list of 1 to 3 line numbers from the EVIDENCE LINES block, for example ["E4"], citing only lines that state the rule it checks, and an "intent" in the words of those lines. A UI validation without a valid citation is deleted.
 - New tests must reference endpoints or fields that exist in the EVIDENCE POOL below. Inventing an endpoint not found in the evidence makes the response invalid.{api_forbidden_notice}
+
+{build_evidence_lines_block(params.get("evidenceLines"))}
 
 EVIDENCE POOL (source for all new tests):
 REQUIREMENT EVIDENCE: {prd}

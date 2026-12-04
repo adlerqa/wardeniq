@@ -75,14 +75,14 @@ export default function ProjectDetailPanel() {
               ></div>
             </div>
             <div style={{ width: "115px" }}>
-              <label>Type</label>
+              <label htmlFor="repo-type">Type</label>
               <select id="repo-type">
                 <option value="app">App (with webhook)</option>
                 <option value="test">Test (no webhook)</option>
               </select>
             </div>
             <div style={{ width: "135px" }}>
-              <label>Kind</label>
+              <label htmlFor="repo-kind">Kind</label>
               <select id="repo-kind">
                 <option value="BE">Backend</option>
                 <option value="FE">Frontend</option>

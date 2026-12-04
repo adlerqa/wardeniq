@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/adlerqa/wardeniq/actions/workflows/ci.yml/badge.svg)](https://github.com/adlerqa/wardeniq/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Docker pulls](https://img.shields.io/docker/pulls/adlerqa/wardeniq)](https://hub.docker.com/r/adlerqa/wardeniq)
 [![Python](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
@@ -12,6 +13,10 @@
 
 **`v0.3.0`** — early, evolving, open. Licensed **MIT**: fork it, run it
 on-prem, use it commercially, no strings.
+
+<a href="https://launchnest.io/p/wardeniq" target="_blank">
+  <img src="https://launchnest.io/badge/wardeniq.svg?variant=listed" alt="wardenIQ on LaunchNest" width="220" height="56" />
+</a>
 
 ![Upload a PRD, wardenIQ generates a grounded test suite](docs/assets/demo.gif)
 
@@ -42,6 +47,25 @@ is also available if you just want to try it out first — see
 [Quick start](#quick-start-about-5-minutes) below.
 
 ---
+
+## How it fits next to your PR reviewer
+
+wardenIQ does not replace a PR reviewer such as CodeRabbit. They answer different questions,
+and you can run both.
+
+| | PR reviewer | wardenIQ |
+|---|---|---|
+| Question | What is wrong in this diff? | Does the code do what the requirements asked? |
+| Works from | The pull request diff | Your requirement docs and your real code |
+| Output | Line-level comments | Test cases marked covered / partial / uncovered, with the files read as evidence |
+| Runs | Hosted service | Self-hosted, MIT, any model (Ollama, OpenAI, Anthropic, Gemini, Mistral, Groq, Bedrock) |
+
+**One pilot, honestly reported.** On a single Authentication feature (12 frozen requirements)
+wardenIQ generated 41 test cases in about 90 seconds, judged 34 of 41 as implemented, and flagged
+a seeded security regression and an unseeded race-condition risk. CodeRabbit independently found
+the same two issues from the diff. It was one feature, so treat it as a data point, not a
+benchmark; it also exposed weak spots (such as poorly calibrated test-matching confidence) that we
+are working on. Measuring generation quality properly is on the [roadmap](ROADMAP.md).
 
 ---
 
@@ -84,9 +108,38 @@ built from atomic steps you can edit once and reuse everywhere:
 ## Quick start (about 5 minutes)
 
 The fastest way to see it work: a fully local trial with a bundled MongoDB and a small
-local model — no cloud accounts, no API keys.
+local model — no cloud accounts, no API keys. There are two ways to start it.
 
-### Clone and build from source
+### Option A — Run the published image from Docker Hub (no clone, no build)
+
+wardenIQ is published on Docker Hub as
+[`adlerqa/wardeniq`](https://hub.docker.com/r/adlerqa/wardeniq) (linux/amd64 and
+linux/arm64). One command pulls it, downloads the few small config files it needs, asks
+whether you want the all-in-one local trial or your own MongoDB, and starts it. All you
+need is Docker Desktop (or Docker with Compose v2).
+
+**macOS / Linux:**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/adlerqa/wardeniq/main/install.sh | bash
+```
+
+**Windows** (Command Prompt or PowerShell — same command either way):
+
+```bat
+powershell -c "irm https://raw.githubusercontent.com/adlerqa/wardeniq/main/install.ps1 | iex"
+```
+
+Then open **http://localhost:8001**. For the local trial choose the **bundled** mode when
+the installer asks: it adds MongoDB and a local model, so the first start takes a few
+minutes. Choose **bring your own MongoDB** to run just the app container against your
+Atlas or self-managed MongoDB. `latest` always tracks the newest release; pin a version
+with `WARDENIQ_TAG=0.3.0`. The options and the non-interactive variables are in
+[Installation & deployment](docs/installation.md#prefer-a-pre-built-image-skip-the-local-build--recommended).
+The notes below about the first launch and about Linux kernels ≥ 6.19 apply to the
+bundled mode here too.
+
+### Option B — Clone and build from source
 
 ```bash
 git clone https://github.com/adlerqa/wardeniq.git wardenIQ && cd wardenIQ

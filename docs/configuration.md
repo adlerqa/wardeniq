@@ -410,6 +410,15 @@ counts and rates then describe the timeout, not the model.
 > app makes, so a slow but working local model is no longer cut off. Unset, the built-in
 > defaults above apply. A smaller or faster model also helps; see
 > [Which model should I use?](#which-model-should-i-use).
+>
+> The same setting also covers the embedding calls. To give embeddings a different limit, set
+> `EMBED_TIMEOUT_SECONDS` (see the table below). Before, embeddings had a fixed 2-minute limit,
+> so a CPU-only machine whose first embedding call took longer failed when creating a feature,
+> whatever was set. With Docker Compose, both settings are passed from `.env` to the container.
+>
+> The same timeout also applies to the active provider check used by **Configuration →
+> Save/Test**. If the endpoint is unreachable rather than refusing the connection, that
+> check can wait for the full configured timeout.
 
 - **In the benchmark, `--call-timeout` is the setting to use.** `--call-timeout SECONDS`
   replaces the timeout of every model call in the runner's own client only, and takes
@@ -418,15 +427,20 @@ counts and rates then describe the timeout, not the model.
   defaults), which is useful for seeing what a first run on that hardware looks like, but is
   not a model comparison. On CPU-only hardware start with something like
   `--call-timeout 1800`.
-- **Runaway generations and the output cap.** The app's Ollama client never sends an output
-  limit, so a model that falls into a repetition loop can keep generating until the client
-  times out: in one observed run a 3B call generated roughly 20,000 tokens in 30 minutes,
-  where every other call stopped at about 5,400 tokens or fewer. A longer timeout cannot fix that. The pipeline already asks for a limit
-  on every call (3,000 to 10,000 tokens, and the Anthropic and Bedrock paths enforce it), so
-  the runner's own client sends that limit to Ollama as `num_predict`.
-  `--max-output-tokens pipeline` (the default) sends each call's own limit, `N` sends one
-  fixed cap on every call, and `none` sends no cap, as the app behaves. The mode and the
-  tokens are recorded in the result; the application's own client is not changed.
+- **Runaway generations and the output cap.** A model that falls into a repetition loop can
+  keep generating until the client times out: in one observed run a 3B call generated roughly
+  20,000 tokens in 30 minutes, where every other call stopped at about 5,400 tokens or fewer.
+  A longer timeout cannot fix that. The pipeline asks for a limit on every call (3,000 to
+  10,000 tokens), and the application now sends a limit that a caller chose to Ollama as
+  `num_predict`, as the Anthropic and Bedrock paths always did. A call that chose no limit
+  (for example the code generator behind *Start Developing*) is still unbounded, and
+  OpenAI-compatible providers are unchanged. A reply cut off at its limit is usually salvaged:
+  the entries completed before the cut are kept, and the log says that the limit was hit. The
+  Mind Map reviewer's limit is `MINDMAP_REVIEW_MAX_TOKENS` (default 2000); raise it if reviews
+  are being cut off. The runner's own client sends the same limit:
+  `--max-output-tokens pipeline` (the default) sends each call's own limit, `N` sends one fixed
+  cap on every call, and `none` sends no cap, which is how the application behaved before it
+  enforced limits. The mode and the tokens are recorded in the result.
 - **A reply cut off at the cap is reported, never `ok`.** Ollama says so with
   `done_reason: length`, and the call is recorded as `length_limited`. Truncated JSON can
   still parse, so it is classified by how it ended, not by whether it parses. It is the
@@ -534,6 +548,7 @@ startup and secrets.
 | `GEN_MODEL` | `qwen2.5:3b` | Ollama generation model (swap in a bigger/hosted model for quality) |
 | `EMBED_MODEL` / `EMBED_DIM` | `nomic-embed-text` / `768` | Embedding model + dimensions |
 | `LLM_TIMEOUT_SECONDS` | _(unset = built-in per-call defaults)_ | Timeout in seconds for every LLM call, on every provider. Unset, each call keeps its built-in default: 180 to 300 s for test generation, 300 s for Ollama and 120 s for hosted providers elsewhere. AWS Bedrock is the exception: unset, it keeps the AWS SDK's own 60 s connect/read timeout, and the SDK retries a timed-out call (up to 5 attempts in total), so a Bedrock call can wait several times the timeout. Set one value to replace all of them. On CPU-only machines raise it (for example `1800`); see [Timeouts and incomplete runs](#timeouts-and-incomplete-runs) |
+| `EMBED_TIMEOUT_SECONDS` | _(unset = `LLM_TIMEOUT_SECONDS` if set, otherwise 120)_ | Timeout in seconds for one embedding call (Ollama, OpenAI-compatible providers and Voyage; AWS Bedrock keeps the AWS SDK's own timeout). It used to be a fixed 120 s that no setting changed. Unset, `LLM_TIMEOUT_SECONDS` applies if you set it, so on a slow CPU one setting is enough; set this to give embeddings a different limit. When a call is cut off, creating a feature answers HTTP 504 with a message that names this setting, instead of a bare 500 |
 | `GITHUB_TOKEN` | _(empty)_ | Fine-grained PAT (PR + contents read); also settable in-app |
 | `GITLAB_BASE_URL` | `https://gitlab.com` | Point at a self-hosted GitLab instance (e.g. `https://gitlab.example.com`). Repo URLs, the API, and generated blob/commit links all follow this |
 | `POLL_INTERVAL_SECONDS` | `1800` | How often watched repos are polled for new PRs/commits (30 min). Seed default only — also settable live in **Configuration → Sync & polling**, which overrides this |

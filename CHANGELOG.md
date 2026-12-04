@@ -4,6 +4,23 @@
 
 ### Added
 
+- **A warning before a long generation on a CPU.** On a machine with no GPU the bundled
+  model can take from about 20 minutes to over an hour for a full run, and nothing said so
+  until it was under way. The Generate page now shows an amber notice as soon as it opens,
+  before any document is added, when the local Ollama model runs on CPU: how long it can
+  take, and the ways out (a hosted provider, Ollama on a GPU, or a larger
+  `LLM_TIMEOUT_SECONDS` if calls time out). It also says that the bundled Ollama container
+  never uses a GPU, on any operating system, so Ollama should run natively to use one. The app asks Ollama's `/api/ps` where the
+  loaded model runs (CPU, GPU, or split between them). On a first run nothing is loaded
+  yet, so it loads the small embedding model the app uses anyway, which takes well under a
+  second, and asks again. It never guesses from the URL, because the "bundled" Ollama URL
+  can point at the CPU-only container or at a native Ollama on the host, which is often a
+  GPU. When Ollama cannot be reached, the model cannot be loaded or the answer is not
+  understood, nothing is claimed, so there is no warning. Hosted providers are unchanged.
+  `POST /api/usage/estimate` gains `accelerator` and, when relevant, `warning` for a local
+  model. The text is deliberately not a computed number of minutes: the existing token
+  estimate covers only part of what a real run produces and would promise a run far
+  shorter than people see. The worker concurrency default is unchanged (#249).
 - **Configurable LLM timeout.** New `LLM_TIMEOUT_SECONDS` setting replaces the timeout of
   every LLM call (test generation and every other model call) on every provider,
   including AWS Bedrock. Unset, the previous built-in values still apply (180 to 300 s
@@ -22,6 +39,14 @@
 
 ### Changed
 
+- **`app/test_plan.py` is now `app/testplan.py`, and dead code is removed (#199).**
+  The module rename (with its two import sites) avoids pytest collecting it
+  as a test module. Also removed: the shadowed `derive_row_fields`
+  implementation in `app/sheet_import.py` (the back-compat alias of the same
+  name, which defers to `derive_row_fields_loose`, stays), the unused
+  `search_code_chunks` in `app/store/code_coverage.py`, the `String_clean` /
+  `re_sub` aliases in `app/validator.py`, and two unused locals in the
+  test-plan fallback builder. No behaviour changes.
 - **Clearer notifications.** Toasts now have a warning style for an action that worked
   but not completely. It is used when a user is created but the invitation email could
   not be sent (on invite and on resend), and when a project is created but its access
@@ -37,6 +62,203 @@
 
 ### Fixed
 
+- **`run.sh` fails fast on port collisions and dead containers instead of a
+  misleading 5-minute readiness timeout (#190).** A host process already on
+  8001/11434 (e.g. a host Ollama) is now caught before `docker compose up`,
+  with a pointer to app-only mode for 11434; a container that exits right
+  after startup is reported with its log lines immediately; and on a
+  readiness timeout the first failing container is named before the app's
+  boot-status text. Re-running while the stack is up is not a collision.
+  The dead-container check now passes `--orphans=false` (Compose >= 2.24.0),
+  so a stale container from another compose set no longer aborts a healthy
+  start; older Compose falls back to plain `ps -a`.
+- **"Analyze" on a repository now navigates to Code Analysis with that repo selected.**
+  The repo list offered Analyze for test-type repos, which Code Analysis
+  can never select (it loads app repos only), so the click landed on "no
+  repos yet" with a false "Repo selected" toast; Analyze is now disabled
+  with an explanatory tooltip for test-type repos. The navigation also
+  bypassed the shared view switch, leaving the breadcrumb on Settings and
+  the URL on #projects; it now records the cycles view, breadcrumb state,
+  URL hash, and saved nav state (#176).
+- Password-policy failure messages now read as grammatical sentences (#173).
+  The password-change routes built the message as `"Password must have "`
+  followed by the bare requirement fragments, so a password failing only the
+  default-password rule was told `"Password must have must not be the default
+  password."` The routes now render each unmet rule as a clause
+  (`"Password must not be the default password."`).
+- Dashboard now labels its counts as in-progress while a GitHub sync is
+  running: `/api/dashboard` reports the poller's sync state, and the
+  dashboard shows a note while ingesting, so a mid-sync snapshot is no
+  longer mistaken for a final number disagreeing with the repository list
+  (#177). The filtered repository route also now attaches the same
+  per-repo `pr_count` the unfiltered list already returned. The sync flag
+  is a count of active syncs, set inside `sync_repo()` as well as the
+  poller loop, so the note also shows for a manual Sync or a repo connect,
+  and overlapping syncs cannot clear each other's state.
+- **GitHub poller no longer skips failed PRs, drops pages, or grows its error
+  list without bound.** `sync_repo` previously advanced `last_synced` past a
+  PR even when its ingest failed (the failure is swallowed by the tracked-job
+  wrapper), fetched only the first 30 PRs, and appended to `SYNC["errors"]`
+  without limit while `/api/sync/status` returns the whole list. The cursor
+  no longer advances past a failed PR that is newer than every PR ingested
+  in the same cycle (a failed PR in the middle can still be passed by a
+  newer success; the per-PR watermark is the follow-up), pull listing
+  paginates until a short page and stops early once a PR is no newer than
+  the last sync, so an idle repo costs one request per cycle, and sync
+  errors go through a capped (most recent 100) recorder used by all three
+  append sites.
+- **The combined E2E call: copied titles are dropped, its repeated evidence is printed once, and a context
+  overflow is reported.** A tester's run on a CPU-only machine (qwen2.5:3b, `examples/sample-prd.md`) kept 16
+  cases with only 11 distinct titles. The combined E2E call had written five business tests that were
+  word-for-word copies of its own E2E titles (four were kept again as e2e and one as nfr). The copies also
+  used the business suite's slots, so the five distinct tests the business fallback wrote next were trimmed
+  away. The same call sent 5,117 prompt tokens and wrote 4,250 in an 8,192-token window; Ollama logged
+  `truncated = 1`, dropped part of the earlier text, and wardenIQ said nothing. Now: a business test or edge
+  case whose title is already an API, E2E or edge test's title is dropped (`copy-of-another-suite` in the job
+  result), before the business fallback counts what it has, so the fallback asks for what is really missing,
+  and the fallback's own copies are dropped too; the prompt asks for distinct business titles; the three
+  retrieved-evidence blocks of that prompt, which shared 10 of their 13 distinct lines, now print each
+  passage once (a real prompt went from 5,862 to 4,870 tokens, so about 1,000 more tokens of room for the
+  reply); and an Ollama call whose prompt plus reply is larger than its context window is logged and listed
+  in the job log and in `context_overflows` in the job result. Measured with the real prompt on a GPU: the
+  shortened prompt gave the same kind of output as the original (3 to 6 E2E and 3 to 5 business tests, no
+  copied titles, 3 runs against 3). Forcing a context shift with a smaller window cut the business tests to 1
+  in all three runs, against 3 to 10 in seven normal runs. Not shown: the copied titles and the 4,250-token
+  reply did not occur in these GPU runs (replies were 834 to 1,309 tokens), so the overflow is reported and
+  made less likely, but I could not show that it caused the copies. Not changed: a UI test is still kept only
+  if its field label appears literally in the documents, which is why most of the UI tests a model writes are
+  discarded (22 written, 5 kept in one run) (part of #249).
+- **Embedding calls now have a configurable timeout, and a timeout is reported clearly.** A tester on a
+  CPU-only machine could not create a feature: the first embedding call took about 4 minutes, but
+  every embedding call was cut off after a fixed 120 seconds, and `POST /api/features` answered a
+  bare HTTP 500 before any job existed. The docs and the CPU notice both say to raise
+  `LLM_TIMEOUT_SECONDS` on a slow machine, and that setting did not reach embeddings, so the advice
+  could not have worked. Reproduced with a fake Ollama that answers after 130 seconds: with
+  `LLM_TIMEOUT_SECONDS=1800` set the call still failed at 120.0 seconds. Now the limit is
+  `EMBED_TIMEOUT_SECONDS` if set, otherwise `LLM_TIMEOUT_SECONDS` if set (so the documented advice
+  covers embeddings), otherwise 120 seconds as before. It applies to Ollama, OpenAI-compatible
+  providers (OpenAI, Gemini and the like) and Voyage; AWS Bedrock keeps the AWS SDK's own timeout, as
+  it does for generation. A call that runs out of time raises an error that names both settings and
+  the hosted-provider option, and the API answers it with HTTP 504 and that message instead of a bare
+  500; a failed job shows the same text. An invalid value is ignored with a warning that names the
+  right variable. In Docker, `docker-compose.app.yml` passes `EMBED_TIMEOUT_SECONDS` to the container
+  like `LLM_TIMEOUT_SECONDS` (found by a tester: the app never reads `.env` itself, so a variable the
+  compose file does not forward cannot be set there). Trade-offs: a larger limit means a hung embedding endpoint can hold a request for
+  that long, and a machine whose embedding call is this slow will still be slow, as this fixes the
+  failure, not the speed (part of #249).
+- **Assigning a PR to a feature on a private repository no longer saves empty coverage.**
+  `POST /api/prs/{pr_id}/assign` fetched the PR's changed files with the instance-wide
+  `GITHUB_TOKEN` instead of the project's own GitHub PAT, and swallowed the failure. On
+  the normal setup (PAT stored per project, `GITHUB_TOKEN` unset) the fetch was refused,
+  the file list became empty and the job ended as `succeeded` in about a second with no
+  covered cases. It now fetches the files the same way the manual run does (project PAT,
+  GitHub or GitLab), and when the fetch fails the job is `failed` with the reason and the
+  failure is logged, so no empty result is stored.
+- Repository connections now infer GitHub/GitLab from HTTPS and scp-style SSH
+  URL hosts, and project settings switch the provider and PAT panel accordingly.
+  Detection respects `GITLAB_BASE_URL` and accepts `www.github.com`; bare paths
+  retain the selected provider. GitLab URL parsing preserves nested namespaces
+  and removes browser UI paths after `/-/` (provider detection part of #185).
+- **A test from another feature is no longer carried over unless this feature's documents are about
+  it.** A real run on a product-search feature (Elasticsearch, brand filters, sort, suggestions), in a
+  project whose Login feature already had Google-login tests, attached nine of those login tests to the
+  search feature. The Fusion step shows a model every test already in the project and attached
+  whatever it named (`INHERIT_EXACT`) with no check, and its prompt pushed it ("you MUST inherit",
+  "aim to inherit ~90%"). Replaying the real step with the 16 login tests, qwen2.5:3b carried over 14
+  of them, qwen2.5:7b none, gemma3:4b 3 and llama3.2:3b 8; the right answer is none. Now a test of
+  another feature is carried over (exact or adapted) only when this feature's own documents are about
+  it, by plain text comparison with no model call: if the test names an endpoint and the documents
+  name endpoints, one must be the same endpoint (another API version is another endpoint); otherwise
+  at least two of its words, and 30% of them, must occur in the documents. Tests from the feature's
+  own previous version are carried as before. A test that is not carried is listed in the job result
+  as `inherited_rejected` with the reason. The model's `already_covered_summary` (handed to the
+  agents that write the feature's tests as "do not write tests for X") is now used only when a test
+  was really carried over; in the replay two models had copied the prompt's placeholder text and two
+  had claimed the feature's own endpoints were already covered. The prompt's placeholder example for
+  that summary is neutral now. With the gate, all four models carried over none of the unrelated
+  tests, and on a control feature that really is a variation of Login (V4: Apple sign in on the same
+  OAuth flow) 29 of the 33 tests they picked were kept. Trade-offs: a test that is truly reusable but
+  whose words are not in the new documents (shared infrastructure the documents never mention) is
+  no longer reused, and a project's reuse now depends on the documents naming what it reuses
+  (part of #249).
+- **PR coverage verdicts must now cite numbered code hunks that show the behaviour.** A real run
+  on a product-search feature (seven tests written for `GET /api/v2/search`, `/api/v2/suggest`, a
+  brand filter and a sort control) marked tests covered that the pull request does not implement:
+  against a PR that only has the v1 search (`GET /v1/search`), qwen2.5:3b marked five tests covered
+  and llama3.2:3b marked all seven. Four things caused it: the model was shown only the first
+  6,000 characters of the diff (about 12% of a 1,200-line PR, and the route file was not in it);
+  "covered" was the model's word, checked only as "a file that is in the diff"; a test for
+  `/api/v2/search` was paired with a PR that defines `/v1/search` by function name; and a route
+  written over several lines (`router.get(` then the path on the next line) was not recognised as
+  a route at all. Now the diff is split into numbered hunks, each batch of tests is shown the hunks
+  that match its own tests (a test's own route first; seed data, config, type files and tests are
+  not offered), and a verdict must cite the numbers of the hunks that show the behaviour. The app
+  checks that by text comparison with no model call: a verdict that cites no real hunk cannot be
+  covered, a claim whose cited hunks share almost nothing with the test is dropped, a test for an
+  endpoint the PR does not define cannot be covered, and a test for an endpoint the PR only defines
+  under another API version is left out. Multi-line routes are now found. The saved record lists
+  the hunks each verdict rests on. Replayed on qwen2.5 3b and 7b, gemma3 4b and llama3.2 3b against
+  both PRs (one run per model and PR, 56 verdicts), tests wrongly marked covered went from 14 to 0,
+  and tests correctly marked covered did not go down (4 to 5). Trade-offs: a function-name match
+  can still report a test as partial ("the PR touches related code"), which is not the same as
+  implemented; many tests the code really does implement are reported partial rather than covered
+  (most models cite the right route but rarely carry the rest); and whether the code does what the
+  test says beyond the words it shares with it is not checked (part of #249).
+- **UI tests must now cite the document lines that state their rule.** A real run on a
+  product-search feature kept three UI validations the documents never state ("Sort by is
+  required", "Other brands must be unchecked", "select at least one brand"): the documents
+  name a Sort by control and a brand filter but give no rule for either. Three things caused
+  it: the UI prompt demanded at least 4 to 8 validations whatever the evidence said, its worked
+  example (an "Event Title" field) leaked into answers, and the only check was whether the
+  field's name appeared in the documents. Now the app splits the feature's own documents into
+  numbered lines ([E1], [E2], ...) and the UI prompt shows them; there is no minimum, an empty
+  list is a correct answer, and the example is placeholders. Every UI validation must cite the
+  numbers of the lines that state its rule. Citing a number works on any model; copying a
+  sentence exactly does not. The app then checks the validation against the lines it cites, by
+  text comparison with no model call: the lines must exist, mention the field, contain every
+  number the case claims, and contain nearly all the words of its intent. A validation that
+  fails is dropped and counted in the job result as `ui-rule-not-in-documents`; a kept one
+  stores the line numbers it cited. The repair pass follows the same rule. Replayed on
+  qwen2.5 3b and 7b, gemma3 4b and llama3.2 3b with the real documents, the invented rules
+  were dropped on all four, and on a document that states its rules every validation the
+  models wrote was kept. Trade-offs: UI validations built only from field labels, with no rule
+  stated in the documents, are no longer generated. A statement the documents do make can
+  still be turned into a UI validation of the wrong kind (a caching sentence as a form rule):
+  the check proves the documents support the claim, not that it belongs to a screen. Error
+  message wording is not checked (part of #249).
+- `LLM_TIMEOUT_SECONDS` now rejects non-finite values such as `nan`, `inf` and
+  `1e400`. The setting's use by Configuration Save/Test provider checks is documented,
+  and the Bedrock timeout selection is expressed explicitly without changing its
+  existing precedence (#267).
+
+- `run.ps1` now checks the native `docker compose up -d --build` exit code and stops immediately with a clear error instead of entering the five-minute readiness wait when the build/start command fails (#284).
+
+- **A local Ollama model is now held to the output limit the code asks for.** Test generation
+  asks for a limit on every call (3,000 to 10,000 tokens), but only Anthropic and Bedrock were
+  given it; Ollama never received `num_predict`, so a small model that fell into a repetition
+  loop kept writing until the call timed out (about 20,000 tokens in 30 minutes in one observed
+  run), which on CPU is exactly where people are told to raise the timeout. A limit a caller
+  chose is now sent to Ollama. `chat_json` and `call_llm_json_with_repair` no longer default to
+  4000: a caller that never chose a limit (the code generator, the Mind Map reviewers that use
+  the default) is not limited on Ollama, as before, and Anthropic and Bedrock still receive 4000
+  for those callers. OpenAI-compatible providers are unchanged. A reply cut off at its limit is
+  logged and is usually salvaged by the existing JSON repair, which keeps the entries completed
+  before the cut; if the model has to repair it, that call gets a quarter more room so the
+  repair is not cut off at the same place. The limit of the business-tests fallback rises from
+  6,000 to 8,000 tokens, because its real replies reached 87% to 96% of the old limit. The Mind
+  Map reviewer's limit is `MINDMAP_REVIEW_MAX_TOKENS` (default 2000) and can be raised (#249).
+- **The business-tests fallback no longer asks for one test per requirement.** When the
+  combined E2E call wrote too few business tests, a second call was told to write exactly one
+  test per extracted requirement (about 20 for a typical PRD). The business suite is later
+  trimmed to its focus share (about 8 or 9 with the default split), and a small model asked
+  for more distinct tests than it can think of repeats itself: in two measured runs it wrote
+  4,784 and 3,946 tokens (34% to 40% of the whole run's output and about a third of its time),
+  and in one of them 19 of its 20 tests had the same title. It now asks for what will be
+  used: the larger of the suite size the code already calls acceptable and what the focus
+  budget keeps, minus the business tests already written, never more than the number of
+  requirements. A heavy functional focus still asks for every requirement. In three
+  measured runs the call fell to 327 to 1,763 tokens and the duplicates to 2 per run. It
+  does not make a CPU-only run fast; that needs a GPU or a hosted provider (Part of #249).
 - Generation skips Fusion when neither the project nor the previous feature version
   has reusable test candidates, and skips generation workers/fallbacks for zero-focus
   categories. The shared E2E/edge/business call still runs if any of its outputs is
