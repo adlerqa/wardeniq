@@ -90,12 +90,18 @@ import testgen.service as svc  # noqa: E402
 import usage  # noqa: E402
 from embeddings import Embedder  # noqa: E402
 from extract import chunk as chunk_doc  # noqa: E402
+from tests.eval import ecommerce_checks  # noqa: E402
+from tests.eval import ecommerce_fixture  # noqa: E402
 from tests.eval import generation_fixture as fixture  # noqa: E402
 from tests.eval import generation_metrics as metrics  # noqa: E402
 
 SCHEMA_VERSION = 1
 DB_PREFIX = "wardeniq_eval_"
 ALLOWED_PROVIDERS = ("ollama",)
+# --corpus picks the fixed document set and its labels. "password-reset" is the original single
+# document; "ecommerce" is ONE feature with FOUR documents (tests/eval/ecommerce_fixture.py).
+DEFAULT_CORPUS = "password-reset"
+CORPORA = {"password-reset": fixture, "ecommerce": ecommerce_fixture}
 LIVE_STATE_MODULES = ("core.state", "core.deps", "main")
 PIPELINE_KEYS = ("cases_new", "cases_reused", "steps_new", "steps_reused", "by_type",
                  "discovered_api_count", "rag_gap_count", "errors", "warnings",
@@ -109,8 +115,12 @@ class EvalError(Exception):
 class EvalConfig:
     def __init__(self, *, model, mongo_uri, provider="ollama", ollama_url="http://localhost:11434",
                  embed_model="nomic-embed-text", embed_dim=768, repeats=1, seed=42, total=16,
-                 note="", call_timeout=None, output_cap="pipeline"):
+                 note="", call_timeout=None, output_cap="pipeline", corpus=DEFAULT_CORPUS,
+                 capture_replies=False):
         self.provider = provider
+        self.corpus = corpus
+        # True = keep each model reply's text in the result (large). Off by default.
+        self.capture_replies = capture_replies
         self.model = model
         self.mongo_uri = mongo_uri
         self.ollama_url = ollama_url
@@ -130,6 +140,11 @@ class EvalConfig:
 
     def seed_for(self, repeat: int) -> int:
         return self.seed + (repeat - 1)
+
+    @property
+    def fixture(self):
+        """The labels module for this run's corpus."""
+        return CORPORA[self.corpus]
 
 
 # --------------------------------------------------------------------------- safety
@@ -192,6 +207,35 @@ def drop_database(store, name: str):
 # --------------------------------------------------------------------------- model client
 _RESPONSE_META = threading.local()
 _REQUEST_OPTIONS = threading.local()
+
+# Thinking mode for models that reason before they answer (qwen3.x, gpt-oss, granite4.x, ...).
+# None sends nothing, which is exactly what every earlier run did, so existing results and
+# default behaviour are unchanged. "off" sends think=false; "low", "medium" and "high" send that
+# effort level (gpt-oss ignores false and only accepts levels). Recorded in the result.
+THINK_CHOICES = ("default", "off", "low", "medium", "high")
+_THINK = {"mode": None}
+
+
+def parse_think(text):
+    value = str(text).strip().lower()
+    if value not in THINK_CHOICES:
+        raise argparse.ArgumentTypeError(f"--think must be one of {', '.join(THINK_CHOICES)}")
+    return value
+
+
+def set_think(mode):
+    _THINK["mode"] = None if mode in (None, "default") else mode
+
+
+def think_mode() -> str:
+    return _THINK["mode"] or "default"
+
+
+def _think_field() -> dict:
+    mode = _THINK["mode"]
+    if mode is None:
+        return {}
+    return {"think": False if mode == "off" else mode}
 
 
 def parse_output_cap(text):
@@ -276,8 +320,10 @@ class RecordingLLM(llm_module.LLM):
     client only in two optional, benchmark-side ways: `call_timeout` replaces each call's
     timeout, and `output_cap` sends an output limit (num_predict) to Ollama."""
 
-    def __init__(self, *args, call_timeout=None, output_cap="pipeline", **kwargs):
+    def __init__(self, *args, call_timeout=None, output_cap="pipeline", capture_replies=False,
+                 **kwargs):
         super().__init__(*args, **kwargs)
+        self.capture_replies = capture_replies
         self.call_timeout = call_timeout
         self.output_cap = output_cap
         self.calls = []
@@ -332,6 +378,8 @@ class RecordingLLM(llm_module.LLM):
                       "response_chars": len(text or ""),
                       "http_status": status, "error_type": error_type,
                       **response_stats(getattr(_RESPONSE_META, "value", None), wall)}
+            if self.capture_replies:
+                record["reply"] = text or ""
             with self._calls_lock:
                 self.calls.append(record)
 
@@ -375,7 +423,7 @@ class _HttpxWithSeed:
             # Per-call options set by RecordingLLM on this thread (the output cap).
             for key, value in (getattr(_REQUEST_OPTIONS, "value", None) or {}).items():
                 options.setdefault(key, value)
-            kwargs = {**kwargs, "json": {**body, "options": options}}
+            kwargs = {**kwargs, "json": {**body, **_think_field(), "options": options}}
         response = self._real.post(url, *args, **kwargs)
         if is_chat:
             # Keep Ollama's token/timing metadata for RecordingLLM (same thread, same call).
@@ -465,11 +513,37 @@ def ingest_feature(store, embedder, llm, project_id, name, text, source_name):
     return fid, summary, source, len(chunks)
 
 
+def ingest_documents(store, embedder, llm, project_id, name, documents):
+    """Create ONE feature from SEVERAL documents the way the app's create-feature route does
+    (app/api/routes/features.py): each document becomes a "### Document: <file>" section,
+    the sections are joined into one corpus, one summary and one embedding are made from it,
+    and the corpus is chunked as a whole. The app labels every chunk with the first document's
+    name, and so does this."""
+    parts, sources = [], []
+    for filename, text in documents:
+        if text.strip():
+            parts.append(f"### Document: {filename}\n{text}")
+            sources.append(filename)
+    base_raw = "\n\n".join(parts)
+    summary, source = build_summary(llm, name, base_raw)
+    embedding = embedder.embed(base_raw[:2000])
+    fid = store.create_feature(name, project_id, sources, base_raw, summary, embedding)
+    chunks = [{"source": sources[0] if sources else "combined", "chunk_index": i, "text": piece,
+               "embedding": embedder.embed(piece)}
+              for i, piece in enumerate(chunk_doc(base_raw, max_chars=1200, overlap=150))]
+    store.add_feature_chunks(fid, project_id, chunks)
+    return fid, summary, source, len(chunks)
+
+
 # --------------------------------------------------------------------------- one repeat
 def run_repeat(cfg, repeat, corpus_text, *, store_factory, llm_factory, embedder,
                pipeline_fn=None, clock=time.perf_counter):
-    """One isolated run: fresh database, ingest, real pipeline, collect, drop the database."""
+    """One isolated run: fresh database, ingest, real pipeline, collect, drop the database.
+
+    `corpus_text` is one document's text, or a list of (filename, text) pairs for a feature
+    with several documents."""
     assert_isolated()
+    fx = cfg.fixture
     pipeline_fn = pipeline_fn or svc.generate_fresh_testcases_pipeline
     db_name = new_database_name(repeat)
     seed = cfg.seed_for(repeat)
@@ -491,9 +565,13 @@ def run_repeat(cfg, repeat, corpus_text, *, store_factory, llm_factory, embedder
         with seeded_ollama(seed):
             started = clock()
             project_id = store.create_project("generation-eval")
-            fid, summary, summary_source, n_chunks = ingest_feature(
-                store, embedder, llm, project_id, fixture.FEATURE_NAME, corpus_text,
-                Path(fixture.CORPUS_PATH).name)
+            if isinstance(corpus_text, str):
+                fid, summary, summary_source, n_chunks = ingest_feature(
+                    store, embedder, llm, project_id, fx.FEATURE_NAME, corpus_text,
+                    Path(fx.CORPUS_PATH).name)
+            else:
+                fid, summary, summary_source, n_chunks = ingest_documents(
+                    store, embedder, llm, project_id, fx.FEATURE_NAME, corpus_text)
             ingest_done = clock()
             with capture_requirement_gaps(gap_sink):
                 out = pipeline_fn(store=store, llm=llm, embedder=embedder,
@@ -546,8 +624,12 @@ def run_repeat(cfg, repeat, corpus_text, *, store_factory, llm_factory, embedder
                                   "items": [g.get("requirement") for g in gaps
                                             if isinstance(g, dict)]}),
             "requirement_coverage": metrics.requirement_coverage(
-                fixture.REQUIREMENTS, [metrics.case_text(c) for c in cases]),
+                fx.REQUIREMENTS, [metrics.case_text(c) for c in cases]),
             "persisted_cases": [{"type": c.get("type"), "title": c.get("title")} for c in cases],
+            # the full cases (what a person rates) and, for the multi-document corpus, the
+            # per-document coverage, the traps and the duplicate titles
+            "case_details": [{k: c.get(k) for k in ("type", "title", "priority", "preconditions",
+                                                    "steps")} for c in cases],
             "stages": stages,
             "grounding_survivors": metrics.parse_grounding_survivors(stages),
             "llm_calls": {**llm_summary,
@@ -557,6 +639,17 @@ def run_repeat(cfg, repeat, corpus_text, *, store_factory, llm_factory, embedder
             "usage": usage.summarize(usage.current()),
             "search_degraded": getattr(store, "search_degraded", lambda: {})() or {},
         })
+        if hasattr(fx, "SUPERSEDED"):
+            texts = [metrics.case_text(c) for c in cases]
+            run["coverage_by_source"] = metrics.coverage_by_source(
+                fx.REQUIREMENTS, run["requirement_coverage"])
+            run["traps"] = metrics.trap_hits(texts, fx.SUPERSEDED, fx.OUT_OF_SCOPE)
+            run["duplicates"] = metrics.duplicate_titles([c.get("title") for c in cases])
+            if not isinstance(corpus_text, str):
+                # compare every case with the documents: invented endpoints, wrong status codes,
+                # invented roles and numbers, placeholder results (tests/eval/ecommerce_checks.py)
+                run["hallucination_check"] = ecommerce_checks.check_cases(
+                    run["case_details"], dict(corpus_text))
     except Exception as exc:  # noqa: BLE001
         run["error"] = safe_error(exc, cfg)
         calls = list(getattr(llm, "calls", []))
@@ -648,7 +741,20 @@ def preflight_mongo(cfg):
         raise EvalError("cannot reach MongoDB: " + safe_error(exc, cfg)) from None
 
 
-def build_meta(cfg, *, argv, corpus_bytes, digests, ollama_version, mongo_version, note=None):
+def corpus_meta(cfg, corpus_bytes, documents=None):
+    fx = cfg.fixture
+    if documents:
+        return {"corpus": cfg.corpus, "dir": fx.CORPUS_DIR,
+                "documents": [{"name": n, "sha256": metrics.corpus_hash(b), "bytes": len(b)}
+                              for n, b in documents],
+                "sha256": metrics.corpus_hash(corpus_bytes), "bytes": len(corpus_bytes),
+                "feature_name": fx.FEATURE_NAME, "path": fx.CORPUS_DIR}
+    return {"path": fx.CORPUS_PATH, "sha256": metrics.corpus_hash(corpus_bytes),
+            "bytes": len(corpus_bytes), "feature_name": fx.FEATURE_NAME}
+
+
+def build_meta(cfg, *, argv, corpus_bytes, digests, ollama_version, mongo_version, note=None,
+               documents=None):
     ollama_host = urlparse(cfg.ollama_url).hostname
     return {
         "tool": "scripts/eval_generation.py",
@@ -662,9 +768,8 @@ def build_meta(cfg, *, argv, corpus_bytes, digests, ollama_version, mongo_versio
         "embed_model": cfg.embed_model,
         "embed_model_digest": (digests or {}).get(cfg.embed_model),
         "embed_dim": cfg.embed_dim,
-        "corpus": {"path": fixture.CORPUS_PATH, "sha256": metrics.corpus_hash(corpus_bytes),
-                   "bytes": len(corpus_bytes), "feature_name": fixture.FEATURE_NAME},
-        "fixture_sha256": fixture.fixture_hash(),
+        "corpus": corpus_meta(cfg, corpus_bytes, documents),
+        "fixture_sha256": cfg.fixture.fixture_hash(),
         "run_parameters": {"repeats": cfg.repeats, "seed_base": cfg.seed,
                            "seed_rule": "seed_base + repeat - 1", "total": cfg.total,
                            "num_ctx_cap": llm_module.OLLAMA_MAX_NUM_CTX,
@@ -672,7 +777,8 @@ def build_meta(cfg, *, argv, corpus_bytes, digests, ollama_version, mongo_versio
                            "call_timeout_mode": call_timeout_mode(cfg),
                            "output_cap_mode": output_cap_mode(cfg),
                            "output_cap_tokens": output_cap_tokens(cfg),
-                           "output_cap_rule": OUTPUT_CAP_RULES[output_cap_mode(cfg)]},
+                           "output_cap_rule": OUTPUT_CAP_RULES[output_cap_mode(cfg)],
+                           "think": think_mode()},
         "hardware": hardware_info(),
         "runtime": {"ollama_version": ollama_version, "ollama_host": ollama_host,
                     "mongo_version": mongo_version, "note": note or cfg.note or None},
@@ -723,7 +829,15 @@ def parse_args(argv):
     ap.add_argument("--embed-dim", type=int, default=768)
     ap.add_argument("--repeats", type=int, default=1)
     ap.add_argument("--seed", type=int, default=42, help="base seed; repeat N uses seed + N - 1")
-    ap.add_argument("--total", type=int, default=16, help="cases to request (app default 16)")
+    ap.add_argument("--corpus", default=DEFAULT_CORPUS, choices=sorted(CORPORA),
+                    help="the fixed documents and labels to run: password-reset (one document, "
+                         "the default) or ecommerce (one feature with four documents)")
+    ap.add_argument("--total", type=int, default=None,
+                    help="cases to request. Default: the corpus's own default (16, the app's "
+                         "default, for password-reset; 30 for ecommerce)")
+    ap.add_argument("--capture-replies", action="store_true",
+                    help="keep the text of every model reply in the result (large; for "
+                         "reading the raw answers)")
     ap.add_argument("--call-timeout", type=float, default=None, metavar="SECONDS",
                     help="replace the timeout of EVERY model call (this runner's client only). "
                          "Default: the pipeline's own 180-300 s timeouts. CPU-only inference "
@@ -735,6 +849,10 @@ def parse_args(argv):
                          "pipeline already asks for. N: one fixed cap on every call. 'none': "
                          "no cap, as the app behaved before it enforced limits. The runner "
                          "never lets the app's own limit through. Recorded in the result.")
+    ap.add_argument("--think", type=parse_think, default="default", metavar="MODE",
+                    help="thinking mode sent to Ollama: default (send nothing, the model's own "
+                         "behaviour), off (think=false), or low|medium|high (gpt-oss levels). "
+                         "Recorded in the result.")
     ap.add_argument("--mongo-uri", default=os.getenv("EVAL_MONGO_URI", ""),
                     help="a MongoDB it may create throwaway wardeniq_eval_* databases on "
                          "(or set EVAL_MONGO_URI); never printed or written to results")
@@ -742,6 +860,8 @@ def parse_args(argv):
     ap.add_argument("--note", default="", help="free text recorded with the run, e.g. the "
                     "runtime ('Ollama in Docker, 8 GB VM, CPU-only')")
     args = ap.parse_args(argv)
+    if args.total is None:
+        args.total = getattr(CORPORA[args.corpus], "DEFAULT_TOTAL", 16)
     if args.repeats < 1:
         ap.error("--repeats must be at least 1")
     if args.call_timeout is not None and args.call_timeout <= 0:
@@ -754,11 +874,13 @@ def parse_args(argv):
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else list(argv)
     args = parse_args(argv)
+    set_think(args.think)
     cfg = EvalConfig(model=args.model, mongo_uri=args.mongo_uri, provider=args.provider,
                      ollama_url=args.ollama_url, embed_model=args.embed_model,
                      embed_dim=args.embed_dim, repeats=args.repeats, seed=args.seed,
                      total=args.total, note=args.note, call_timeout=args.call_timeout,
-                     output_cap=args.max_output_tokens)
+                     output_cap=args.max_output_tokens, corpus=args.corpus,
+                     capture_replies=args.capture_replies)
     try:
         assert_isolated()
         digests, ollama_version = preflight_ollama(cfg)
@@ -768,9 +890,15 @@ def main(argv=None):
         return 2
 
     from store import Store
-    corpus_path = ROOT / fixture.CORPUS_PATH
-    corpus_bytes = corpus_path.read_bytes()
-    corpus_text = corpus_bytes.decode("utf-8")
+    fx = cfg.fixture
+    documents = None
+    if hasattr(fx, "DOCUMENTS"):
+        documents = [(name, (ROOT / fx.CORPUS_DIR / name).read_bytes()) for name in fx.DOCUMENTS]
+        corpus_bytes = b"".join(data for _, data in documents)
+        corpus_text = [(name, data.decode("utf-8")) for name, data in documents]
+    else:
+        corpus_bytes = (ROOT / fx.CORPUS_PATH).read_bytes()
+        corpus_text = corpus_bytes.decode("utf-8")
     embedder = Embedder(provider="ollama", model=cfg.embed_model, dim=cfg.embed_dim,
                         ollama_url=cfg.ollama_url)
 
@@ -779,10 +907,12 @@ def main(argv=None):
 
     def llm_factory():
         return RecordingLLM(provider=cfg.provider, model=cfg.model, ollama_url=cfg.ollama_url,
-                            call_timeout=cfg.call_timeout, output_cap=cfg.output_cap)
+                            call_timeout=cfg.call_timeout, output_cap=cfg.output_cap,
+                            capture_replies=cfg.capture_replies)
 
     meta = build_meta(cfg, argv=argv, corpus_bytes=corpus_bytes, digests=digests,
-                      ollama_version=ollama_version, mongo_version=mongo_version)
+                      ollama_version=ollama_version, mongo_version=mongo_version,
+                      documents=documents)
     out_path = Path(args.out) if args.out else None
     runs = []
 
