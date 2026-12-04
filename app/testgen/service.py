@@ -336,6 +336,26 @@ RAG_TOP_K_DEFAULTS = {"api": 8, "ui": 8, "e2e": 6, "business": 6}
 RAG_TOP_K_OLLAMA_DEFAULTS = {"api": 4, "ui": 4, "e2e": 4, "business": 4}
 
 
+def _worker_concurrency(is_ollama: bool) -> int:
+    """How many generation calls run at once.
+
+    A local Ollama answers one request at a time by default (OLLAMA_NUM_PARALLEL is 1), so
+    several calls sent together just wait in its queue, and each call's timeout (180 s) runs
+    while it waits. In a real run on a Mac, three at once made the last in line time out 27
+    times and lost part of the output; one at a time lost 1. Ollama was running the calls one
+    by one anyway, so waiting in the app instead of in its queue costs nothing extra. Local
+    Ollama therefore defaults to 1, and hosted providers, which do answer in parallel, keep 3. TESTGEN_WORKER_CONCURRENCY (1 to 6) overrides either default, for
+    an Ollama server that was set up to run several requests at once.
+    """
+    raw = os.getenv("TESTGEN_WORKER_CONCURRENCY")
+    default = 1 if is_ollama else 3
+    try:
+        value = int(raw) if raw not in (None, "") else default
+    except ValueError:
+        value = default
+    return max(1, min(6, value))
+
+
 def _category_top_k(category: str, is_ollama: bool) -> int:
     table = RAG_TOP_K_OLLAMA_DEFAULTS if is_ollama else RAG_TOP_K_DEFAULTS
     return table.get(category, 8)
@@ -1920,7 +1940,7 @@ def generate_fresh_testcases_pipeline(store, llm, embedder, params, update_job_f
             resolve_timeout(180),
         )
 
-    concurrency = max(1, min(6, int(os.getenv("TESTGEN_WORKER_CONCURRENCY", "3"))))
+    concurrency = _worker_concurrency(is_ollama)
     with concurrent.futures.ThreadPoolExecutor(max_workers=concurrency) as executor:
         for chunk in api_chunks:
             if not chunk:
