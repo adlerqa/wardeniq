@@ -5,7 +5,9 @@ let EMBED_SETTINGS = {};
 function updateLlmFieldPlaceholders(provider, settings = LLM_SETTINGS) {
   const key = $("#cfg-llm-key");
   const endpoint = $("#cfg-llm-endpoint");
-  const keyIsRequired = !["ollama", "bedrock"].includes(provider);
+  // A server you run yourself (llama.cpp, LM Studio, Docker Model Runner, vLLM) needs no
+  // key, so a custom OpenAI-compatible endpoint treats it as optional.
+  const keyIsRequired = !["ollama", "bedrock", "openai-compatible", "llamacpp"].includes(provider);
   const endpointIsRequired = provider === "openai-compatible";
 
   if (key) {
@@ -15,7 +17,9 @@ function updateLlmFieldPlaceholders(provider, settings = LLM_SETTINGS) {
         ? "API key is required"
         : provider === "ollama"
           ? "Optional — only for secured Ollama endpoints"
-          : "Optional — use an AWS IAM role or access keys";
+          : provider === "openai-compatible" || provider === "llamacpp"
+            ? "Optional — leave blank for a server on your own computer"
+            : "Optional — use an AWS IAM role or access keys";
   }
 
   if (endpoint) {
@@ -31,7 +35,9 @@ function updateLlmFieldPlaceholders(provider, settings = LLM_SETTINGS) {
         ? "Custom endpoint URL is required"
         : provider === "ollama"
           ? "Optional — blank uses bundled Ollama"
-          : "Optional — uses the provider default";
+          : provider === "llamacpp"
+            ? "Optional — default http://host.docker.internal:8080"
+            : "Optional — uses the provider default";
   }
 }
 
@@ -270,6 +276,7 @@ function applyLlmProviderUI(prov) {
   const presets = $("#cfg-ollama-presets");
   if (presets) presets.style.display = prov === "ollama" ? "flex" : "none";
 }
+
 if ($("#cfg-ollama-native"))
   $("#cfg-ollama-native").onclick = () => {
     const inp = $("#cfg-llm-endpoint");
@@ -525,12 +532,28 @@ if ($("#cfg-embed-save"))
     }
   };
 
+// Local Ollama models: a short list of fast, small models, grouped by the memory a computer
+// needs (system RAM, or GPU memory on a machine with a discrete GPU). A model needs roughly
+// its download size plus 2-3 GB for the context window and the OS. Every tag was checked to
+// exist in the Ollama library and the sizes are the Q4 downloads. qwen2.5:3b and
+// qwen3:4b-instruct have been run through wardenIQ's evaluation (docs/configuration.md).
+// qwen2.5:7b and granite3.3:8b were measured too and dropped: slower pull-request jobs, with no
+// clear quality gain (granite also wrote many empty cases), so the 16 GB group is empty and not shown. The
+// 30B model is a suggestion by size and licence, not a measured result. Models that think before
+// answering (qwen3:8b and larger dense Qwen3, DeepSeek-R1, gpt-oss) are left out on purpose:
+// wardenIQ asks Ollama for strict JSON and does not turn their reasoning off, which makes
+// them slow. A model saved earlier that is not listed here is kept and shown as the current
+// setting (see updateModelOptions), so shortening this list never changes a saved choice.
+const OLLAMA_MODEL_GROUPS = [
+  { id: "8gb", title: "Up to 8 GB RAM / VRAM — fastest" },
+  { id: "16gb", title: "16 GB RAM / VRAM — best balance" },
+  { id: "32gb", title: "32 GB RAM / VRAM — high quality, still fast" },
+];
 const PREDEFINED_MODELS = {
   ollama: [
-    { id: "llama3.2:1b", label: "Llama 3.2 1B — fastest, basic quality" },
-    { id: "qwen2.5:3b", label: "Qwen 2.5 3B — balanced (built-in default)" },
-    { id: "llama3.2:3b", label: "Llama 3.2 3B — balanced" },
-    { id: "qwen2.5:7b", label: "Qwen 2.5 7B — best quality, slowest" },
+    { group: "8gb", id: "qwen2.5:3b", label: "Qwen 2.5 3B · 1.9 GB — built-in default, fastest, invents more details" },
+    { group: "8gb", id: "qwen3:4b-instruct-2507-q4_K_M", label: "Qwen 3 4B Instruct · 2.5 GB — recommended: fewest invented details in our tests" },
+    { group: "32gb", id: "qwen3:30b-a3b-instruct-2507-q4_K_M", label: "Qwen 3 30B-A3B Instruct · 19 GB — large mixture-of-experts, not yet measured by us" },
   ],
   groq: [
     { id: "llama-3.3-70b-versatile", label: "Llama 3.3 70B — best quality" },
@@ -573,11 +596,60 @@ const PREDEFINED_MODELS = {
     { id: "open-mistral-nemo", label: "Mistral Nemo" },
     { id: "codestral-latest", label: "Codestral — code" },
   ],
+  // llama.cpp server: the same three models as Ollama, as Hugging Face GGUF repos. The id is
+  // exactly what `llama-server -hf` takes (repo:quant), so the hint under the box is a
+  // command to copy. A llama.cpp server answers with the one model it was started with and
+  // ignores the name in the request, so this choice tells the user which command to run.
+  // Every repo and its Q4_K_M file was checked on Hugging Face.
+  llamacpp: [
+    { group: "8gb", id: "Qwen/Qwen2.5-3B-Instruct-GGUF:Q4_K_M", label: "Qwen 2.5 3B · 1.9 GB — fastest, invents more details" },
+    { group: "8gb", id: "unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M", label: "Qwen 3 4B Instruct · 2.5 GB — recommended: fewest invented details in our tests" },
+    { group: "32gb", id: "unsloth/Qwen3-30B-A3B-Instruct-2507-GGUF:Q4_K_M", label: "Qwen 3 30B-A3B Instruct · 19 GB — large mixture-of-experts, not yet measured by us" },
+  ],
+  // DeepSeek and NVIDIA: fixed endpoints, short lists of fast models. The ids come from each
+  // service's own public docs/catalog; a wrong or retired id is reported when you press Save.
+  deepseek: [
+    { id: "deepseek-flash", label: "DeepSeek Flash — fast, low cost" },
+  ],
+  nvidia: [
+    { id: "nvidia/nemotron-3.5-lightning-30b-a3b", label: "Nemotron 3.5 Lightning 30B-A3B — fast" },
+    { id: "minimaxai/minimax-m3.1-flash", label: "MiniMax M3.1 Flash — fast" },
+  ],
   "openai-compatible": [],
   // Bedrock model IDs vary by account/region and may be inference-profile ARNs, so
   // this stays free-text (empty list → the model text input is shown).
   bedrock: [],
 };
+
+// Help text under the Model box, per provider. Empty means nothing to say, so the box hides.
+const MODEL_GUIDANCE = {
+  ollama:
+    "Not sure which model? On local Ollama, pick the group that matches your computer's RAM " +
+    "(or GPU memory). qwen2.5:3b is the fast default. In our tests Qwen 3 4B Instruct invented " +
+    "the fewest details and finished pull-request analysis fastest; larger models (7B and 8B) " +
+    "were slower at pull-request analysis without a clear gain. Every model still invented some details, so review the " +
+    "output. The 30B model is untested. See “Choosing a model” in docs/configuration.md.",
+  llamacpp:
+    "Runs on your own computer with no API key. Start the server with the command above, then " +
+    "Save. The model that answers is the one the server was started with. Not measured with " +
+    "wardenIQ, except that Qwen 2.5 3B and Qwen 3 4B Instruct are the same models as in the Ollama list.",
+  deepseek:
+    "Needs a DeepSeek API key (platform.deepseek.com). Not measured with wardenIQ.",
+  nvidia:
+    "Needs a free NVIDIA API key (build.nvidia.com); free credits and limits are set by NVIDIA " +
+    "and change. Not measured with wardenIQ, and NVIDIA's JSON mode is untested here.",
+  "openai-compatible":
+    "For a server you run yourself (llama.cpp, LM Studio, Docker Model Runner, vLLM) or a " +
+    "service not listed above. Type the model name that server uses, and its address in " +
+    "Endpoint URL. Most people should pick a provider above instead.",
+};
+function updateModelGuidance(provider) {
+  const el = $("#cfg-model-guidance");
+  if (!el) return;
+  const text = MODEL_GUIDANCE[provider] || "";
+  el.textContent = text;
+  el.style.display = text ? "" : "none";
+}
 
 function updateModelOptions(provider, selectedModel) {
   // Fixed curated dropdown of selected models per provider. Providers without a
@@ -587,32 +659,79 @@ function updateModelOptions(provider, selectedModel) {
   const select = $("#cfg-llm-model-select");
   const input = $("#cfg-llm-model");
   if (!select || !input) return;
+  updateModelGuidance(provider);
 
   if (!models.length) {
     select.style.display = "none";
     input.style.display = "block";
     input.value = selectedModel || "";
+    updateOllamaPullHint(provider, "");
     return;
   }
 
   select.style.display = "";
-  const sel = models.some((m) => m.id === selectedModel)
-    ? selectedModel
-    : models[0].id;
-  select.innerHTML = models
-    .map(
-      (m) =>
-        `<option value="${m.id}" ${m.id === sel ? "selected" : ""}>${m.label}</option>`,
-    )
-    .join("");
+  // A saved model that is not in the list (an older choice, or one typed earlier) is kept as
+  // the first entry and stays selected. Without this the dropdown fell back to the first
+  // listed model, and pressing Save silently replaced the user's model. It is user input, so
+  // it is escaped before it goes into the HTML.
+  const isListed = models.some((m) => m.id === selectedModel);
+  const keptCurrent =
+    selectedModel && !isListed
+      ? `<option value="${esc(selectedModel)}" selected>${esc(selectedModel)} — current setting</option>`
+      : "";
+  const sel = isListed || keptCurrent ? selectedModel : models[0].id;
+  const option = (m) =>
+    `<option value="${m.id}" ${m.id === sel ? "selected" : ""}>${m.label}</option>`;
+  // Ollama entries carry a `group`: render one <optgroup> per memory tier, in tier order.
+  // Providers without groups keep the flat list they always had.
+  select.innerHTML =
+    keptCurrent +
+    (provider === "ollama" || provider === "llamacpp"
+      ? OLLAMA_MODEL_GROUPS.map((g) => {
+          const inGroup = models.filter((m) => m.group === g.id);
+          return inGroup.length
+            ? `<optgroup label="${g.title}">${inGroup.map(option).join("")}</optgroup>`
+            : "";
+        }).join("")
+      : models.map(option).join(""));
   input.style.display = "none";
   input.value = select.value; // hidden input mirrors the dropdown; save reads it
+  updateOllamaPullHint(provider, select.value);
+}
+
+// Under the dropdown, tell the user how to download the chosen Ollama model. The model is
+// not downloaded by choosing it, and the app's own error for a missing model only appears
+// after a failed run. The command differs for the bundled Docker Ollama and for an Ollama
+// installed on the computer (Windows, macOS and Linux all use the same `ollama pull`).
+function updateOllamaPullHint(provider, modelId) {
+  const hint = $("#cfg-model-pull-hint");
+  if (!hint) return;
+  if (!modelId || (provider !== "ollama" && provider !== "llamacpp")) {
+    hint.innerHTML = "";
+    return;
+  }
+  const id = esc(modelId);
+  if (provider === "llamacpp") {
+    // -c 8192: wardenIQ's prompts fit in 8192 tokens, and an unset context makes llama-server
+    // allocate the model's full (often huge) window. --host 0.0.0.0 is needed on Linux so the
+    // wardenIQ container can reach the server; macOS and Windows Docker reach it without it.
+    hint.innerHTML =
+      `Start the server first (install llama.cpp from github.com/ggml-org/llama.cpp, or ` +
+      `<code>brew install llama.cpp</code> on macOS): ` +
+      `<code>llama-server -hf ${id} --port 8080 -c 8192</code> ` +
+      `(add <code>--host 0.0.0.0</code> on Linux). It downloads the model on first start.`;
+    return;
+  }
+  hint.innerHTML =
+    `Download it first: <code>ollama pull ${id}</code> (Ollama on your computer) or ` +
+    `<code>docker compose exec ollama ollama pull ${id}</code> (bundled Docker Ollama).`;
 }
 
 if ($("#cfg-llm-model-select")) {
   $("#cfg-llm-model-select").onchange = (e) => {
     const input = $("#cfg-llm-model");
     if (input) input.value = e.target.value; // dropdown choice → mirror to hidden input
+    updateOllamaPullHint($("#cfg-llm-provider")?.value, e.target.value);
   };
 }
 

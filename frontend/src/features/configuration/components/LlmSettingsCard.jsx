@@ -20,30 +20,31 @@ export default function LlmSettingsCard() {
       <div className="cfg-field">
         <label htmlFor="cfg-llm-provider">
           Provider
-          <span className="fi" tabIndex="0" data-tip="Ollama — free local AI (open-source, no key). OpenAI / Anthropic / Gemini / Mistral / Groq — hosted APIs (need an API key). AWS Bedrock — enterprise / air-gapped: uses an AWS region plus an IAM role or access keys.">i</span>
+          <span className="fi" tabIndex="0" data-tip="Ollama / llama.cpp — free local AI (open-source, no key). OpenAI / Anthropic / Gemini / Mistral / Groq / DeepSeek / NVIDIA — hosted APIs (need an API key). AWS Bedrock — enterprise / air-gapped: uses an AWS region plus an IAM role or access keys.">i</span>
         </label>
         <select id="cfg-llm-provider">
           <option value="ollama">Ollama (built-in)</option>
+          <option value="llamacpp">llama.cpp server (runs locally · no key)</option>
           <option value="groq">Groq (fast · free tier)</option>
+          <option value="deepseek">DeepSeek (fast · low cost)</option>
+          <option value="nvidia">NVIDIA (Nemotron, MiniMax)</option>
           <option value="openai">OpenAI</option>
           <option value="anthropic">Anthropic (Claude)</option>
           <option value="gemini">Google Gemini</option>
           <option value="mistral">Mistral</option>
-          <option value="openai-compatible">OpenAI-compatible (custom)</option>
+          <option value="openai-compatible">Other OpenAI-compatible server (advanced)</option>
           <option value="bedrock">AWS Bedrock (enterprise)</option>
         </select>
       </div>
       <div className="cfg-field">
         <label htmlFor="cfg-llm-model-select">
           Model
-          <span className="fi" tabIndex="0" data-tip="The model identifier. Ollama: qwen2.5:7b. OpenAI: gpt-4o. Anthropic: claude-sonnet-4-6. AWS Bedrock: the full model ID or inference-profile ARN, e.g. anthropic.claude-3-5-sonnet-20241022-v2:0. Model choice affects quality, cost and speed; see Choosing a model in docs/configuration.md.">i</span>
+          <span className="fi" tabIndex="0" data-tip="The model identifier. Ollama: qwen3:4b-instruct-2507-q4_K_M. OpenAI: gpt-4o. Anthropic: claude-sonnet-4-6. AWS Bedrock: the full model ID or inference-profile ARN, e.g. anthropic.claude-3-5-sonnet-20241022-v2:0. Model choice affects quality, cost and speed; see Choosing a model in docs/configuration.md.">i</span>
         </label>
         <select id="cfg-llm-model-select"></select>
         <input id="cfg-llm-model" placeholder="Enter model name / Bedrock model ID..." style={{ display: "none", marginTop: "6px" }} />
-        <div className="muted" id="cfg-model-guidance" style={{ fontSize: "11px", marginTop: "6px" }}>
-          Not sure which model? On local Ollama, qwen2.5:3b is the fast default and qwen2.5:7b gave the best
-          results in our tests (about twice as slow, needs ~16 GB RAM). See &ldquo;Choosing a model&rdquo; in docs/configuration.md.
-        </div>
+        <div className="muted" id="cfg-model-pull-hint" style={{ fontSize: "11px", marginTop: "6px" }}></div>
+        <div className="muted" id="cfg-model-guidance" style={{ fontSize: "11px", marginTop: "6px" }}></div>
       </div>
       <div className="cfg-field" id="cfg-llm-endpoint-field">
         <label>
