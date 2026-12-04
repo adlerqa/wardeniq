@@ -1105,10 +1105,11 @@ function watchDev(jobId) {
 }
 window.analyzeDevPR = async (rid, num) => {
   if (currentFeature) {
+    if (!(await loadViewRuntime("features"))) return;
     await openFeature(currentFeature);
-    navigateTo("gap");
+    await navigateTo("gap");
   } else {
-    navigateTo("features");
+    await navigateTo("features");
   }
 };
 

@@ -241,7 +241,7 @@ test("a successful mount initializes once without an error panel", async (t) => 
 
   assert.equal(h.attempts, 1);
   assert.equal(h.scripts.length, 1);
-  assert.match(h.scripts[0].textContent, /Legacy JavaScript/);
+  assert.match(h.scripts[0].textContent, /boot/);
   assert.doesNotMatch(h.scripts[0].textContent, /\[object Module\]/);
   assert.equal(h.window.__WARDENIQ_RUNTIME_READY__, true);
   assert.equal(h.alert, null);

@@ -34,16 +34,14 @@ Key rules:
 
 ## Compatibility runtime loading
 
-All 18 compatibility controllers are loaded as parallel dynamic `?raw` chunks,
-then combined in filename order into one classic script to preserve their shared
-global scope. The bridge shares pending initialization and guards against
-duplicate injection, including React StrictMode effect replays. If a chunk
-download, script creation, or insertion fails, the bridge logs the error and
-displays a Retry action above the login screen. Retry is disabled while an
-attempt is pending; success dismisses the error, and another failure leaves Retry
-available. There are no automatic retries.
+The compatibility controllers are loaded as dynamic `?raw` groups. Core,
+authentication, and boot load at startup; navigation loads and caches the groups
+needed for each screen. Each group is injected as a classic script in dependency
+order to preserve the shared global scope.
 
-The chunks load when the compatibility bridge initializes rather than when an
-individual screen opens. Successful insertion does not guarantee error-free
-controller execution. Production sourcemaps are disabled independently of this
-loading strategy.
+The bridge shares pending initialization and guards against duplicate injection,
+including React StrictMode effect replays. A boot failure is logged and shows a
+Retry action; a screen load failure is logged and reported through a toast, and
+the screen can be retried by opening it again. Successful insertion does not
+guarantee error-free controller execution. Production sourcemaps are disabled
+independently of this loading strategy.

@@ -419,11 +419,11 @@ async function refreshMe() {
         adminOnly.includes(currentViewName)
       ) {
         try {
-          navigateTo("dashboard");
+          await navigateTo("dashboard");
         } catch (e) {}
       } else {
         try {
-          navigateTo(currentViewName);
+          await navigateTo(currentViewName);
         } catch (e) {}
       }
     }
