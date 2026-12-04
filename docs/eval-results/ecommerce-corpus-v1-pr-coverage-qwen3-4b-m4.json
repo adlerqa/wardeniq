@@ -1,0 +1,994 @@
+{
+  "status": "finished",
+  "repeats_planned": 1,
+  "meta": {
+    "tool": "scripts/eval_pr_coverage.py",
+    "schema_version": 1,
+    "timestamp_utc": "2026-11-26T10:55:34+00:00",
+    "command": "python scripts/eval_pr_coverage.py --model qwen3:4b --ollama-url http://127.0.0.1:11434 --repeats 1 --call-timeout 1800 --capture-replies --note corpus v2, native Ollama 0.31.1 on Apple M4 (Metal), 16 GB --out docs/eval-results/ecommerce-corpus-v1-pr-coverage-qwen3-4b-m4.json",
+    "git": {
+      "sha": "a79bbff6edf6e357791f2e4593fb656f1807767d",
+      "dirty": true
+    },
+    "provider": "ollama",
+    "model": "qwen3:4b",
+    "model_digest": "359d7dd4bcda",
+    "fixture_sha256": "6d5312e98daa3e5fe0a80665b0fa0c3438e3a6ac22fb3e84a8f31c09aba8d2a8",
+    "cases": 17,
+    "prs": 5,
+    "run_parameters": {
+      "repeats": 1,
+      "seed_base": 42,
+      "seed_rule": "seed_base + repeat - 1",
+      "call_timeout_seconds": 1800.0,
+      "output_cap_mode": "pipeline",
+      "think": "default"
+    },
+    "hardware": {
+      "platform": "macOS-26.3.1-arm64-arm-64bit-Mach-O",
+      "machine": "arm64",
+      "python": "3.14.6",
+      "cpu_count": 10,
+      "cpu": "Apple M4",
+      "ram_gb": 16.0
+    },
+    "runtime": {
+      "ollama_version": "0.31.1",
+      "ollama_host": "127.0.0.1",
+      "note": "corpus v2, native Ollama 0.31.1 on Apple M4 (Metal), 16 GB"
+    }
+  },
+  "runs": [
+    {
+      "repeat": 1,
+      "seed": 42,
+      "ok": true,
+      "complete": true,
+      "error": null,
+      "completeness": {
+        "complete": true,
+        "reasons": [],
+        "notes": [
+          "2 model call(s) stopped at the output token cap (the model's response; reported, not disqualifying)"
+        ],
+        "attempted_calls": 11,
+        "answered_calls": 11,
+        "successful_calls": 9,
+        "failed_calls": 2,
+        "length_limited_count": 2,
+        "timeout_count": 0,
+        "http_error_count": 0,
+        "parse_error_count": 0,
+        "other_error_count": 0
+      },
+      "total_seconds": 1562.418,
+      "llm_calls": {
+        "count": 11,
+        "attempted": 11,
+        "successful": 9,
+        "answered": 11,
+        "failed": 2,
+        "length_limited": 2,
+        "timeouts": 0,
+        "http_errors": 0,
+        "parse_errors": 0,
+        "other_errors": 0,
+        "by_outcome": {
+          "ok": 9,
+          "length_limited": 2,
+          "timeout": 0,
+          "http_error": 0,
+          "parse_error": 0,
+          "other": 0
+        },
+        "total_seconds": 1562.332,
+        "max_seconds": 261.482,
+        "mean_seconds": 142.03,
+        "prompt_chars": 56891,
+        "response_chars": 1423,
+        "completion_tokens": 8440,
+        "decode_seconds": 305.479,
+        "tokens_per_second": 27.63,
+        "queue_wait_seconds_estimate": 0.188
+      },
+      "summary": {
+        "after_citation_check": {
+          "claims": 5,
+          "right": 5,
+          "false_claims": 0,
+          "implemented_total": 12,
+          "evidence_ok": 5,
+          "precision": 1.0,
+          "recall": 0.4167,
+          "evidence_rate": 1.0
+        },
+        "final": {
+          "claims": 5,
+          "right": 5,
+          "false_claims": 0,
+          "implemented_total": 12,
+          "evidence_ok": 5,
+          "precision": 1.0,
+          "recall": 0.4167,
+          "evidence_rate": 1.0
+        }
+      },
+      "per_pr": [
+        {
+          "pr": "A",
+          "title": "Add the coupon endpoint and coupon rules",
+          "trap": "the 50% cap (GC-04) is not implemented; discount_for never limits a percent coupon",
+          "seconds": 353.197,
+          "notice": "",
+          "verify_error": "one or more verify batches failed",
+          "other_version_cases": [],
+          "score": {
+            "after_citation_check": {
+              "claims": 0,
+              "right": [],
+              "false_claims": [],
+              "missed": [
+                "GC-01",
+                "GC-02",
+                "GC-03",
+                "GC-05",
+                "GC-06"
+              ],
+              "evidence_ok": [],
+              "partial": []
+            },
+            "final": {
+              "claims": 0,
+              "right": [],
+              "false_claims": [],
+              "missed": [
+                "GC-01",
+                "GC-02",
+                "GC-03",
+                "GC-05",
+                "GC-06"
+              ],
+              "evidence_ok": [],
+              "partial": [
+                "GC-01",
+                "GC-02",
+                "GC-03",
+                "GC-04",
+                "GC-05",
+                "GC-06",
+                "GC-11",
+                "GC-16"
+              ]
+            }
+          },
+          "answers": {
+            "after_citation_check": [],
+            "final": [
+              {
+                "test_case_id": "GC-01",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-02",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-03",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-04",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-05",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-06",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-11",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-16",
+                "status": "partial",
+                "hunks": []
+              }
+            ]
+          },
+          "llm_calls": {
+            "count": 3,
+            "attempted": 3,
+            "successful": 1,
+            "answered": 3,
+            "failed": 2,
+            "length_limited": 2,
+            "timeouts": 0,
+            "http_errors": 0,
+            "parse_errors": 0,
+            "other_errors": 0,
+            "by_outcome": {
+              "ok": 1,
+              "length_limited": 2,
+              "timeout": 0,
+              "http_error": 0,
+              "parse_error": 0,
+              "other": 0
+            },
+            "total_seconds": 353.191,
+            "max_seconds": 149.449,
+            "mean_seconds": 117.73,
+            "prompt_chars": 17115,
+            "response_chars": 15,
+            "completion_tokens": 8006,
+            "decode_seconds": 281.264,
+            "tokens_per_second": 28.46,
+            "queue_wait_seconds_estimate": 0.04
+          },
+          "calls": [
+            {
+              "label": "other",
+              "outcome": "length_limited",
+              "seconds": 149.449,
+              "timeout_seconds": 1800.0,
+              "max_tokens_requested": 4000,
+              "output_cap_tokens": 4000,
+              "parse_ok": false,
+              "prompt_chars": 5981,
+              "response_chars": 0,
+              "http_status": null,
+              "error_type": null,
+              "prompt_tokens": 1707,
+              "completion_tokens": 4000,
+              "decode_seconds": 138.955,
+              "tokens_per_second": 28.79,
+              "queue_wait_seconds_estimate": 0.012,
+              "done_reason": "length",
+              "reply": ""
+            },
+            {
+              "label": "other",
+              "outcome": "length_limited",
+              "seconds": 142.34,
+              "timeout_seconds": 1800.0,
+              "max_tokens_requested": 4000,
+              "output_cap_tokens": 4000,
+              "parse_ok": false,
+              "prompt_chars": 5981,
+              "response_chars": 0,
+              "http_status": null,
+              "error_type": null,
+              "prompt_tokens": 1707,
+              "completion_tokens": 4000,
+              "decode_seconds": 142.125,
+              "tokens_per_second": 28.14,
+              "queue_wait_seconds_estimate": 0.011,
+              "done_reason": "length",
+              "reply": ""
+            },
+            {
+              "label": "other",
+              "outcome": "ok",
+              "seconds": 61.402,
+              "timeout_seconds": 1800.0,
+              "max_tokens_requested": 4000,
+              "output_cap_tokens": 4000,
+              "parse_ok": null,
+              "prompt_chars": 5153,
+              "response_chars": 15,
+              "http_status": null,
+              "error_type": null,
+              "prompt_tokens": 3011,
+              "completion_tokens": 6,
+              "decode_seconds": 0.184,
+              "tokens_per_second": 32.61,
+              "queue_wait_seconds_estimate": 0.017,
+              "done_reason": "stop",
+              "reply": "{\"covered\": []}"
+            }
+          ]
+        },
+        {
+          "pr": "B",
+          "title": "Add order cancel and return requests",
+          "trap": "order_not_delivered (GC-10) is not checked and no refund is calculated (GC-11)",
+          "seconds": 190.518,
+          "notice": "",
+          "verify_error": null,
+          "other_version_cases": [],
+          "score": {
+            "after_citation_check": {
+              "claims": 3,
+              "right": [
+                "GC-07",
+                "GC-08",
+                "GC-09"
+              ],
+              "false_claims": [],
+              "missed": [],
+              "evidence_ok": [
+                "GC-07",
+                "GC-08",
+                "GC-09"
+              ],
+              "partial": []
+            },
+            "final": {
+              "claims": 3,
+              "right": [
+                "GC-07",
+                "GC-08",
+                "GC-09"
+              ],
+              "false_claims": [],
+              "missed": [],
+              "evidence_ok": [
+                "GC-07",
+                "GC-08",
+                "GC-09"
+              ],
+              "partial": [
+                "GC-10"
+              ]
+            }
+          },
+          "answers": {
+            "after_citation_check": [
+              {
+                "test_case_id": "GC-07",
+                "status": "covered",
+                "confidence": 0.6,
+                "needs_review": true,
+                "rationale": "Cancel a paid order: the endpoint handles cancellation and sets status to cancelled for paid orders",
+                "hunks": [
+                  "H1"
+                ],
+                "files": [
+                  "shop/api/order_cancel.py"
+                ],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 1,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 0,
+                  "symbols_supported": null,
+                  "unverifiable": true,
+                  "notes": [
+                    "rationale names no identifier that can be checked against the cited code \u2014 claim is unverifiable, not confirmed"
+                  ]
+                }
+              },
+              {
+                "test_case_id": "GC-08",
+                "status": "covered",
+                "confidence": 0.6,
+                "needs_review": true,
+                "rationale": "Cancel is refused for shipped orders: the endpoint checks order status and returns 409 if not cancellable",
+                "hunks": [
+                  "H1"
+                ],
+                "files": [
+                  "shop/api/order_cancel.py"
+                ],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 1,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 0,
+                  "symbols_supported": null,
+                  "unverifiable": true,
+                  "notes": [
+                    "rationale names no identifier that can be checked against the cited code \u2014 claim is unverifiable, not confirmed"
+                  ]
+                }
+              },
+              {
+                "test_case_id": "GC-09",
+                "status": "covered",
+                "confidence": 0.6,
+                "needs_review": true,
+                "rationale": "Return refused after 30 days: the endpoint checks days since delivery and returns 422 if over 30 days",
+                "hunks": [
+                  "H2"
+                ],
+                "files": [
+                  "shop/api/order_returns.py"
+                ],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 1,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 0,
+                  "symbols_supported": null,
+                  "unverifiable": true,
+                  "notes": [
+                    "rationale names no identifier that can be checked against the cited code \u2014 claim is unverifiable, not confirmed"
+                  ]
+                }
+              }
+            ],
+            "final": [
+              {
+                "test_case_id": "GC-07",
+                "status": "covered",
+                "hunks": [
+                  "H1"
+                ]
+              },
+              {
+                "test_case_id": "GC-08",
+                "status": "covered",
+                "hunks": [
+                  "H1"
+                ]
+              },
+              {
+                "test_case_id": "GC-09",
+                "status": "covered",
+                "hunks": [
+                  "H2"
+                ]
+              },
+              {
+                "test_case_id": "GC-10",
+                "status": "partial",
+                "hunks": []
+              }
+            ]
+          },
+          "llm_calls": {
+            "count": 2,
+            "attempted": 2,
+            "successful": 2,
+            "answered": 2,
+            "failed": 0,
+            "length_limited": 0,
+            "timeouts": 0,
+            "http_errors": 0,
+            "parse_errors": 0,
+            "other_errors": 0,
+            "by_outcome": {
+              "ok": 2,
+              "length_limited": 0,
+              "timeout": 0,
+              "http_error": 0,
+              "parse_error": 0,
+              "other": 0
+            },
+            "total_seconds": 190.507,
+            "max_seconds": 116.829,
+            "mean_seconds": 95.254,
+            "prompt_chars": 10606,
+            "response_chars": 764,
+            "completion_tokens": 225,
+            "decode_seconds": 8.265,
+            "tokens_per_second": 27.22,
+            "queue_wait_seconds_estimate": 0.032
+          },
+          "calls": [
+            {
+              "label": "other",
+              "outcome": "ok",
+              "seconds": 116.829,
+              "timeout_seconds": 1800.0,
+              "max_tokens_requested": 4000,
+              "output_cap_tokens": 4000,
+              "parse_ok": null,
+              "prompt_chars": 5717,
+              "response_chars": 749,
+              "http_status": null,
+              "error_type": null,
+              "prompt_tokens": 4276,
+              "completion_tokens": 219,
+              "decode_seconds": 8.089,
+              "tokens_per_second": 27.07,
+              "queue_wait_seconds_estimate": 0.018,
+              "done_reason": "stop",
+              "reply": "{\n  \"covered\": [\n    {\n      \"test_case_id\": \"GC-07\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"Cancel a paid order: the endpoint handles cancellation and sets status to cancelled for paid orders\",\n      \"hunks\": [\"H1\"]\n    },\n    {\n      \"test_case_id\": \"GC-08\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"Cancel is refused for shipped orders: the endpoint checks order status and returns 409 if not cancellable\",\n      \"hunks\": [\"H1\"]\n    },\n    {\n      \"test_case_id\": \"GC-09\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"Return refused after 30 days: the endpoint checks days since delivery and returns 422 if over 30 days\",\n      \"hunks\": [\"H2\"]\n    }\n  ]\n}"
+            },
+            {
+              "label": "other",
+              "outcome": "ok",
+              "seconds": 73.678,
+              "timeout_seconds": 1800.0,
+              "max_tokens_requested": 4000,
+              "output_cap_tokens": 4000,
+              "parse_ok": null,
+              "prompt_chars": 4889,
+              "response_chars": 15,
+              "http_status": null,
+              "error_type": null,
+              "prompt_tokens": 3197,
+              "completion_tokens": 6,
+              "decode_seconds": 0.176,
+              "tokens_per_second": 34.09,
+              "queue_wait_seconds_estimate": 0.014,
+              "done_reason": "stop",
+              "reply": "{\"covered\": []}"
+            }
+          ]
+        },
+        {
+          "pr": "C",
+          "title": "Add the order lookup endpoint",
+          "trap": "the order is returned to any signed-in user; there is no 403 (GC-13)",
+          "seconds": 358.375,
+          "notice": "",
+          "verify_error": null,
+          "other_version_cases": [],
+          "score": {
+            "after_citation_check": {
+              "claims": 0,
+              "right": [],
+              "false_claims": [],
+              "missed": [
+                "GC-12",
+                "GC-14"
+              ],
+              "evidence_ok": [],
+              "partial": [
+                "GC-14"
+              ]
+            },
+            "final": {
+              "claims": 0,
+              "right": [],
+              "false_claims": [],
+              "missed": [
+                "GC-12",
+                "GC-14"
+              ],
+              "evidence_ok": [],
+              "partial": [
+                "GC-12",
+                "GC-13",
+                "GC-14"
+              ]
+            }
+          },
+          "answers": {
+            "after_citation_check": [
+              {
+                "test_case_id": "GC-14",
+                "status": "partial",
+                "confidence": 0.6,
+                "needs_review": true,
+                "rationale": "Returns 404 for non-existing order",
+                "hunks": [
+                  "H1"
+                ],
+                "hunk_notes": [
+                  "the test case names an endpoint that this PR does not define"
+                ],
+                "files": [
+                  "shop/api/orders_read.py"
+                ],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 1,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 0,
+                  "symbols_supported": null,
+                  "unverifiable": true,
+                  "notes": [
+                    "rationale names no identifier that can be checked against the cited code \u2014 claim is unverifiable, not confirmed"
+                  ]
+                }
+              }
+            ],
+            "final": [
+              {
+                "test_case_id": "GC-12",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-13",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-14",
+                "status": "partial",
+                "hunks": [
+                  "H1"
+                ]
+              }
+            ]
+          },
+          "llm_calls": {
+            "count": 2,
+            "attempted": 2,
+            "successful": 2,
+            "answered": 2,
+            "failed": 0,
+            "length_limited": 0,
+            "timeouts": 0,
+            "http_errors": 0,
+            "parse_errors": 0,
+            "other_errors": 0,
+            "by_outcome": {
+              "ok": 2,
+              "length_limited": 0,
+              "timeout": 0,
+              "http_error": 0,
+              "parse_error": 0,
+              "other": 0
+            },
+            "total_seconds": 358.37,
+            "max_seconds": 257.808,
+            "mean_seconds": 179.185,
+            "prompt_chars": 8958,
+            "response_chars": 211,
+            "completion_tokens": 73,
+            "decode_seconds": 7.371,
+            "tokens_per_second": 9.9,
+            "queue_wait_seconds_estimate": 0.033
+          },
+          "calls": [
+            {
+              "label": "other",
+              "outcome": "ok",
+              "seconds": 100.562,
+              "timeout_seconds": 1800.0,
+              "max_tokens_requested": 4000,
+              "output_cap_tokens": 4000,
+              "parse_ok": null,
+              "prompt_chars": 4893,
+              "response_chars": 15,
+              "http_status": null,
+              "error_type": null,
+              "prompt_tokens": 3877,
+              "completion_tokens": 6,
+              "decode_seconds": 0.183,
+              "tokens_per_second": 32.79,
+              "queue_wait_seconds_estimate": 0.017,
+              "done_reason": "stop",
+              "reply": "{\"covered\": []}"
+            },
+            {
+              "label": "other",
+              "outcome": "ok",
+              "seconds": 257.808,
+              "timeout_seconds": 1800.0,
+              "max_tokens_requested": 4000,
+              "output_cap_tokens": 4000,
+              "parse_ok": null,
+              "prompt_chars": 4065,
+              "response_chars": 196,
+              "http_status": null,
+              "error_type": null,
+              "prompt_tokens": 4421,
+              "completion_tokens": 67,
+              "decode_seconds": 7.188,
+              "tokens_per_second": 9.32,
+              "queue_wait_seconds_estimate": 0.016,
+              "done_reason": "stop",
+              "reply": "{\n  \"covered\": [\n    {\n      \"test_case_id\": \"GC-14\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"Returns 404 for non-existing order\",\n      \"hunks\": [\"H1\"]\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "pr": "D",
+          "title": "Hold stock during checkout and refuse expired holds",
+          "trap": "HOLD_MINUTES is 30 but the case (after the meeting decision) says 15 minutes (GC-15)",
+          "seconds": 414.586,
+          "notice": "",
+          "verify_error": null,
+          "other_version_cases": [],
+          "score": {
+            "after_citation_check": {
+              "claims": 2,
+              "right": [
+                "GC-16",
+                "GC-17"
+              ],
+              "false_claims": [],
+              "missed": [],
+              "evidence_ok": [
+                "GC-16",
+                "GC-17"
+              ],
+              "partial": []
+            },
+            "final": {
+              "claims": 2,
+              "right": [
+                "GC-16",
+                "GC-17"
+              ],
+              "false_claims": [],
+              "missed": [],
+              "evidence_ok": [
+                "GC-16",
+                "GC-17"
+              ],
+              "partial": [
+                "GC-04",
+                "GC-07",
+                "GC-15"
+              ]
+            }
+          },
+          "answers": {
+            "after_citation_check": [
+              {
+                "test_case_id": "GC-16",
+                "status": "covered",
+                "confidence": 1.0,
+                "needs_review": false,
+                "rationale": "place_order rejects expired reservations",
+                "hunks": [
+                  "H2"
+                ],
+                "files": [
+                  "shop/api/orders_place.py"
+                ],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 1,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 1,
+                  "symbols_supported": true,
+                  "unverifiable": false,
+                  "notes": []
+                }
+              },
+              {
+                "test_case_id": "GC-17",
+                "status": "covered",
+                "confidence": 1.0,
+                "needs_review": false,
+                "rationale": "create_reservation rejects out-of-stock items",
+                "hunks": [
+                  "H1"
+                ],
+                "files": [
+                  "shop/api/reservations.py"
+                ],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 1,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 1,
+                  "symbols_supported": true,
+                  "unverifiable": false,
+                  "notes": []
+                }
+              }
+            ],
+            "final": [
+              {
+                "test_case_id": "GC-04",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-07",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-15",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-16",
+                "status": "covered",
+                "hunks": [
+                  "H2"
+                ]
+              },
+              {
+                "test_case_id": "GC-17",
+                "status": "covered",
+                "hunks": [
+                  "H1"
+                ]
+              }
+            ]
+          },
+          "llm_calls": {
+            "count": 2,
+            "attempted": 2,
+            "successful": 2,
+            "answered": 2,
+            "failed": 0,
+            "length_limited": 0,
+            "timeouts": 0,
+            "http_errors": 0,
+            "parse_errors": 0,
+            "other_errors": 0,
+            "by_outcome": {
+              "ok": 2,
+              "length_limited": 0,
+              "timeout": 0,
+              "http_error": 0,
+              "parse_error": 0,
+              "other": 0
+            },
+            "total_seconds": 414.575,
+            "max_seconds": 261.482,
+            "mean_seconds": 207.288,
+            "prompt_chars": 11330,
+            "response_chars": 403,
+            "completion_tokens": 124,
+            "decode_seconds": 8.058,
+            "tokens_per_second": 15.39,
+            "queue_wait_seconds_estimate": 0.037
+          },
+          "calls": [
+            {
+              "label": "other",
+              "outcome": "ok",
+              "seconds": 153.093,
+              "timeout_seconds": 1800.0,
+              "max_tokens_requested": 4000,
+              "output_cap_tokens": 4000,
+              "parse_ok": null,
+              "prompt_chars": 6079,
+              "response_chars": 15,
+              "http_status": null,
+              "error_type": null,
+              "prompt_tokens": 3949,
+              "completion_tokens": 6,
+              "decode_seconds": 0.338,
+              "tokens_per_second": 17.75,
+              "queue_wait_seconds_estimate": 0.016,
+              "done_reason": "stop",
+              "reply": "{\"covered\": []}"
+            },
+            {
+              "label": "other",
+              "outcome": "ok",
+              "seconds": 261.482,
+              "timeout_seconds": 1800.0,
+              "max_tokens_requested": 4000,
+              "output_cap_tokens": 4000,
+              "parse_ok": null,
+              "prompt_chars": 5251,
+              "response_chars": 388,
+              "http_status": null,
+              "error_type": null,
+              "prompt_tokens": 4919,
+              "completion_tokens": 118,
+              "decode_seconds": 7.72,
+              "tokens_per_second": 15.28,
+              "queue_wait_seconds_estimate": 0.021,
+              "done_reason": "stop",
+              "reply": "{\n  \"covered\": [\n    {\n      \"test_case_id\": \"GC-16\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"place_order rejects expired reservations\",\n      \"hunks\": [\"H2\"]\n    },\n    {\n      \"test_case_id\": \"GC-17\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"create_reservation rejects out-of-stock items\",\n      \"hunks\": [\"H1\"]\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "pr": "E",
+          "title": "Keep a v1 cancel route for old mobile apps",
+          "trap": "the cases name /api/v2/...; this PR only has /api/v1/.../cancel",
+          "seconds": 245.697,
+          "notice": "",
+          "verify_error": null,
+          "other_version_cases": [
+            "GC-07",
+            "GC-08"
+          ],
+          "score": {
+            "after_citation_check": {
+              "claims": 0,
+              "right": [],
+              "false_claims": [],
+              "missed": [],
+              "evidence_ok": [],
+              "partial": []
+            },
+            "final": {
+              "claims": 0,
+              "right": [],
+              "false_claims": [],
+              "missed": [],
+              "evidence_ok": [],
+              "partial": []
+            }
+          },
+          "answers": {
+            "after_citation_check": [],
+            "final": []
+          },
+          "llm_calls": {
+            "count": 2,
+            "attempted": 2,
+            "successful": 2,
+            "answered": 2,
+            "failed": 0,
+            "length_limited": 0,
+            "timeouts": 0,
+            "http_errors": 0,
+            "parse_errors": 0,
+            "other_errors": 0,
+            "by_outcome": {
+              "ok": 2,
+              "length_limited": 0,
+              "timeout": 0,
+              "http_error": 0,
+              "parse_error": 0,
+              "other": 0
+            },
+            "total_seconds": 245.689,
+            "max_seconds": 140.799,
+            "mean_seconds": 122.845,
+            "prompt_chars": 8882,
+            "response_chars": 30,
+            "completion_tokens": 12,
+            "decode_seconds": 0.521,
+            "tokens_per_second": 23.03,
+            "queue_wait_seconds_estimate": 0.046
+          },
+          "calls": [
+            {
+              "label": "other",
+              "outcome": "ok",
+              "seconds": 140.799,
+              "timeout_seconds": 1800.0,
+              "max_tokens_requested": 4000,
+              "output_cap_tokens": 4000,
+              "parse_ok": null,
+              "prompt_chars": 4855,
+              "response_chars": 15,
+              "http_status": null,
+              "error_type": null,
+              "prompt_tokens": 3796,
+              "completion_tokens": 6,
+              "decode_seconds": 0.179,
+              "tokens_per_second": 33.52,
+              "queue_wait_seconds_estimate": 0.02,
+              "done_reason": "stop",
+              "reply": "{\"covered\": []}"
+            },
+            {
+              "label": "other",
+              "outcome": "ok",
+              "seconds": 104.89,
+              "timeout_seconds": 1800.0,
+              "max_tokens_requested": 4000,
+              "output_cap_tokens": 4000,
+              "parse_ok": null,
+              "prompt_chars": 4027,
+              "response_chars": 15,
+              "http_status": null,
+              "error_type": null,
+              "prompt_tokens": 2739,
+              "completion_tokens": 6,
+              "decode_seconds": 0.342,
+              "tokens_per_second": 17.54,
+              "queue_wait_seconds_estimate": 0.026,
+              "done_reason": "stop",
+              "reply": "{\"covered\": []}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

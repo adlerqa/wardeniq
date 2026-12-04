@@ -1,0 +1,542 @@
+{
+ "score": {
+  "cases": 41,
+  "exact_matches": 9,
+  "exact_rate": 0.2195,
+  "covered_claims": 5,
+  "covered_right": 2,
+  "covered_precision": 0.4,
+  "covered_recall": 0.0833,
+  "false_covered": [
+   "GC-28",
+   "GC-39",
+   "GC-40"
+  ],
+  "false_covered_on_uncovered": [
+   "GC-28",
+   "GC-39"
+  ],
+  "evidence_ok": 2,
+  "evidence_rate": 1.0,
+  "confusion": {
+   "covered->partial": 8,
+   "partial->partial": 3,
+   "covered->uncovered": 14,
+   "partial->uncovered": 6,
+   "uncovered->uncovered": 4,
+   "covered->covered": 2,
+   "uncovered->covered": 2,
+   "uncovered->partial": 1,
+   "partial->covered": 1
+  },
+  "per_case": [
+   {
+    "case": "GC-01",
+    "expected": "covered",
+    "got": "partial",
+    "exact": false,
+    "cited": [
+     "shop/api/coupons.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The function `apply_coupon` in `shop/api/coupons.py` handles applying a coupon to the cart and updating the total."
+   },
+   {
+    "case": "GC-02",
+    "expected": "covered",
+    "got": "partial",
+    "exact": false,
+    "cited": [
+     "shop/api/coupons.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The function `apply_coupon` in `shop/api/coupons.py` handles applying a coupon to the cart and updating the total."
+   },
+   {
+    "case": "GC-03",
+    "expected": "covered",
+    "got": "partial",
+    "exact": false,
+    "cited": [
+     "shop/api/coupons.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The function `apply_coupon` in `shop/api/coupons.py` handles applying a coupon to the cart and updating the total."
+   },
+   {
+    "case": "GC-04",
+    "expected": "partial",
+    "got": "partial",
+    "exact": true,
+    "cited": [
+     "shop/api/coupons.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The function `apply_coupon` in `shop/api/coupons.py` handles applying a coupon to the cart and updating the total."
+   },
+   {
+    "case": "GC-05",
+    "expected": "covered",
+    "got": "uncovered",
+    "exact": false,
+    "cited": [
+     "shop/api/coupons.py",
+     "shop/coupons.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The coupon handling is not implemented in the provided code. There are no functions related to applying or managing coupons."
+   },
+   {
+    "case": "GC-06",
+    "expected": "covered",
+    "got": "uncovered",
+    "exact": false,
+    "cited": [
+     "shop/api/order_cancel.py",
+     "shop/api/coupons.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The coupon handling is not implemented in the provided code. There are no functions related to applying or managing coupons."
+   },
+   {
+    "case": "GC-07",
+    "expected": "covered",
+    "got": "uncovered",
+    "exact": false,
+    "cited": [
+     "shop/api/orders_place.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "No function in the provided code handles canceling paid orders, especially not returning a 200 status and changing the order's status to cancelled."
+   },
+   {
+    "case": "GC-08",
+    "expected": "covered",
+    "got": "uncovered",
+    "exact": false,
+    "cited": [
+     "shop/api/order_cancel.py",
+     "shop/api/orders_place.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The coupon handling is not implemented in the provided code. There are no functions related to applying or managing coupons."
+   },
+   {
+    "case": "GC-09",
+    "expected": "covered",
+    "got": "uncovered",
+    "exact": false,
+    "cited": [
+     "shop/api/order_returns.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The coupon handling is not implemented in the provided code. There are no functions related to applying or managing coupons."
+   },
+   {
+    "case": "GC-10",
+    "expected": "partial",
+    "got": "uncovered",
+    "exact": false,
+    "cited": [
+     "shop/api/order_returns.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The coupon handling is not implemented in the provided code. There are no functions related to applying or managing coupons."
+   },
+   {
+    "case": "GC-11",
+    "expected": "uncovered",
+    "got": "uncovered",
+    "exact": true,
+    "cited": [
+     "shop/api/coupons.py",
+     "shop/api/orders_place.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The refund calculation logic is not implemented in the provided code."
+   },
+   {
+    "case": "GC-12",
+    "expected": "covered",
+    "got": "partial",
+    "exact": false,
+    "cited": [
+     "shop/api/orders_read.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The code handles reading a customer's own order as described in the test. The function `get_order` is used to fetch an order by ID, and it returns the correct status, items, and totals."
+   },
+   {
+    "case": "GC-13",
+    "expected": "partial",
+    "got": "partial",
+    "exact": true,
+    "cited": [
+     "shop/api/orders_place.py",
+     "shop/api/orders_read.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The code handles reading another customer's order as described in the test. The function `get_order` is used to fetch an order by ID, and it returns a 403 forbidden response when trying to read another user's order."
+   },
+   {
+    "case": "GC-14",
+    "expected": "covered",
+    "got": "covered",
+    "exact": true,
+    "cited": [
+     "shop/api/orders_read.py"
+    ],
+    "evidence_ok": true,
+    "false_covered": false,
+    "rationale": "The code handles reading an order that does not exist as described in the test. The function `get_order` is used to fetch an order by ID, and it returns a 404 response when trying to read an order that does not exist."
+   },
+   {
+    "case": "GC-15",
+    "expected": "partial",
+    "got": "uncovered",
+    "exact": false,
+    "cited": [
+     "shop/api/checkout.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "No function in the provided code handles stock hold expiration or reservation creation."
+   },
+   {
+    "case": "GC-16",
+    "expected": "covered",
+    "got": "uncovered",
+    "exact": false,
+    "cited": [
+     "shop/api/orders_place.py",
+     "shop/api/checkout.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "Placing an order after stock hold expires is refused, but there is no code to check if the reservation has expired."
+   },
+   {
+    "case": "GC-17",
+    "expected": "covered",
+    "got": "uncovered",
+    "exact": false,
+    "cited": [
+     "shop/api/checkout.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "Checkout holds stock for 15 minutes, but there is no code to check if the reservation has expired."
+   },
+   {
+    "case": "GC-18",
+    "expected": "covered",
+    "got": "uncovered",
+    "exact": false,
+    "cited": [
+     "shop/api/cart.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "Adding 21st different item to cart is refused, but there is no code to enforce the max line items limit."
+   },
+   {
+    "case": "GC-19",
+    "expected": "covered",
+    "got": "uncovered",
+    "exact": false,
+    "cited": [
+     "shop/api/cart.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "Adding quantity of 11 to an item is refused, but there is no code to enforce the max quantity limit."
+   },
+   {
+    "case": "GC-20",
+    "expected": "covered",
+    "got": "partial",
+    "exact": false,
+    "cited": [
+     "shop/api/cart.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "Setting a quantity of 0 removes the line item, as seen in `carts.set_quantity(cart, sku, int(body.get('quantity', 1)))`."
+   },
+   {
+    "case": "GC-21",
+    "expected": "partial",
+    "got": "uncovered",
+    "exact": false,
+    "cited": [],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The code does not handle the coupon logic for free shipping of $75.00 or more."
+   },
+   {
+    "case": "GC-22",
+    "expected": "covered",
+    "got": "uncovered",
+    "exact": false,
+    "cited": [],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "No function in the provided code handles shipping of different shipping methods based on subtotal."
+   },
+   {
+    "case": "GC-23",
+    "expected": "covered",
+    "got": "uncovered",
+    "exact": false,
+    "cited": [],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The code does not handle PO box addresses for Standard shipping only."
+   },
+   {
+    "case": "GC-24",
+    "expected": "uncovered",
+    "got": "uncovered",
+    "exact": true,
+    "cited": [],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The code does not handle placing an order with Express to a PO box address."
+   },
+   {
+    "case": "GC-25",
+    "expected": "covered",
+    "got": "partial",
+    "exact": false,
+    "cited": [
+     "shop/addresses.py",
+     "shop/payments.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The code handles the case of Delaware as a state by setting tax to 0."
+   },
+   {
+    "case": "GC-26",
+    "expected": "covered",
+    "got": "uncovered",
+    "exact": false,
+    "cited": [],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The code does not handle sales tax rounding or the specific case of a 7.5% rate."
+   },
+   {
+    "case": "GC-27",
+    "expected": "covered",
+    "got": "partial",
+    "exact": false,
+    "cited": [
+     "shop/payments.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The code handles failed payments but does not include a 429 checkout_locked response."
+   },
+   {
+    "case": "GC-28",
+    "expected": "uncovered",
+    "got": "covered",
+    "exact": false,
+    "cited": [
+     "shop/orders.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": true,
+    "rationale": "The code includes logic for handling Idempotency-Key and ensuring orders are charged only once."
+   },
+   {
+    "case": "GC-29",
+    "expected": "uncovered",
+    "got": "partial",
+    "exact": false,
+    "cited": [
+     "shop/payments.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The code handles the case of a changed total by refusing to process the order."
+   },
+   {
+    "case": "GC-30",
+    "expected": "partial",
+    "got": "partial",
+    "exact": true,
+    "cited": [
+     "shop/api/cards.py",
+     "shop/carts.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The code includes logic for handling card limits and saving cards."
+   },
+   {
+    "case": "GC-31",
+    "expected": "partial",
+    "got": "uncovered",
+    "exact": false,
+    "cited": [
+     "shop/payments.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The code does not handle the `state` key in any of the relevant functions. The function that processes orders (`charge_and_create_order`) and those related to order status changes do not read or write a `state` field."
+   },
+   {
+    "case": "GC-32",
+    "expected": "uncovered",
+    "got": "uncovered",
+    "exact": true,
+    "cited": [
+     "shop/payments.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The code does not handle the `state` key in any of the relevant functions. The function that processes orders (`charge_and_create_order`) and those related to order status changes do not read or write a `state` field."
+   },
+   {
+    "case": "GC-33",
+    "expected": "covered",
+    "got": "uncovered",
+    "exact": false,
+    "cited": [
+     "shop/payments.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The code does not handle the `state` key in any of the relevant functions. The function that processes orders (`charge_and_create_order`) and those related to order status changes do not read or write a `state` field."
+   },
+   {
+    "case": "GC-34",
+    "expected": "partial",
+    "got": "uncovered",
+    "exact": false,
+    "cited": [],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "No function in the provided code handles review holds for orders above $1500."
+   },
+   {
+    "case": "GC-35",
+    "expected": "covered",
+    "got": "uncovered",
+    "exact": false,
+    "cited": [
+     "shop/payments.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The code does not handle the `state` key in any of the relevant functions. The function that processes orders (`charge_and_create_order`) and those related to order status changes do not read or write a `state` field."
+   },
+   {
+    "case": "GC-36",
+    "expected": "covered",
+    "got": "partial",
+    "exact": false,
+    "cited": [
+     "shop/payments.py",
+     "shop/addresses.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The ZIP code validation is partially handled in `shop/addresses.py` but not fully implemented as it only checks for 5 digits or a hyphen and 4 digits."
+   },
+   {
+    "case": "GC-37",
+    "expected": "uncovered",
+    "got": "uncovered",
+    "exact": true,
+    "cited": [
+     "shop/payments.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The code does not handle the `state` key in any of the relevant functions. The function that processes orders (`charge_and_create_order`) and those related to order status changes do not read or write a `state` field."
+   },
+   {
+    "case": "GC-38",
+    "expected": "covered",
+    "got": "covered",
+    "exact": true,
+    "cited": [
+     "shop/payments.py",
+     "shop/webhooks.py"
+    ],
+    "evidence_ok": true,
+    "false_covered": false,
+    "rationale": "Webhook signature validation is implemented in `shop/webhooks.py` with the function `sign(secret, body_bytes)`."
+   },
+   {
+    "case": "GC-39",
+    "expected": "uncovered",
+    "got": "covered",
+    "exact": false,
+    "cited": [
+     "shop/payments.py",
+     "shop/api/orders_place.py",
+     "shop/notifications.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": true,
+    "rationale": "Webhook retry logic is implemented in `shop/notifications.py` with the function `OUTBOX.append(event)` and handling of retries."
+   },
+   {
+    "case": "GC-40",
+    "expected": "partial",
+    "got": "covered",
+    "exact": false,
+    "cited": [
+     "shop/payments.py",
+     "shop/audit.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": true,
+    "rationale": "Audit log writing is implemented in `shop/audit.py` with the function `LOG.append(entry)`."
+   },
+   {
+    "case": "GC-41",
+    "expected": "partial",
+    "got": "uncovered",
+    "exact": false,
+    "cited": [
+     "shop/api/order_cancel.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The relevant functionality for cancelling an order and sending a cancellation email is not implemented in the provided code. The `place_order` function handles placing orders, but there is no function or route specifically named as handling order cancellation or sending confirmation emails."
+   }
+  ]
+ },
+ "grounding": {
+  "reviewed_file_count": 28,
+  "windows_swept": 3,
+  "chunks_reviewed": 100,
+  "resolved_early": 27,
+  "samples": 1,
+  "confidence_threshold": 0.7,
+  "needs_review_count": 49,
+  "citations_rejected_total": 3,
+  "citations_ineligible_total": 0,
+  "unverifiable_count": 8,
+  "downgraded_count": 17
+ },
+ "note": "re-scored after fixing the owner/repo citation prefix; model output unchanged"
+}

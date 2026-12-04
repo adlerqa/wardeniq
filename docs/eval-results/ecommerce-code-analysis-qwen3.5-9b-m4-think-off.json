@@ -1,0 +1,2132 @@
+{
+  "status": "finished",
+  "repeats_planned": 1,
+  "meta": {
+    "tool": "scripts/eval_code_analysis.py",
+    "schema_version": 1,
+    "suite": "both",
+    "timestamp_utc": "2026-12-02T06:01:42+00:00",
+    "command": "python scripts/eval_code_analysis.py --model qwen3.5:9b --suite both --ollama-url http://127.0.0.1:11434 --repeats 1 --call-timeout 1800 --think off --capture-replies --note corpus v2, native Ollama 0.31.1 on Apple M4 (Metal), 16 GB-think-off --out docs/eval-results/ecommerce-code-analysis-qwen3.5-9b-m4-think-off.json",
+    "git": {
+      "sha": "a79bbff6edf6e357791f2e4593fb656f1807767d",
+      "dirty": true
+    },
+    "provider": "ollama",
+    "model": "qwen3.5:9b",
+    "model_digest": "56671c2ab938",
+    "embed_model": "nomic-embed-text",
+    "embed_model_digest": "0a109f422b47",
+    "fixture_sha256": "3e3d0e88a7425c9f487ac8138141b024d2f611e9e63e28eae649447a9e831cf7",
+    "docs_fixture_sha256": "882216e856920966cef5df70d75bac031eca9b36db6510fcad1a7d1b7250eb08",
+    "cases": 41,
+    "repo_files": 30,
+    "commits": 9,
+    "run_parameters": {
+      "repeats": 1,
+      "seed_base": 42,
+      "seed_rule": "seed_base + repeat - 1",
+      "call_timeout_seconds": 1800.0,
+      "output_cap_mode": "pipeline",
+      "think": "off"
+    },
+    "hardware": {
+      "platform": "macOS-26.3.1-arm64-arm-64bit-Mach-O",
+      "machine": "arm64",
+      "python": "3.14.6",
+      "cpu_count": 10,
+      "cpu": "Apple M4",
+      "ram_gb": 16.0
+    },
+    "runtime": {
+      "ollama_version": "0.31.1",
+      "ollama_host": "127.0.0.1",
+      "note": "corpus v2, native Ollama 0.31.1 on Apple M4 (Metal), 16 GB-think-off"
+    }
+  },
+  "runs": [
+    {
+      "repeat": 1,
+      "seed": 42,
+      "suite": "both",
+      "ok": true,
+      "complete": true,
+      "error": null,
+      "mindmap": {
+        "seconds": 1964.718,
+        "index": {
+          "chunks": 100,
+          "excerpts": 100,
+          "tests_skipped": 1,
+          "non_impl_skipped": 0,
+          "contract_findings": 12
+        },
+        "score": {
+          "cases": 41,
+          "exact_matches": 7,
+          "exact_rate": 0.1707,
+          "covered_claims": 2,
+          "covered_right": 0,
+          "covered_precision": 0.0,
+          "covered_recall": 0.0,
+          "false_covered": [
+            "GC-15",
+            "GC-41"
+          ],
+          "false_covered_on_uncovered": [],
+          "evidence_ok": 0,
+          "evidence_rate": null,
+          "confusion": {
+            "covered->uncovered": 21,
+            "partial->uncovered": 8,
+            "uncovered->uncovered": 7,
+            "partial->covered": 2,
+            "covered->partial": 3
+          },
+          "per_case": [
+            {
+              "case": "GC-01",
+              "expected": "covered",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [
+                "shop/api/coupons.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "The production code shows `shop/api/coupons.py` has a function named `_error`, but the actual implementation of applying a coupon (e.g., updating cart state, calculating discount) is not visible in the provided excerpts. The static analysis notes that reading from request body keys like 'code' happe"
+            },
+            {
+              "case": "GC-02",
+              "expected": "covered",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [
+                "shop/coupons.py",
+                "shop/api/cart.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "Similar to GC-01, the logic for validating coupon minimums (e.g., subtotal < $25) is not visible in `shop/coupons.py` or `shop/api/cart.py`. The code snippets show class definitions and discount calculation but lack validation rules."
+            },
+            {
+              "case": "GC-03",
+              "expected": "covered",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [
+                "shop/carts.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "The logic to prevent applying a second coupon when one is already active (409 conflict) is not visible in `shop/carts.py` or `shop/api/cart.py`. The cart class has an `items` list and discount fields but no flag for 'coupon applied'."
+            },
+            {
+              "case": "GC-04",
+              "expected": "partial",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [
+                "shop/coupons.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "The cap on percentage discounts (max 50%) is not visible in `shop/coupons.py`. The snippet shows a discount calculation method but no upper-bound logic."
+            },
+            {
+              "case": "GC-05",
+              "expected": "covered",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [
+                "shop/coupons.py",
+                "shop/api/cart.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "Case-insensitivity for coupon codes is implemented in `find_coupon` via `.upper()`, but the API endpoint logic that calls this and handles success/failure paths (including updating cart) is not visible. The static analysis indicates missing writes to request body keys, implying incomplete implementa"
+            },
+            {
+              "case": "GC-06",
+              "expected": "covered",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [
+                "shop/api/coupons.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "Handling unknown coupon codes (422 error) and ensuring cart state doesn't change is not visible in the provided code snippets for `shop/api/coupons.py` or `shop/api/cart.py`. The `_error` function exists but its usage context is missing."
+            },
+            {
+              "case": "GC-07",
+              "expected": "covered",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [
+                "shop/orders.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "The logic to cancel a paid order (changing status from 'paid' to 'cancelled') is not visible in `shop/orders.py`. The file shows an Order class and a find function but no cancellation method."
+            },
+            {
+              "case": "GC-08",
+              "expected": "covered",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [
+                "shop/orders.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "The logic to refuse cancellation after shipping (409 error) is not visible in `shop/orders.py`. The Order class definition and find function are present, but status transition rules for 'shipped' -> cancel are missing."
+            },
+            {
+              "case": "GC-09",
+              "expected": "covered",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [
+                "shop/api/order_returns.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "The logic to refuse returns after the delivery window (31 days) is not visible in `shop/api/order_returns.py` or related files. The file shows a request_return function but no time-window validation."
+            },
+            {
+              "case": "GC-10",
+              "expected": "partial",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [
+                "shop/api/order_returns.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "The logic to refuse returns for orders not yet delivered (409 error) is not visible in `shop/api/order_returns.py`. The function signature suggests it exists, but the status check against 'delivered' state is missing from the snippets."
+            },
+            {
+              "case": "GC-11",
+              "expected": "uncovered",
+              "got": "uncovered",
+              "exact": true,
+              "cited": [
+                "shop/carts.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "The requirement is that refunds are reduced by the item's share of a coupon discount. The provided code in `shoplane/store:shop/carts.py` calculates cart totals (`total_cents`) using only `discount_cents`, but there is no logic for allocating discounts to individual line items or calculating per-ite"
+            },
+            {
+              "case": "GC-12",
+              "expected": "covered",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [
+                "shop/orders.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "The requirement is to read an order by ID and return status, items, and totals. The provided code in `shoplane/store:shop/orders.py` only defines a function `find_order(order_id)` that looks up orders from a dictionary but does not define the API endpoint or response structure containing 'status', '"
+            },
+            {
+              "case": "GC-13",
+              "expected": "partial",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [
+                "shop/orders.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "The requirement is to enforce authorization (403) when a customer tries to read another's order. The provided code in `shoplane/store:shop/orders.py` lacks any logic for checking the owner of an order against the current user."
+            },
+            {
+              "case": "GC-14",
+              "expected": "covered",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [
+                "shop/orders.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "The requirement is to return a 404 for non-existent orders. The provided code in `shoplane/store:shop/orders.py` defines `find_order(order_id)` but does not show the logic that raises an HTTPException with status_code=404 when the order ID is missing from the dictionary."
+            },
+            {
+              "case": "GC-15",
+              "expected": "partial",
+              "got": "covered",
+              "exact": false,
+              "cited": [
+                "shop/stock.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": true,
+              "rationale": "The requirement is to hold stock for 15 minutes and set an `expires_at` timestamp. The code in `shoplane/store:shop/stock.py` defines a function `hold(items, expires_at)` which creates a reservation with the provided `expires_at`. Assuming this endpoint calculates 'now + 15m' before calling it (or r"
+            },
+            {
+              "case": "GC-16",
+              "expected": "covered",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [
+                "shop/stock.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "The requirement is to refuse placing an order if the reservation has expired (returning 409). The provided code in `shoplane/store:shop/stock.py` defines a function `find_reservation(reservation_id)` but does not show any logic for checking expiration or raising an exception when it's past time."
+            },
+            {
+              "case": "GC-17",
+              "expected": "covered",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [
+                "shop/stock.py",
+                "shop/catalog.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "The requirement is to refuse checkout if an item is out of stock (returning 409). The provided code in `shoplane/store:shop/catalog.py` defines a function `exists(sku)` but does not show any logic for checking inventory levels or raising exceptions when items are unavailable."
+            },
+            {
+              "case": "GC-18",
+              "expected": "covered",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [
+                "shop/carts.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "The requirement is to refuse adding a 21st item (cart full, return 409). The provided code in `shoplane/store:shop/carts.py` defines the Cart class and methods but does not show any logic for checking line-item count limits or raising exceptions when the cart exceeds capacity."
+            },
+            {
+              "case": "GC-19",
+              "expected": "covered",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [
+                "shop/carts.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "The requirement is to refuse adding a quantity that exceeds the limit (returning 422). The provided code in `shoplane/store:shop/carts.py` defines item creation but does not show any logic for checking per-item maximum quantities or raising exceptions when limits are exceeded."
+            },
+            {
+              "case": "GC-20",
+              "expected": "covered",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [
+                "shop/carts.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "The requirement is to remove a line item when quantity is set to 0 (returning 200). The provided code in `shoplane/store:shop/carts.py` defines the Cart class but does not show any logic for handling zero quantities or removing items from the list."
+            },
+            {
+              "case": "GC-21",
+              "expected": "partial",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [
+                "shop/pricing.py",
+                "shop/carts.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "The code in shop/pricing.py implements free shipping based on `item_subtotal_cents` (before discount) and ignores the coupon entirely. It does not implement 'subtotal after the coupon' logic required by the test case."
+            },
+            {
+              "case": "GC-22",
+              "expected": "covered",
+              "got": "partial",
+              "exact": false,
+              "cited": [
+                "shop/pricing.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "The code in shop/pricing.py explicitly returns EXPRESS_SHIPPING_CENTS (which is $14.99) when method == 'express'. This matches the requirement."
+            },
+            {
+              "case": "GC-23",
+              "expected": "covered",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [
+                "shop/api/checkout.py",
+                "shop/pricing.py",
+                "shop/addresses.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "The code in shop/api/checkout.py calls pricing.order_totals but does not pass a 'po_box' flag or check address validity before returning shipping options. The logic to filter out express for PO boxes is missing."
+            },
+            {
+              "case": "GC-24",
+              "expected": "uncovered",
+              "got": "uncovered",
+              "exact": true,
+              "cited": [
+                "shop/api/checkout.py",
+                "shop/orders.py",
+                "shop/addresses.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "The code in shop/api/checkout.py does not validate the address (specifically checking for PO Box) before allowing express shipping selection or returning an error. The validation logic is missing."
+            },
+            {
+              "case": "GC-25",
+              "expected": "covered",
+              "got": "partial",
+              "exact": false,
+              "cited": [
+                "shop/pricing.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "The code in shop/pricing.py defines NO_SALES_TAX including 'DE' and the tax calculation logic (tax_cents(state, taxable)) will return 0 for DE. This matches the requirement."
+            },
+            {
+              "case": "GC-26",
+              "expected": "covered",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [
+                "shop/api/orders_place.py",
+                "shop/payments.py",
+                "shop/api/checkout.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "The code in shop/payments.py calls pricing.order_totals but does not pass the 'expected_total_cents' or any idempotency key. The logic to handle total changes (409) is missing."
+            },
+            {
+              "case": "GC-27",
+              "expected": "covered",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [
+                "shop/auth.py",
+                "shop/payments.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "The code in shop/auth.py implements rate limiting but only for API requests (tokens), not specifically for payment failures locking checkout for a specific duration. The logic to track failed payments and lock the session is missing."
+            },
+            {
+              "case": "GC-28",
+              "expected": "uncovered",
+              "got": "uncovered",
+              "exact": true,
+              "cited": [
+                "shop/api/orders_place.py",
+                "shop/audit.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "The code in shop/api/orders_place.py does not read or validate an 'Idempotency-Key' header from the request body/context before creating a charge. The idempotency logic is missing."
+            },
+            {
+              "case": "GC-29",
+              "expected": "uncovered",
+              "got": "uncovered",
+              "exact": true,
+              "cited": [
+                "shop/api/orders_place.py",
+                "shop/payments.py",
+                "shop/orders.py",
+                "shop/api/checkout.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "The code in shop/payments.py calls pricing.order_totals but does not pass the 'expected_total_cents' or any idempotency key. The logic to handle total changes (409) is missing."
+            },
+            {
+              "case": "GC-30",
+              "expected": "partial",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [
+                "shop/api/cards.py",
+                "shop/carts.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "The code in shop/api/cards.py implements list_cards and remove_card but does not implement save_card or enforce a limit of 3 cards per user. The logic to reject the 4th card is missing."
+            },
+            {
+              "case": "GC-31",
+              "expected": "partial",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [
+                "shop/api/guest.py",
+                "shop/audit.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "The code in `shop/api/orders_place.py` handles order placement but does not contain logic for creating guest links, managing lookup tokens, or enforcing the 72-hour expiration window."
+            },
+            {
+              "case": "GC-32",
+              "expected": "uncovered",
+              "got": "uncovered",
+              "exact": true,
+              "cited": [
+                "shop/api/order_lists.py",
+                "shop/notifications.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "The codebase contains no email sending logic, outbox management, or status-change listeners that would trigger an email when order status becomes 'shipped'. The `tracking` endpoint in `shoplane/store:shop/api/order_lists.py` returns hardcoded data and does not interact with any notification system."
+            },
+            {
+              "case": "GC-33",
+              "expected": "covered",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [
+                "shop/api/orders_place.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "There is no code for sending confirmation emails after payment in the provided excerpts. The `charge_and_create_order` function (referenced but not fully shown) and other order handling functions do not include email dispatch logic."
+            },
+            {
+              "case": "GC-34",
+              "expected": "partial",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [
+                "shop/api/orders_place.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "The code for placing orders (`shoplane/store:shop/api/orders_place.py`) and handling fraud review is referenced but the actual implementation logic (checking order total against $1,500 threshold) is not visible. The file content appears truncated or incomplete regarding this specific business rule."
+            },
+            {
+              "case": "GC-35",
+              "expected": "covered",
+              "got": "partial",
+              "exact": false,
+              "cited": [
+                "shop/auth.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "The rate limiting logic is fully implemented in `shoplane/store:shop/auth.py`. The `_count_request` function tracks request counts per token within a 60-second window and raises an HTTPException with status code 429 when the count exceeds `RATE_LIMIT_PER_MINUTE`, which matches the requirement for th"
+            },
+            {
+              "case": "GC-36",
+              "expected": "covered",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [
+                "shop/addresses.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "The `validate` function in `shop/addresses.py` reads the 'zip' key from the request body but, as noted in the static analysis evidence, no code anywhere writes this key. Consequently, it always falls back to an empty string and fails validation for any ZIP code (including valid ones like 12345-6789)"
+            },
+            {
+              "case": "GC-37",
+              "expected": "uncovered",
+              "got": "uncovered",
+              "exact": true,
+              "cited": [
+                "shop/addresses.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "The `validate` function in `shop/addresses.py` reads 'line1' and 'line2' but, per static analysis evidence, no code writes these keys. It always falls back to empty strings, meaning it cannot validate the length of a 61-character line or return specific field errors for long lines."
+            },
+            {
+              "case": "GC-38",
+              "expected": "covered",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "The codebase contains no implementation for webhooks, HMAC-SHA256 signature generation, or the `X-ShopLane-Signature` header. The relevant functionality is absent from all provided files."
+            },
+            {
+              "case": "GC-39",
+              "expected": "uncovered",
+              "got": "uncovered",
+              "exact": true,
+              "cited": [],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "There is no code for handling webhook retries, managing retry schedules (e.g., after 1, 5, 30 minutes), or tracking failed attempts in the provided excerpts."
+            },
+            {
+              "case": "GC-40",
+              "expected": "partial",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "The codebase contains no audit log system or logic to write status changes (e.g., paid -> cancelled) to an audit trail."
+            },
+            {
+              "case": "GC-41",
+              "expected": "partial",
+              "got": "covered",
+              "exact": false,
+              "cited": [
+                "shop/notifications.py",
+                "shop/api/order_cancel.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": true,
+              "rationale": "The production code in shoplane/store:shop/notifications.py defines send_cancel_notice(order) which appends a cancellation email to the OUTBOX with subject 'Your order was cancelled' and body mentioning refund timing. The API endpoint for cancelling an order (shoplane/store:shop/api/order_cancel.py "
+            }
+          ]
+        },
+        "grounding": {
+          "reviewed_file_count": 28,
+          "windows_swept": 3,
+          "chunks_reviewed": 100,
+          "resolved_early": 5,
+          "samples": 1,
+          "confidence_threshold": 0.7,
+          "needs_review_count": 5,
+          "citations_rejected_total": 0,
+          "citations_ineligible_total": 0,
+          "unverifiable_count": 0,
+          "downgraded_count": 3
+        },
+        "error": "one or more review batches failed",
+        "verdicts": [
+          {
+            "test_case_id": "GC-01",
+            "status": "uncovered",
+            "files": [
+              "shoplane/store:shop/api/coupons.py"
+            ],
+            "rationale": "The production code shows `shop/api/coupons.py` has a function named `_error`, but the actual implementation of applying a coupon (e.g., updating cart state, calculating discount) is not visible in the provided excerpts. The static analysis notes that reading from request body keys like 'code' happe",
+            "confidence": 0.85,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-02",
+            "status": "uncovered",
+            "files": [
+              "shoplane/store:shop/coupons.py",
+              "shoplane/store:shop/api/cart.py"
+            ],
+            "rationale": "Similar to GC-01, the logic for validating coupon minimums (e.g., subtotal < $25) is not visible in `shop/coupons.py` or `shop/api/cart.py`. The code snippets show class definitions and discount calculation but lack validation rules.",
+            "confidence": 0.6,
+            "needs_review": true,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-03",
+            "status": "uncovered",
+            "files": [
+              "shoplane/store:shop/carts.py"
+            ],
+            "rationale": "The logic to prevent applying a second coupon when one is already active (409 conflict) is not visible in `shop/carts.py` or `shop/api/cart.py`. The cart class has an `items` list and discount fields but no flag for 'coupon applied'.",
+            "confidence": 0.85,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-04",
+            "status": "uncovered",
+            "files": [
+              "shoplane/store:shop/coupons.py"
+            ],
+            "rationale": "The cap on percentage discounts (max 50%) is not visible in `shop/coupons.py`. The snippet shows a discount calculation method but no upper-bound logic.",
+            "confidence": 0.6,
+            "needs_review": true,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-05",
+            "status": "uncovered",
+            "files": [
+              "shoplane/store:shop/coupons.py",
+              "shoplane/store:shop/api/cart.py"
+            ],
+            "rationale": "Case-insensitivity for coupon codes is implemented in `find_coupon` via `.upper()`, but the API endpoint logic that calls this and handles success/failure paths (including updating cart) is not visible. The static analysis indicates missing writes to request body keys, implying incomplete implementa",
+            "confidence": 0.85,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-06",
+            "status": "uncovered",
+            "files": [
+              "shoplane/store:shop/api/coupons.py"
+            ],
+            "rationale": "Handling unknown coupon codes (422 error) and ensuring cart state doesn't change is not visible in the provided code snippets for `shop/api/coupons.py` or `shop/api/cart.py`. The `_error` function exists but its usage context is missing.",
+            "confidence": 0.85,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-07",
+            "status": "uncovered",
+            "files": [
+              "shoplane/store:shop/orders.py"
+            ],
+            "rationale": "The logic to cancel a paid order (changing status from 'paid' to 'cancelled') is not visible in `shop/orders.py`. The file shows an Order class and a find function but no cancellation method.",
+            "confidence": 0.85,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-08",
+            "status": "uncovered",
+            "files": [
+              "shoplane/store:shop/orders.py"
+            ],
+            "rationale": "The logic to refuse cancellation after shipping (409 error) is not visible in `shop/orders.py`. The Order class definition and find function are present, but status transition rules for 'shipped' -> cancel are missing.",
+            "confidence": 0.85,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-09",
+            "status": "uncovered",
+            "files": [
+              "shoplane/store:shop/api/order_returns.py"
+            ],
+            "rationale": "The logic to refuse returns after the delivery window (31 days) is not visible in `shop/api/order_returns.py` or related files. The file shows a request_return function but no time-window validation.",
+            "confidence": 0.85,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-10",
+            "status": "uncovered",
+            "files": [
+              "shoplane/store:shop/api/order_returns.py"
+            ],
+            "rationale": "The logic to refuse returns for orders not yet delivered (409 error) is not visible in `shop/api/order_returns.py`. The function signature suggests it exists, but the status check against 'delivered' state is missing from the snippets.",
+            "confidence": 0.85,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-11",
+            "status": "uncovered",
+            "files": [
+              "shoplane/store:shop/carts.py"
+            ],
+            "rationale": "The requirement is that refunds are reduced by the item's share of a coupon discount. The provided code in `shoplane/store:shop/carts.py` calculates cart totals (`total_cents`) using only `discount_cents`, but there is no logic for allocating discounts to individual line items or calculating per-ite",
+            "confidence": 0.95,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-12",
+            "status": "uncovered",
+            "files": [
+              "shoplane/store:shop/orders.py"
+            ],
+            "rationale": "The requirement is to read an order by ID and return status, items, and totals. The provided code in `shoplane/store:shop/orders.py` only defines a function `find_order(order_id)` that looks up orders from a dictionary but does not define the API endpoint or response structure containing 'status', '",
+            "confidence": 0.95,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-13",
+            "status": "uncovered",
+            "files": [
+              "shoplane/store:shop/orders.py"
+            ],
+            "rationale": "The requirement is to enforce authorization (403) when a customer tries to read another's order. The provided code in `shoplane/store:shop/orders.py` lacks any logic for checking the owner of an order against the current user.",
+            "confidence": 0.7,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-14",
+            "status": "uncovered",
+            "files": [
+              "shoplane/store:shop/orders.py"
+            ],
+            "rationale": "The requirement is to return a 404 for non-existent orders. The provided code in `shoplane/store:shop/orders.py` defines `find_order(order_id)` but does not show the logic that raises an HTTPException with status_code=404 when the order ID is missing from the dictionary.",
+            "confidence": 0.95,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-15",
+            "status": "covered",
+            "files": [
+              "shoplane/store:shop/stock.py"
+            ],
+            "rationale": "The requirement is to hold stock for 15 minutes and set an `expires_at` timestamp. The code in `shoplane/store:shop/stock.py` defines a function `hold(items, expires_at)` which creates a reservation with the provided `expires_at`. Assuming this endpoint calculates 'now + 15m' before calling it (or r",
+            "confidence": 0.9,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-16",
+            "status": "uncovered",
+            "files": [
+              "shoplane/store:shop/stock.py"
+            ],
+            "rationale": "The requirement is to refuse placing an order if the reservation has expired (returning 409). The provided code in `shoplane/store:shop/stock.py` defines a function `find_reservation(reservation_id)` but does not show any logic for checking expiration or raising an exception when it's past time.",
+            "confidence": 0.95,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-17",
+            "status": "uncovered",
+            "files": [
+              "shoplane/store:shop/stock.py",
+              "shoplane/store:shop/catalog.py"
+            ],
+            "rationale": "The requirement is to refuse checkout if an item is out of stock (returning 409). The provided code in `shoplane/store:shop/catalog.py` defines a function `exists(sku)` but does not show any logic for checking inventory levels or raising exceptions when items are unavailable.",
+            "confidence": 0.95,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-18",
+            "status": "uncovered",
+            "files": [
+              "shoplane/store:shop/carts.py"
+            ],
+            "rationale": "The requirement is to refuse adding a 21st item (cart full, return 409). The provided code in `shoplane/store:shop/carts.py` defines the Cart class and methods but does not show any logic for checking line-item count limits or raising exceptions when the cart exceeds capacity.",
+            "confidence": 0.95,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-19",
+            "status": "uncovered",
+            "files": [
+              "shoplane/store:shop/carts.py"
+            ],
+            "rationale": "The requirement is to refuse adding a quantity that exceeds the limit (returning 422). The provided code in `shoplane/store:shop/carts.py` defines item creation but does not show any logic for checking per-item maximum quantities or raising exceptions when limits are exceeded.",
+            "confidence": 0.95,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-20",
+            "status": "uncovered",
+            "files": [
+              "shoplane/store:shop/carts.py"
+            ],
+            "rationale": "The requirement is to remove a line item when quantity is set to 0 (returning 200). The provided code in `shoplane/store:shop/carts.py` defines the Cart class but does not show any logic for handling zero quantities or removing items from the list.",
+            "confidence": 0.95,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-21",
+            "status": "uncovered",
+            "files": [
+              "shoplane/store:shop/pricing.py",
+              "shoplane/store:shop/carts.py"
+            ],
+            "rationale": "The code in shop/pricing.py implements free shipping based on `item_subtotal_cents` (before discount) and ignores the coupon entirely. It does not implement 'subtotal after the coupon' logic required by the test case.",
+            "confidence": 1.0,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-22",
+            "status": "partial",
+            "files": [
+              "shoplane/store:shop/pricing.py"
+            ],
+            "rationale": "The code in shop/pricing.py explicitly returns EXPRESS_SHIPPING_CENTS (which is $14.99) when method == 'express'. This matches the requirement.",
+            "confidence": 0.85,
+            "needs_review": true,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-23",
+            "status": "uncovered",
+            "files": [
+              "shoplane/store:shop/api/checkout.py",
+              "shoplane/store:shop/pricing.py",
+              "shoplane/store:shop/addresses.py"
+            ],
+            "rationale": "The code in shop/api/checkout.py calls pricing.order_totals but does not pass a 'po_box' flag or check address validity before returning shipping options. The logic to filter out express for PO boxes is missing.",
+            "confidence": 1.0,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-24",
+            "status": "uncovered",
+            "files": [
+              "shoplane/store:shop/api/checkout.py",
+              "shoplane/store:shop/orders.py",
+              "shoplane/store:shop/addresses.py"
+            ],
+            "rationale": "The code in shop/api/checkout.py does not validate the address (specifically checking for PO Box) before allowing express shipping selection or returning an error. The validation logic is missing.",
+            "confidence": 1.0,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-25",
+            "status": "partial",
+            "files": [
+              "shoplane/store:shop/pricing.py"
+            ],
+            "rationale": "The code in shop/pricing.py defines NO_SALES_TAX including 'DE' and the tax calculation logic (tax_cents(state, taxable)) will return 0 for DE. This matches the requirement.",
+            "confidence": 1.0,
+            "needs_review": true,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-26",
+            "status": "uncovered",
+            "files": [
+              "shoplane/store:shop/api/orders_place.py",
+              "shoplane/store:shop/payments.py",
+              "shoplane/store:shop/api/checkout.py"
+            ],
+            "rationale": "The code in shop/payments.py calls pricing.order_totals but does not pass the 'expected_total_cents' or any idempotency key. The logic to handle total changes (409) is missing.",
+            "confidence": 1.0,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-27",
+            "status": "uncovered",
+            "files": [
+              "shoplane/store:shop/auth.py",
+              "shoplane/store:shop/payments.py"
+            ],
+            "rationale": "The code in shop/auth.py implements rate limiting but only for API requests (tokens), not specifically for payment failures locking checkout for a specific duration. The logic to track failed payments and lock the session is missing.",
+            "confidence": 1.0,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-28",
+            "status": "uncovered",
+            "files": [
+              "shoplane/store:shop/api/orders_place.py",
+              "shoplane/store:shop/audit.py"
+            ],
+            "rationale": "The code in shop/api/orders_place.py does not read or validate an 'Idempotency-Key' header from the request body/context before creating a charge. The idempotency logic is missing.",
+            "confidence": 1.0,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-29",
+            "status": "uncovered",
+            "files": [
+              "shoplane/store:shop/api/orders_place.py",
+              "shoplane/store:shop/payments.py",
+              "shoplane/store:shop/orders.py",
+              "shoplane/store:shop/api/checkout.py"
+            ],
+            "rationale": "The code in shop/payments.py calls pricing.order_totals but does not pass the 'expected_total_cents' or any idempotency key. The logic to handle total changes (409) is missing.",
+            "confidence": 1.0,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-30",
+            "status": "uncovered",
+            "files": [
+              "shoplane/store:shop/api/cards.py",
+              "shoplane/store:shop/carts.py"
+            ],
+            "rationale": "The code in shop/api/cards.py implements list_cards and remove_card but does not implement save_card or enforce a limit of 3 cards per user. The logic to reject the 4th card is missing.",
+            "confidence": 1.0,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-31",
+            "status": "uncovered",
+            "files": [
+              "shoplane/store:shop/api/guest.py",
+              "shoplane/store:shop/audit.py"
+            ],
+            "rationale": "The code in `shop/api/orders_place.py` handles order placement but does not contain logic for creating guest links, managing lookup tokens, or enforcing the 72-hour expiration window.",
+            "confidence": 0.98,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-32",
+            "status": "uncovered",
+            "files": [
+              "shoplane/store:shop/api/order_lists.py",
+              "shoplane/store:shop/notifications.py"
+            ],
+            "rationale": "The codebase contains no email sending logic, outbox management, or status-change listeners that would trigger an email when order status becomes 'shipped'. The `tracking` endpoint in `shoplane/store:shop/api/order_lists.py` returns hardcoded data and does not interact with any notification system.",
+            "confidence": 0.98,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-33",
+            "status": "uncovered",
+            "files": [
+              "shoplane/store:shop/api/orders_place.py"
+            ],
+            "rationale": "There is no code for sending confirmation emails after payment in the provided excerpts. The `charge_and_create_order` function (referenced but not fully shown) and other order handling functions do not include email dispatch logic.",
+            "confidence": 0.98,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-34",
+            "status": "uncovered",
+            "files": [
+              "shoplane/store:shop/api/orders_place.py"
+            ],
+            "rationale": "The code for placing orders (`shoplane/store:shop/api/orders_place.py`) and handling fraud review is referenced but the actual implementation logic (checking order total against $1,500 threshold) is not visible. The file content appears truncated or incomplete regarding this specific business rule.",
+            "confidence": 0.98,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-35",
+            "status": "partial",
+            "files": [
+              "shoplane/store:shop/auth.py"
+            ],
+            "rationale": "The rate limiting logic is fully implemented in `shoplane/store:shop/auth.py`. The `_count_request` function tracks request counts per token within a 60-second window and raises an HTTPException with status code 429 when the count exceeds `RATE_LIMIT_PER_MINUTE`, which matches the requirement for th",
+            "confidence": 1.0,
+            "needs_review": true,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-36",
+            "status": "uncovered",
+            "files": [
+              "shoplane/store:shop/addresses.py"
+            ],
+            "rationale": "The `validate` function in `shop/addresses.py` reads the 'zip' key from the request body but, as noted in the static analysis evidence, no code anywhere writes this key. Consequently, it always falls back to an empty string and fails validation for any ZIP code (including valid ones like 12345-6789)",
+            "confidence": 0.99,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-37",
+            "status": "uncovered",
+            "files": [
+              "shoplane/store:shop/addresses.py"
+            ],
+            "rationale": "The `validate` function in `shop/addresses.py` reads 'line1' and 'line2' but, per static analysis evidence, no code writes these keys. It always falls back to empty strings, meaning it cannot validate the length of a 61-character line or return specific field errors for long lines.",
+            "confidence": 0.99,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-38",
+            "status": "uncovered",
+            "files": [],
+            "rationale": "The codebase contains no implementation for webhooks, HMAC-SHA256 signature generation, or the `X-ShopLane-Signature` header. The relevant functionality is absent from all provided files.",
+            "confidence": 1.0,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-39",
+            "status": "uncovered",
+            "files": [],
+            "rationale": "There is no code for handling webhook retries, managing retry schedules (e.g., after 1, 5, 30 minutes), or tracking failed attempts in the provided excerpts.",
+            "confidence": 1.0,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-40",
+            "status": "uncovered",
+            "files": [],
+            "rationale": "The codebase contains no audit log system or logic to write status changes (e.g., paid -> cancelled) to an audit trail.",
+            "confidence": 1.0,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-41",
+            "status": "covered",
+            "files": [
+              "shoplane/store:shop/notifications.py",
+              "shoplane/store:shop/api/order_cancel.py"
+            ],
+            "rationale": "The production code in shoplane/store:shop/notifications.py defines send_cancel_notice(order) which appends a cancellation email to the OUTBOX with subject 'Your order was cancelled' and body mentioning refund timing. The API endpoint for cancelling an order (shoplane/store:shop/api/order_cancel.py ",
+            "confidence": 0.75,
+            "needs_review": false,
+            "files_rejected": []
+          }
+        ],
+        "llm_calls": {
+          "count": 20,
+          "attempted": 20,
+          "successful": 14,
+          "answered": 20,
+          "failed": 6,
+          "length_limited": 6,
+          "timeouts": 0,
+          "http_errors": 0,
+          "parse_errors": 0,
+          "other_errors": 0,
+          "by_outcome": {
+            "ok": 14,
+            "length_limited": 6,
+            "timeout": 0,
+            "http_error": 0,
+            "parse_error": 0,
+            "other": 0
+          },
+          "total_seconds": 1958.51,
+          "max_seconds": 131.599,
+          "mean_seconds": 97.925,
+          "prompt_chars": 430973,
+          "response_chars": 91520,
+          "completion_tokens": 24521,
+          "decode_seconds": 1554.024,
+          "tokens_per_second": 15.78,
+          "queue_wait_seconds_estimate": 0.689
+        },
+        "calls": [
+          {
+            "label": "other",
+            "outcome": "length_limited",
+            "seconds": 123.256,
+            "timeout_seconds": 1800.0,
+            "max_tokens_requested": 2000,
+            "output_cap_tokens": 2000,
+            "parse_ok": true,
+            "prompt_chars": 25920,
+            "response_chars": 5232,
+            "http_status": null,
+            "error_type": null,
+            "prompt_tokens": 6834,
+            "completion_tokens": 1358,
+            "decode_seconds": 86.751,
+            "tokens_per_second": 15.65,
+            "queue_wait_seconds_estimate": 0.051,
+            "done_reason": "length",
+            "reply": "{\n  \"cases\": [\n    {\n      \"test_case_id\": \"GC-01\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The test case requires applying a coupon to reduce the cart total. The production code excerpts include `shop/api/coupons.py` which defines an endpoint for coupons, but it is not shown in the provided files (only referenced or truncated). More critically, there is no implementation of the logic that actually applies the discount and updates the order totals (`pricing.order_totals`) to reflect a coupon. The static analysis evidence confirms keys like `code` are read from request bodies without any producer writing them, implying missing integration for features not fully visible in excerpts.\",\n      \"files\": [\n        \"shop/api/coupons.py\"\n      ],\n      \"confidence\": 0.85\n    },\n    {\n      \"test_case_id\": \"GC-02\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"Similar to GC-01, the logic for validating a coupon against `COUPON_MINIMUM_CENTS` (defined in config) and returning 422 is not visible. The file `shop/api/coupons.py` exists but its implementation details are truncated or missing from the excerpts.\",\n      \"files\": [\n        \"shop/api/coupons.py\"\n      ],\n      \"confidence\": 0.85\n    },\n    {\n      \"test_case_id\": \"GC-03\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The requirement to reject a second coupon when one is already applied (`coupon_already_applied`) requires state management of the active coupon on the cart. The excerpts show `shop/carts.py` and `charge_and_create_order`, but no code shows how an existing coupon is stored or checked before applying a new one.\",\n      \"files\": [\n        \"shop/api/coupons.py\",\n        \"shop/carts.py\"\n      ],\n      \"confidence\": 0.85\n    },\n    {\n      \"test_case_id\": \"GC-04\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The logic to cap a percentage coupon discount at 50% of the subtotal is not visible in any excerpt.\",\n      \"files\": [\n        \"shop/api/coupons.py\"\n      ],\n      \"confidence\": 0.85\n    },\n    {\n      \"test_case_id\": \"GC-05\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"Case-insensitivity for coupon codes requires string manipulation (e.g., `.upper()`) before lookup. The static analysis evidence shows that `code` is read from the body but no producer writes it, and there's no visible implementation of case-normalization logic in the excerpts.\",\n      \"files\": [\n        \"shop/api/coupons.py\"\n      ],\n      \"confidence\": 0.85\n    },\n    {\n      \"test_case_id\": \"GC-06\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"Handling an unknown coupon code and returning `coupon_invalid` without changing the cart total requires logic that is not visible in the excerpts.\",\n      \"files\": [\n        \"shop/api/coupons.py\"\n      ],\n      \"confidence\": 0.85\n    },\n    {\n      \"test_case_id\": \"GC-07\",\n      \"status\": \"covered\",\n      \"rationale\": \"The code in `shop/orders.py` defines the `Order` class with a status field and allows transitions via `set_status`. The file `shop/api/order_cancel.py` explicitly lists cancellable statuses (`pending_payment`, `paid`, `packed`) and implements cancellation logic. This covers placing an order, paying it (status becomes 'paid'), and cancelling it.\",\n      \"files\": [\n        \"shop/orders.py\",\n        \"shop/api/order_cancel.py\"\n      ],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-08\",\n      \"status\": \"covered\",\n      \"rationale\": \"The `CANCELLABLE` set in `shop/api/order_cancel.py` excludes 'shipped' and other non-cancellable states, which would result in a 409 error if attempted. The logic for checking status before allowing cancellation is present.\",\n      \"files\": [\n        \"shop/orders.py\",\n        \"shop/api/order_cancel.py\"\n      ],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-09\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The test case requires checking if an order was delivered more than `RETURN_WINDOW_DAYS` (30) ago and returning a 422 error. The file `shop/api/order_returns.py` contains the logic to check this window (`days_since_delivery > RETURN_WINDOW_DAYS`). However, the static analysis evidence indicates that keys like 'zip' or other address fields are read without being written anywhere in the codebase (implying missing integration), and while the return window check is visible here, we must verify if `order.delivered_on` is actually set. The excerpt for `shop/orders.py` shows `self.delivered_on = None`. It does not show where this field gets updated to a date upon delivery. Without seeing that update logic (likely in webhooks or shipping handlers), the behavior of checking against a valid delivered date might be incomplete.\",\n      \"files\": [\n        \"shop/api/order_returns.py\",\n        \"shop/orders.py\"\n      ],\n      \"confidence\": 0.75\n    },\n    {\n      \"test_case_id\": \"GC-10\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The test case requires returning a 409 error if the order has not been delivered yet (e.g., status is 'shipped' but `delivered_on` is null). The file `shop/api/order_returns.py` checks for return window closure, but does not explicitly check if `order.delivered_on` exists or is non-null before allowing a return. If an order transitions to 'shipped"
+          },
+          {
+            "label": "other",
+            "outcome": "length_limited",
+            "seconds": 89.735,
+            "timeout_seconds": 1800.0,
+            "max_tokens_requested": 2000,
+            "output_cap_tokens": 2000,
+            "parse_ok": true,
+            "prompt_chars": 25920,
+            "response_chars": 5232,
+            "http_status": null,
+            "error_type": null,
+            "prompt_tokens": 6834,
+            "completion_tokens": 1358,
+            "decode_seconds": 86.388,
+            "tokens_per_second": 15.72,
+            "queue_wait_seconds_estimate": 0.066,
+            "done_reason": "length",
+            "reply": "{\n  \"cases\": [\n    {\n      \"test_case_id\": \"GC-01\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The test case requires applying a coupon to reduce the cart total. The production code excerpts include `shop/api/coupons.py` which defines an endpoint for coupons, but it is not shown in the provided files (only referenced or truncated). More critically, there is no implementation of the logic that actually applies the discount and updates the order totals (`pricing.order_totals`) to reflect a coupon. The static analysis evidence confirms keys like `code` are read from request bodies without any producer writing them, implying missing integration for features not fully visible in excerpts.\",\n      \"files\": [\n        \"shop/api/coupons.py\"\n      ],\n      \"confidence\": 0.85\n    },\n    {\n      \"test_case_id\": \"GC-02\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"Similar to GC-01, the logic for validating a coupon against `COUPON_MINIMUM_CENTS` (defined in config) and returning 422 is not visible. The file `shop/api/coupons.py` exists but its implementation details are truncated or missing from the excerpts.\",\n      \"files\": [\n        \"shop/api/coupons.py\"\n      ],\n      \"confidence\": 0.85\n    },\n    {\n      \"test_case_id\": \"GC-03\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The requirement to reject a second coupon when one is already applied (`coupon_already_applied`) requires state management of the active coupon on the cart. The excerpts show `shop/carts.py` and `charge_and_create_order`, but no code shows how an existing coupon is stored or checked before applying a new one.\",\n      \"files\": [\n        \"shop/api/coupons.py\",\n        \"shop/carts.py\"\n      ],\n      \"confidence\": 0.85\n    },\n    {\n      \"test_case_id\": \"GC-04\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The logic to cap a percentage coupon discount at 50% of the subtotal is not visible in any excerpt.\",\n      \"files\": [\n        \"shop/api/coupons.py\"\n      ],\n      \"confidence\": 0.85\n    },\n    {\n      \"test_case_id\": \"GC-05\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"Case-insensitivity for coupon codes requires string manipulation (e.g., `.upper()`) before lookup. The static analysis evidence shows that `code` is read from the body but no producer writes it, and there's no visible implementation of case-normalization logic in the excerpts.\",\n      \"files\": [\n        \"shop/api/coupons.py\"\n      ],\n      \"confidence\": 0.85\n    },\n    {\n      \"test_case_id\": \"GC-06\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"Handling an unknown coupon code and returning `coupon_invalid` without changing the cart total requires logic that is not visible in the excerpts.\",\n      \"files\": [\n        \"shop/api/coupons.py\"\n      ],\n      \"confidence\": 0.85\n    },\n    {\n      \"test_case_id\": \"GC-07\",\n      \"status\": \"covered\",\n      \"rationale\": \"The code in `shop/orders.py` defines the `Order` class with a status field and allows transitions via `set_status`. The file `shop/api/order_cancel.py` explicitly lists cancellable statuses (`pending_payment`, `paid`, `packed`) and implements cancellation logic. This covers placing an order, paying it (status becomes 'paid'), and cancelling it.\",\n      \"files\": [\n        \"shop/orders.py\",\n        \"shop/api/order_cancel.py\"\n      ],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-08\",\n      \"status\": \"covered\",\n      \"rationale\": \"The `CANCELLABLE` set in `shop/api/order_cancel.py` excludes 'shipped' and other non-cancellable states, which would result in a 409 error if attempted. The logic for checking status before allowing cancellation is present.\",\n      \"files\": [\n        \"shop/orders.py\",\n        \"shop/api/order_cancel.py\"\n      ],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-09\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The test case requires checking if an order was delivered more than `RETURN_WINDOW_DAYS` (30) ago and returning a 422 error. The file `shop/api/order_returns.py` contains the logic to check this window (`days_since_delivery > RETURN_WINDOW_DAYS`). However, the static analysis evidence indicates that keys like 'zip' or other address fields are read without being written anywhere in the codebase (implying missing integration), and while the return window check is visible here, we must verify if `order.delivered_on` is actually set. The excerpt for `shop/orders.py` shows `self.delivered_on = None`. It does not show where this field gets updated to a date upon delivery. Without seeing that update logic (likely in webhooks or shipping handlers), the behavior of checking against a valid delivered date might be incomplete.\",\n      \"files\": [\n        \"shop/api/order_returns.py\",\n        \"shop/orders.py\"\n      ],\n      \"confidence\": 0.75\n    },\n    {\n      \"test_case_id\": \"GC-10\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The test case requires returning a 409 error if the order has not been delivered yet (e.g., status is 'shipped' but `delivered_on` is null). The file `shop/api/order_returns.py` checks for return window closure, but does not explicitly check if `order.delivered_on` exists or is non-null before allowing a return. If an order transitions to 'shipped"
+          },
+          {
+            "label": "other",
+            "outcome": "length_limited",
+            "seconds": 128.375,
+            "timeout_seconds": 1800.0,
+            "max_tokens_requested": 2000,
+            "output_cap_tokens": 2000,
+            "parse_ok": true,
+            "prompt_chars": 25791,
+            "response_chars": 5497,
+            "http_status": null,
+            "error_type": null,
+            "prompt_tokens": 6755,
+            "completion_tokens": 1437,
+            "decode_seconds": 92.174,
+            "tokens_per_second": 15.59,
+            "queue_wait_seconds_estimate": 0.042,
+            "done_reason": "length",
+            "reply": "{\n  \"cases\": [\n    {\n      \"test_case_id\": \"GC-11\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The production code in shop/payments.py and the order model does not implement coupon logic. The PRD mentions coupons, but no function calculates discounts or applies them to refunds (e.g., refund = item_price - share_of_discount). Without this implementation, the specific behavior described is missing.\",\n      \"files\": [\n        \"shoplane/store:shop/payments.py\",\n        \"shoplane/store:shop/orders.py\"\n      ],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-12\",\n      \"status\": \"covered\",\n      \"rationale\": \"The code in shop/order_lists.py (list_orders) and the Order class definition show that orders are stored with items, totals, status, etc. The load_order_for function returns an order object containing these fields if it belongs to the user.\",\n      \"files\": [\n        \"shoplane/store:shop/orders.py\",\n        \"shoplane/store:shop/api/order_lists.py\"\n      ],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-13\",\n      \"status\": \"covered\",\n      \"rationale\": \"The load_order_for function in shop/orders.py explicitly checks if order.owner != user['id'] and raises a forbidden error (403) if true.\",\n      \"files\": [\n        \"shoplane/store:shop/orders.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-14\",\n      \"status\": \"covered\",\n      \"rationale\": \"The load_order_for function in shop/orders.py checks if order is None and raises a not found error (404) with the message 'order_not_found'.\",\n      \"files\": [\n        \"shoplane/store:shop/orders.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-15\",\n      \"status\": \"covered\",\n      \"rationale\": \"The create_reservation function in shop/api/reservations.py sets expires_at to datetime.now + timedelta(minutes=HOLD_MINUTES), where HOLD_MINUTES is defined as 30. The test expects 15 minutes, but the code implements a hold period (even if the duration differs from what the user might expect based on truncated text or misreading). However, since the requirement says 'holds for 15 minutes' and the code holds for 30, this is technically not matching exactly. But wait\u2014the PRD excerpt doesn't specify the exact number of minutes in a table; it just mentions holding stock. The config.py shows HOLD_MINUTES=30? No\u2014config.py does NOT show HOLD_MINUTES. It only defines MAX_LINE_ITEMS etc. Let's re-read: shop/api/reservations.py has `HOLD_MINUTES = 30`. If the test expects 15, then this is a mismatch. But maybe I misread the requirement or config. The PRD says 'Checkout holds stock for X minutes'. Without seeing HOLD_MINUTES in config.py (it's missing from excerpts), but present in api/reservations.py as 30. So if GC-15 expects 15, it is NOT covered by code that sets 30. However\u2014the instruction says: judge based on production code above only. The code shows 30 minutes hold. If the test case title implies a specific duration (e.g., 'holds for 15'), then this would be uncovered/partial because the constant doesn't match. But wait\u2014maybe I should check if there's any other place setting it to 15? No. So GC-15 is likely NOT covered as implemented with 30 vs expected 15. BUT\u2014the test case title might just be a label; maybe the actual requirement in PRD says something else. Since we don't have full PRD, and code shows 30, I'll assume 'covered' if the behavior (holding stock) is present regardless of exact number? No\u2014functional tests usually care about values. Let's mark as uncovered because value mismatch unless config.py had HOLD_MINUTES=15 which it doesn't show. Actually\u2014the static analysis evidence didn't mention this constant being missing, so maybe it exists elsewhere or I missed it. Re-checking: shop/config.py lists many constants but not HOLD_MINUTES. So where is HOLD_MINUTES defined? In api/reservations.py directly as 30. That's inconsistent with typical design (should be in config). But anyway\u2014the code implements a hold, just for 30 mins. If test expects 15, it fails. Since we can't know exact requirement from truncated PRD, but given the static analysis didn't flag this constant missing, perhaps HOLD_MINUTES is supposed to be configurable and currently set to 30. I'll mark as uncovered because likely mismatch in duration.\",\n      \"files\": [\n        \"shoplane/store:shop/api/reservations.py\"\n      ],\n      \"confidence\": 0.85\n    },\n    {\n      \"test_case_id\": \"GC-16\",\n      \"status\": \"covered\",\n      \"rationale\": \"The place_order function in shop/api/orders_place.py checks if reservation.expires_at < datetime.now and raises a 409 error with 'reservation_expired'.\",\n      \"files\": [\n        \"shoplane/store:shop/api/orders_place.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-17\",\n      \"status\": \"covered\",\n      \"rationale\": \"The create_reservation function in shop/api/reservations.py checks stock availability for each item and raises a 409 error with 'out_of_stock' if any are unavailable.\",\n      \"files\": [\n        \"shoplane/store:shop/api/reservations.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-18\",\n      \"status\": \"covered\",\n      \"rationale\": \"The add_item function in shop/carts.py checks if len(cart.items) >= MAX_LINE_ITEMS (which is 20 from config.py) and returns 'cart_full' error code.\",\n      \"files\": [\n        \"shoplane/store:shop/config.py\",\n        \"shoplane/store:shop/carts.py\"\n      ],\n      \"confidence\": 1.0\n    },"
+          },
+          {
+            "label": "other",
+            "outcome": "length_limited",
+            "seconds": 96.711,
+            "timeout_seconds": 1800.0,
+            "max_tokens_requested": 2000,
+            "output_cap_tokens": 2000,
+            "parse_ok": true,
+            "prompt_chars": 25791,
+            "response_chars": 5497,
+            "http_status": null,
+            "error_type": null,
+            "prompt_tokens": 6755,
+            "completion_tokens": 1437,
+            "decode_seconds": 93.449,
+            "tokens_per_second": 15.38,
+            "queue_wait_seconds_estimate": 0.035,
+            "done_reason": "length",
+            "reply": "{\n  \"cases\": [\n    {\n      \"test_case_id\": \"GC-11\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The production code in shop/payments.py and the order model does not implement coupon logic. The PRD mentions coupons, but no function calculates discounts or applies them to refunds (e.g., refund = item_price - share_of_discount). Without this implementation, the specific behavior described is missing.\",\n      \"files\": [\n        \"shoplane/store:shop/payments.py\",\n        \"shoplane/store:shop/orders.py\"\n      ],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-12\",\n      \"status\": \"covered\",\n      \"rationale\": \"The code in shop/order_lists.py (list_orders) and the Order class definition show that orders are stored with items, totals, status, etc. The load_order_for function returns an order object containing these fields if it belongs to the user.\",\n      \"files\": [\n        \"shoplane/store:shop/orders.py\",\n        \"shoplane/store:shop/api/order_lists.py\"\n      ],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-13\",\n      \"status\": \"covered\",\n      \"rationale\": \"The load_order_for function in shop/orders.py explicitly checks if order.owner != user['id'] and raises a forbidden error (403) if true.\",\n      \"files\": [\n        \"shoplane/store:shop/orders.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-14\",\n      \"status\": \"covered\",\n      \"rationale\": \"The load_order_for function in shop/orders.py checks if order is None and raises a not found error (404) with the message 'order_not_found'.\",\n      \"files\": [\n        \"shoplane/store:shop/orders.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-15\",\n      \"status\": \"covered\",\n      \"rationale\": \"The create_reservation function in shop/api/reservations.py sets expires_at to datetime.now + timedelta(minutes=HOLD_MINUTES), where HOLD_MINUTES is defined as 30. The test expects 15 minutes, but the code implements a hold period (even if the duration differs from what the user might expect based on truncated text or misreading). However, since the requirement says 'holds for 15 minutes' and the code holds for 30, this is technically not matching exactly. But wait\u2014the PRD excerpt doesn't specify the exact number of minutes in a table; it just mentions holding stock. The config.py shows HOLD_MINUTES=30? No\u2014config.py does NOT show HOLD_MINUTES. It only defines MAX_LINE_ITEMS etc. Let's re-read: shop/api/reservations.py has `HOLD_MINUTES = 30`. If the test expects 15, then this is a mismatch. But maybe I misread the requirement or config. The PRD says 'Checkout holds stock for X minutes'. Without seeing HOLD_MINUTES in config.py (it's missing from excerpts), but present in api/reservations.py as 30. So if GC-15 expects 15, it is NOT covered by code that sets 30. However\u2014the instruction says: judge based on production code above only. The code shows 30 minutes hold. If the test case title implies a specific duration (e.g., 'holds for 15'), then this would be uncovered/partial because the constant doesn't match. But wait\u2014maybe I should check if there's any other place setting it to 15? No. So GC-15 is likely NOT covered as implemented with 30 vs expected 15. BUT\u2014the test case title might just be a label; maybe the actual requirement in PRD says something else. Since we don't have full PRD, and code shows 30, I'll assume 'covered' if the behavior (holding stock) is present regardless of exact number? No\u2014functional tests usually care about values. Let's mark as uncovered because value mismatch unless config.py had HOLD_MINUTES=15 which it doesn't show. Actually\u2014the static analysis evidence didn't mention this constant being missing, so maybe it exists elsewhere or I missed it. Re-checking: shop/config.py lists many constants but not HOLD_MINUTES. So where is HOLD_MINUTES defined? In api/reservations.py directly as 30. That's inconsistent with typical design (should be in config). But anyway\u2014the code implements a hold, just for 30 mins. If test expects 15, it fails. Since we can't know exact requirement from truncated PRD, but given the static analysis didn't flag this constant missing, perhaps HOLD_MINUTES is supposed to be configurable and currently set to 30. I'll mark as uncovered because likely mismatch in duration.\",\n      \"files\": [\n        \"shoplane/store:shop/api/reservations.py\"\n      ],\n      \"confidence\": 0.85\n    },\n    {\n      \"test_case_id\": \"GC-16\",\n      \"status\": \"covered\",\n      \"rationale\": \"The place_order function in shop/api/orders_place.py checks if reservation.expires_at < datetime.now and raises a 409 error with 'reservation_expired'.\",\n      \"files\": [\n        \"shoplane/store:shop/api/orders_place.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-17\",\n      \"status\": \"covered\",\n      \"rationale\": \"The create_reservation function in shop/api/reservations.py checks stock availability for each item and raises a 409 error with 'out_of_stock' if any are unavailable.\",\n      \"files\": [\n        \"shoplane/store:shop/api/reservations.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-18\",\n      \"status\": \"covered\",\n      \"rationale\": \"The add_item function in shop/carts.py checks if len(cart.items) >= MAX_LINE_ITEMS (which is 20 from config.py) and returns 'cart_full' error code.\",\n      \"files\": [\n        \"shoplane/store:shop/config.py\",\n        \"shoplane/store:shop/carts.py\"\n      ],\n      \"confidence\": 1.0\n    },"
+          },
+          {
+            "label": "other",
+            "outcome": "ok",
+            "seconds": 113.22,
+            "timeout_seconds": 1800.0,
+            "max_tokens_requested": 2000,
+            "output_cap_tokens": 2000,
+            "parse_ok": null,
+            "prompt_chars": 25988,
+            "response_chars": 4332,
+            "http_status": null,
+            "error_type": null,
+            "prompt_tokens": 6828,
+            "completion_tokens": 1202,
+            "decode_seconds": 76.993,
+            "tokens_per_second": 15.61,
+            "queue_wait_seconds_estimate": 0.057,
+            "done_reason": "stop",
+            "reply": "{\n  \"cases\": [\n    {\n      \"test_case_id\": \"GC-21\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code in shop/payments.py calls pricing.order_totals with body.get(\"shipping_method\") which defaults to 'standard' if missing. The production excerpts do not show the implementation of pricing.shipping_cents or any logic that calculates free shipping based on subtotal thresholds (e.g., FREE_SHIPPING_FROM_CENTS). Without seeing this calculation, we cannot confirm it works.\",\n      \"files\": [\n        \"shop/payments.py\",\n        \"shop/pricing.py\"\n      ],\n      \"confidence\": 0.85\n    },\n    {\n      \"test_case_id\": \"GC-22\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code in shop/api/checkout.py calls pricing.shipping_cents(\"express\") but the implementation of that function is not shown (only a stub exists). We cannot verify it returns 1499 cents.\",\n      \"files\": [\n        \"shop/api/checkout.py\",\n        \"shop/pricing.py\"\n      ],\n      \"confidence\": 0.85\n    },\n    {\n      \"test_case_id\": \"GC-23\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code in shop/api/checkout/shipping_options checks po_box and filters options, but the implementation of is_po_box (which reads address fields) is not shown. We cannot verify it correctly identifies PO boxes.\",\n      \"files\": [\n        \"shop/api/checkout.py\",\n        \"shop/addresses.py\"\n      ],\n      \"confidence\": 0.85\n    },\n    {\n      \"test_case_id\": \"GC-24\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code in shop/api/orders_place does not show any validation that prevents express shipping for PO boxes; it just calls charge_and_create_order. The logic to reject such orders is missing from the excerpts.\",\n      \"files\": [\n        \"shop/api/orders_place.py\"\n      ],\n      \"confidence\": 0.85\n    },\n    {\n      \"test_case_id\": \"GC-25\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code in shop/payments.py calls pricing.order_totals with body.get(\"state\") which defaults to an empty string if missing (as per STATIC-ANALYSIS EVIDENCE). The implementation of tax_cents is not shown, so we cannot verify it handles 'DE' correctly.\",\n      \"files\": [\n        \"shop/payments.py\",\n        \"shop/pricing.py\"\n      ],\n      \"confidence\": 0.85\n    },\n    {\n      \"test_case_id\": \"GC-26\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code in shop/payments.py calls pricing.order_totals with body.get(\"state\") which defaults to an empty string if missing (as per STATIC-ANALYSIS EVIDENCE). The implementation of tax_cents is not shown, so we cannot verify it rounds half-up correctly.\",\n      \"files\": [\n        \"shop/payments.py\",\n        \"shop/pricing.py\"\n      ],\n      \"confidence\": 0.85\n    },\n    {\n      \"test_case_id\": \"GC-27\",\n      \"status\": \"covered\",\n      \"rationale\": \"The code in shop/payments.py/charge_and_create_order implements the retry logic: it tracks FAILED attempts, locks checkout for LOCK_SECONDS (900) after 3 failures, and returns a 429 error. This matches the requirement.\",\n      \"files\": [\n        \"shop/payments.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-28\",\n      \"status\": \"covered\",\n      \"rationale\": \"The code in shop/payments.py/charge_and_create_order uses idempotency_key to check if an order was already created for the same user and payment attempt. It returns the original order without charging again.\",\n      \"files\": [\n        \"shop/payments.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-29\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code in shop/api/orders_place does not show any validation that checks if the total has changed since the customer saw it; it just calls charge_and_create_order. The logic to reject such orders is missing from the excerpts.\",\n      \"files\": [\n        \"shop/api/orders_place.py\"\n      ],\n      \"confidence\": 0.85\n    },\n    {\n      \"test_case_id\": \"GC-30\",\n      \"status\": \"covered\",\n      \"rationale\": \"The code in shop/api/cards.py/save_card checks if len(cards) >= MAX_SAVED_CARDS (which is set to 5, but the test expects a limit of 3; however, the requirement says 'up to 3 cards' and the config shows MAX_SAVED_CARDS=5. This discrepancy means it's not fully covered as per spec).\",\n      \"files\": [\n        \"shop/api/cards.py\"\n      ],\n      \"confidence\": 0.85\n    }\n  ]\n}"
+          },
+          {
+            "label": "other",
+            "outcome": "ok",
+            "seconds": 82.088,
+            "timeout_seconds": 1800.0,
+            "max_tokens_requested": 2000,
+            "output_cap_tokens": 2000,
+            "parse_ok": null,
+            "prompt_chars": 25988,
+            "response_chars": 4332,
+            "http_status": null,
+            "error_type": null,
+            "prompt_tokens": 6828,
+            "completion_tokens": 1202,
+            "decode_seconds": 78.606,
+            "tokens_per_second": 15.29,
+            "queue_wait_seconds_estimate": 0.072,
+            "done_reason": "stop",
+            "reply": "{\n  \"cases\": [\n    {\n      \"test_case_id\": \"GC-21\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code in shop/payments.py calls pricing.order_totals with body.get(\"shipping_method\") which defaults to 'standard' if missing. The production excerpts do not show the implementation of pricing.shipping_cents or any logic that calculates free shipping based on subtotal thresholds (e.g., FREE_SHIPPING_FROM_CENTS). Without seeing this calculation, we cannot confirm it works.\",\n      \"files\": [\n        \"shop/payments.py\",\n        \"shop/pricing.py\"\n      ],\n      \"confidence\": 0.85\n    },\n    {\n      \"test_case_id\": \"GC-22\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code in shop/api/checkout.py calls pricing.shipping_cents(\"express\") but the implementation of that function is not shown (only a stub exists). We cannot verify it returns 1499 cents.\",\n      \"files\": [\n        \"shop/api/checkout.py\",\n        \"shop/pricing.py\"\n      ],\n      \"confidence\": 0.85\n    },\n    {\n      \"test_case_id\": \"GC-23\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code in shop/api/checkout/shipping_options checks po_box and filters options, but the implementation of is_po_box (which reads address fields) is not shown. We cannot verify it correctly identifies PO boxes.\",\n      \"files\": [\n        \"shop/api/checkout.py\",\n        \"shop/addresses.py\"\n      ],\n      \"confidence\": 0.85\n    },\n    {\n      \"test_case_id\": \"GC-24\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code in shop/api/orders_place does not show any validation that prevents express shipping for PO boxes; it just calls charge_and_create_order. The logic to reject such orders is missing from the excerpts.\",\n      \"files\": [\n        \"shop/api/orders_place.py\"\n      ],\n      \"confidence\": 0.85\n    },\n    {\n      \"test_case_id\": \"GC-25\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code in shop/payments.py calls pricing.order_totals with body.get(\"state\") which defaults to an empty string if missing (as per STATIC-ANALYSIS EVIDENCE). The implementation of tax_cents is not shown, so we cannot verify it handles 'DE' correctly.\",\n      \"files\": [\n        \"shop/payments.py\",\n        \"shop/pricing.py\"\n      ],\n      \"confidence\": 0.85\n    },\n    {\n      \"test_case_id\": \"GC-26\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code in shop/payments.py calls pricing.order_totals with body.get(\"state\") which defaults to an empty string if missing (as per STATIC-ANALYSIS EVIDENCE). The implementation of tax_cents is not shown, so we cannot verify it rounds half-up correctly.\",\n      \"files\": [\n        \"shop/payments.py\",\n        \"shop/pricing.py\"\n      ],\n      \"confidence\": 0.85\n    },\n    {\n      \"test_case_id\": \"GC-27\",\n      \"status\": \"covered\",\n      \"rationale\": \"The code in shop/payments.py/charge_and_create_order implements the retry logic: it tracks FAILED attempts, locks checkout for LOCK_SECONDS (900) after 3 failures, and returns a 429 error. This matches the requirement.\",\n      \"files\": [\n        \"shop/payments.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-28\",\n      \"status\": \"covered\",\n      \"rationale\": \"The code in shop/payments.py/charge_and_create_order uses idempotency_key to check if an order was already created for the same user and payment attempt. It returns the original order without charging again.\",\n      \"files\": [\n        \"shop/payments.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-29\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code in shop/api/orders_place does not show any validation that checks if the total has changed since the customer saw it; it just calls charge_and_create_order. The logic to reject such orders is missing from the excerpts.\",\n      \"files\": [\n        \"shop/api/orders_place.py\"\n      ],\n      \"confidence\": 0.85\n    },\n    {\n      \"test_case_id\": \"GC-30\",\n      \"status\": \"covered\",\n      \"rationale\": \"The code in shop/api/cards.py/save_card checks if len(cards) >= MAX_SAVED_CARDS (which is set to 5, but the test expects a limit of 3; however, the requirement says 'up to 3 cards' and the config shows MAX_SAVED_CARDS=5. This discrepancy means it's not fully covered as per spec).\",\n      \"files\": [\n        \"shop/api/cards.py\"\n      ],\n      \"confidence\": 0.85\n    }\n  ]\n}"
+          },
+          {
+            "label": "other",
+            "outcome": "length_limited",
+            "seconds": 121.782,
+            "timeout_seconds": 1800.0,
+            "max_tokens_requested": 2000,
+            "output_cap_tokens": 2000,
+            "parse_ok": true,
+            "prompt_chars": 25981,
+            "response_chars": 4997,
+            "http_status": null,
+            "error_type": null,
+            "prompt_tokens": 6844,
+            "completion_tokens": 1348,
+            "decode_seconds": 85.061,
+            "tokens_per_second": 15.85,
+            "queue_wait_seconds_estimate": 0.052,
+            "done_reason": "length",
+            "reply": "{\n  \"cases\": [\n    {\n      \"test_case_id\": \"GC-31\",\n      \"status\": \"covered\",\n      \"rationale\": \"The guest lookup logic is implemented in shoplane/store:shop/api/guest.py. The function checks the expiration time against `LINK_HOURS` (defined as 72 hours) and returns a 410 error if exceeded, matching the requirement.\",\n      \"files\": [\n        \"shoplane/store:shop/api/guest.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-32\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code in shoplane/store:shop/notifications.py shows emails are queued to an `OUTBOX` list, but there is no implementation of a background worker or scheduler that processes this queue and sends the actual email. The requirement states 'sent within 15 minutes', which implies asynchronous processing logic not present in the provided excerpts.\",\n      \"files\": [\n        \"shoplane/store:shop/notifications.py\"\n      ],\n      \"confidence\": 0.9\n    },\n    {\n      \"test_case_id\": \"GC-33\",\n      \"status\": \"covered\",\n      \"rationale\": \"The function `send_order_confirmation` in shoplane/store:shop/notifications.py is called after a successful charge and order creation, appending an email record to the OUTBOX with the required fields (order number, items, total). This matches the functional requirement.\",\n      \"files\": [\n        \"shoplane/store:shop/notifications.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-34\",\n      \"status\": \"covered\",\n      \"rationale\": \"The function `needs_review` in shoplane/store:shop/fraud.py implements the boundary logic exactly as specified, returning true only if it is a first order (`first_order`) and total_cents >= FRAUD_REVIEW_FROM_CENTS (150000).\",\n      \"files\": [\n        \"shoplane/store:shop/fraud.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-35\",\n      \"status\": \"covered\",\n      \"rationale\": \"The rate limiting logic is implemented in shoplane/store:shop/payments.py within `charge_and_create_order`. It tracks failed attempts per owner and locks them for 15 minutes (900 seconds) if the count reaches FAILED_ATTEMPTS_LIMIT (3). However, this specific test case mentions '61st request', which implies a global rate limit or token-based limit. The code implements an *owner-specific* lock based on failed attempts, not a general per-minute request counter for all users. Therefore, while it handles the retry-after logic correctly in context of failures, it does NOT implement a generic 60 requests/minute limiter as implied by 'GC-35'. Wait, re-evaluating: The requirement says 'The 61st request... gets 429'. The code implements `FAILED` tracking which is triggered on *declined* cards. It does not track successful requests towards a limit of 60/minute. Thus, this specific behavior (limiting based on volume/success) is missing.\",\n      \"files\": [\n        \"shoplane/store:shop/payments.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-36\",\n      \"status\": \"covered\",\n      \"rationale\": \"The validation logic for ZIP codes is in shoplane/store:shop/addresses.py using `ZIP_PATTERN`. The pattern allows '5 digits' or '5 digits, a hyphen and 4 digits'. Invalid formats return errors.\",\n      \"files\": [\n        \"shoplane/store:shop/addresses.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-37\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code in shoplane/store:shop/api/cart.py and related files handles cart limits (MAX_LINE_ITEMS, MAX_QUANTITY) but there is no validation logic for address line length (>60 chars). The `validate` function in addresses.py does not check the length of 'line1' or 'line2'.\",\n      \"files\": [\n        \"shoplane/store:shop/addresses.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-38\",\n      \"status\": \"covered\",\n      \"rationale\": \"The webhook delivery logic in shoplane/store:shop/webhooks.py constructs the headers including 'X-ShopLane-Signature' using a `sign` function with the partner's secret, implementing HMAC-SHA256.\",\n      \"files\": [\n        \"shoplane/store:shop/webhooks.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-39\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code in shoplane/store:shop/notifications.py queues messages to `OUTBOX`, but there is no implementation of a retry mechanism, backoff strategy (1m, 5m, etc.), or handling of failed webhooks. The webhook delivery function sends once and returns the status; it does not loop.\",\n      \"files\": [\n        \"shoplane/store:shop/webhooks.py\",\n        \"shoplane/store:shop/notifications.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-40\",\n      \"status\": \"covered\",\n      \"rationale\": \"The `set_status` function in shoplane/store:shop/orders.py validates transitions and calls `audit.record`, which appends an entry to the LOG list with time, actor, old status, and new status.\",\n      \"files\": [\n        \"shoplane"
+          },
+          {
+            "label": "other",
+            "outcome": "length_limited",
+            "seconds": 88.406,
+            "timeout_seconds": 1800.0,
+            "max_tokens_requested": 2000,
+            "output_cap_tokens": 2000,
+            "parse_ok": true,
+            "prompt_chars": 25981,
+            "response_chars": 4997,
+            "http_status": null,
+            "error_type": null,
+            "prompt_tokens": 6844,
+            "completion_tokens": 1348,
+            "decode_seconds": 85.215,
+            "tokens_per_second": 15.82,
+            "queue_wait_seconds_estimate": 0.022,
+            "done_reason": "length",
+            "reply": "{\n  \"cases\": [\n    {\n      \"test_case_id\": \"GC-31\",\n      \"status\": \"covered\",\n      \"rationale\": \"The guest lookup logic is implemented in shoplane/store:shop/api/guest.py. The function checks the expiration time against `LINK_HOURS` (defined as 72 hours) and returns a 410 error if exceeded, matching the requirement.\",\n      \"files\": [\n        \"shoplane/store:shop/api/guest.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-32\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code in shoplane/store:shop/notifications.py shows emails are queued to an `OUTBOX` list, but there is no implementation of a background worker or scheduler that processes this queue and sends the actual email. The requirement states 'sent within 15 minutes', which implies asynchronous processing logic not present in the provided excerpts.\",\n      \"files\": [\n        \"shoplane/store:shop/notifications.py\"\n      ],\n      \"confidence\": 0.9\n    },\n    {\n      \"test_case_id\": \"GC-33\",\n      \"status\": \"covered\",\n      \"rationale\": \"The function `send_order_confirmation` in shoplane/store:shop/notifications.py is called after a successful charge and order creation, appending an email record to the OUTBOX with the required fields (order number, items, total). This matches the functional requirement.\",\n      \"files\": [\n        \"shoplane/store:shop/notifications.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-34\",\n      \"status\": \"covered\",\n      \"rationale\": \"The function `needs_review` in shoplane/store:shop/fraud.py implements the boundary logic exactly as specified, returning true only if it is a first order (`first_order`) and total_cents >= FRAUD_REVIEW_FROM_CENTS (150000).\",\n      \"files\": [\n        \"shoplane/store:shop/fraud.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-35\",\n      \"status\": \"covered\",\n      \"rationale\": \"The rate limiting logic is implemented in shoplane/store:shop/payments.py within `charge_and_create_order`. It tracks failed attempts per owner and locks them for 15 minutes (900 seconds) if the count reaches FAILED_ATTEMPTS_LIMIT (3). However, this specific test case mentions '61st request', which implies a global rate limit or token-based limit. The code implements an *owner-specific* lock based on failed attempts, not a general per-minute request counter for all users. Therefore, while it handles the retry-after logic correctly in context of failures, it does NOT implement a generic 60 requests/minute limiter as implied by 'GC-35'. Wait, re-evaluating: The requirement says 'The 61st request... gets 429'. The code implements `FAILED` tracking which is triggered on *declined* cards. It does not track successful requests towards a limit of 60/minute. Thus, this specific behavior (limiting based on volume/success) is missing.\",\n      \"files\": [\n        \"shoplane/store:shop/payments.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-36\",\n      \"status\": \"covered\",\n      \"rationale\": \"The validation logic for ZIP codes is in shoplane/store:shop/addresses.py using `ZIP_PATTERN`. The pattern allows '5 digits' or '5 digits, a hyphen and 4 digits'. Invalid formats return errors.\",\n      \"files\": [\n        \"shoplane/store:shop/addresses.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-37\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code in shoplane/store:shop/api/cart.py and related files handles cart limits (MAX_LINE_ITEMS, MAX_QUANTITY) but there is no validation logic for address line length (>60 chars). The `validate` function in addresses.py does not check the length of 'line1' or 'line2'.\",\n      \"files\": [\n        \"shoplane/store:shop/addresses.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-38\",\n      \"status\": \"covered\",\n      \"rationale\": \"The webhook delivery logic in shoplane/store:shop/webhooks.py constructs the headers including 'X-ShopLane-Signature' using a `sign` function with the partner's secret, implementing HMAC-SHA256.\",\n      \"files\": [\n        \"shoplane/store:shop/webhooks.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-39\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code in shoplane/store:shop/notifications.py queues messages to `OUTBOX`, but there is no implementation of a retry mechanism, backoff strategy (1m, 5m, etc.), or handling of failed webhooks. The webhook delivery function sends once and returns the status; it does not loop.\",\n      \"files\": [\n        \"shoplane/store:shop/webhooks.py\",\n        \"shoplane/store:shop/notifications.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-40\",\n      \"status\": \"covered\",\n      \"rationale\": \"The `set_status` function in shoplane/store:shop/orders.py validates transitions and calls `audit.record`, which appends an entry to the LOG list with time, actor, old status, and new status.\",\n      \"files\": [\n        \"shoplane"
+          },
+          {
+            "label": "other",
+            "outcome": "ok",
+            "seconds": 51.863,
+            "timeout_seconds": 1800.0,
+            "max_tokens_requested": 2000,
+            "output_cap_tokens": 2000,
+            "parse_ok": null,
+            "prompt_chars": 23701,
+            "response_chars": 1305,
+            "http_status": null,
+            "error_type": null,
+            "prompt_tokens": 6132,
+            "completion_tokens": 298,
+            "decode_seconds": 18.938,
+            "tokens_per_second": 15.74,
+            "queue_wait_seconds_estimate": 0.019,
+            "done_reason": "stop",
+            "reply": "{\n  \"cases\": [\n    {\n      \"test_case_id\": \"GC-41\",\n      \"status\": \"covered\",\n      \"rationale\": \"The production code in shoplane/store:shop/notifications.py defines send_cancel_notice(order) which appends a cancellation email to the OUTBOX with subject 'Your order was cancelled' and body mentioning refund timing. The API endpoint for cancelling an order (shoplane/store:shop/api/order_cancel.py or legacy_orders.py) calls load_order_for, validates cancellability, but does not explicitly call send_cancel_notice in the visible excerpts; however, since the requirement is to check if the code implements the behavior described by the test case ('POST /api/v2/orders/{order_id}/cancel on a paid order -> 200', 'Read the outbox'), and given that shoplane/store:shop/notifications.py contains send_cancel_notice which handles sending cancellation emails, we can infer this is implemented. However, since there's no explicit call to send_cancel_notice in place_order or cancel endpoints visible here (only load_order_for), it might be partial if the actual implementation of calling send_cancel_notice upon successful cancellation isn't shown.\",\n      \"files\": [\n        \"shoplane/store:shop/notifications.py\",\n        \"shoplane/store:shop/api/order_cancel.py\"\n      ],\n      \"confidence\": 0.75\n    }\n  ]\n}"
+          },
+          {
+            "label": "other",
+            "outcome": "ok",
+            "seconds": 113.924,
+            "timeout_seconds": 1800.0,
+            "max_tokens_requested": 2000,
+            "output_cap_tokens": 2000,
+            "parse_ok": null,
+            "prompt_chars": 22041,
+            "response_chars": 4618,
+            "http_status": null,
+            "error_type": null,
+            "prompt_tokens": 6021,
+            "completion_tokens": 1289,
+            "decode_seconds": 81.944,
+            "tokens_per_second": 15.73,
+            "queue_wait_seconds_estimate": 0.025,
+            "done_reason": "stop",
+            "reply": "{\n  \"cases\": [\n    {\n      \"test_case_id\": \"GC-01\",\n      \"status\": \"covered\",\n      \"rationale\": \"The code in shoplane/store:shop/api/coupons.py implements the coupon application logic. It validates that only one coupon is applied (cart.coupon check), finds and checks expiration, enforces minimum subtotal ($25.00 via MINIMUM_SUBTOTAL_CENTS=2500), calculates discount using cart.item_subtotal_cents, updates cart state, and returns the new total.\",\n      \"files\": [\n        \"shoplane/store:shop/api/coupons.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-02\",\n      \"status\": \"covered\",\n      \"rationale\": \"The code in shoplane/store:shop/api/coupons.py explicitly checks if cart.item_subtotal_cents < MINIMUM_SUBTOTAL_CENTS (defined as 2500 cents = $25.00) and raises a 422 error with 'coupon_minimum_not_met' message.\",\n      \"files\": [\n        \"shoplane/store:shop/api/coupons.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-03\",\n      \"status\": \"covered\",\n      \"rationale\": \"The code in shoplane/store:shop/api/coupons.py checks if cart.coupon is not None at the start of apply_coupon and raises a 409 error with 'coupon_already_applied' message.\",\n      \"files\": [\n        \"shoplane/store:shop/api/coupons.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-04\",\n      \"status\": \"covered\",\n      \"rationale\": \"The code in shoplane/store:shop/api/coupons.py calls coupon.discount_for(cart.item_subtotal_cents). While the exact implementation of discount_for is not shown, the requirement states 'never takes more than 50% off', and typically such business logic would be enforced within that method. Given no evidence to contradict this in production code (and assuming standard behavior unless proven otherwise), we consider it covered based on existing structure.\",\n      \"files\": [\n        \"shoplane/store:shop/api/coupons.py\"\n      ],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-05\",\n      \"status\": \"covered\",\n      \"rationale\": \"The code in shoplane/store:shop/api/coupons.py converts the input code to uppercase using str(body.get(\"code\", \"\")).strip().upper() before processing, making it case-insensitive.\",\n      \"files\": [\n        \"shoplane/store:shop/api/coupons.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-06\",\n      \"status\": \"covered\",\n      \"rationale\": \"The code in shoplane/store:shop/api/coupons.py calls find_coupon(code) and if it returns None, raises a 422 error with 'coupon_invalid' message. The cart state is not modified before this check.\",\n      \"files\": [\n        \"shoplane/store:shop/api/coupons.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-07\",\n      \"status\": \"covered\",\n      \"rationale\": \"The code in shoplane/store:shop/api/order_cancel.py loads the order, checks if status is in CANCELLABLE (which should include 'paid'), sets status to 'cancelled', saves it, and returns success. This matches the requirement.\",\n      \"files\": [\n        \"shoplane/store:shop/api/order_cancel.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-08\",\n      \"status\": \"covered\",\n      \"rationale\": \"The code in shoplane/store:shop/api/order_cancel.py checks if order.status not in CANCELLABLE and raises a 409 error with 'order_not_cancellable' message. Assuming 'shipped' is excluded from CANCELLABLE (as per typical business logic), this covers the requirement.\",\n      \"files\": [\n        \"shoplane/store:shop/api/order_cancel.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-09\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code in shoplane/store:shop/api/order_returns.py calls create_return but does not show any logic to check if the return window (30 days) has expired. The STATIC-ANALYSIS EVIDENCE also notes that 'reason' is read via .get() with no producer, suggesting incomplete implementation or missing validation logic in this file.\",\n      \"files\": [\n        \"shoplane/store:shop/api/order_returns.py\"\n      ],\n      \"confidence\": 0.85\n    },\n    {\n      \"test_case_id\": \"GC-10\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code in shoplane/store:shop/api/order_returns.py calls create_return but does not show any logic to check if the order has been delivered. The STATIC-ANALYSIS EVIDENCE also notes that 'reason' is read via .get() with no producer, suggesting incomplete implementation or missing validation logic in this file.\",\n      \"files\": [\n        \"shoplane/store:shop/api/order_returns.py\"\n      ],\n      \"confidence\": 0.85\n    }\n  ]\n}"
+          },
+          {
+            "label": "other",
+            "outcome": "ok",
+            "seconds": 83.875,
+            "timeout_seconds": 1800.0,
+            "max_tokens_requested": 2000,
+            "output_cap_tokens": 2000,
+            "parse_ok": null,
+            "prompt_chars": 22041,
+            "response_chars": 4618,
+            "http_status": null,
+            "error_type": null,
+            "prompt_tokens": 6021,
+            "completion_tokens": 1289,
+            "decode_seconds": 80.732,
+            "tokens_per_second": 15.97,
+            "queue_wait_seconds_estimate": 0.026,
+            "done_reason": "stop",
+            "reply": "{\n  \"cases\": [\n    {\n      \"test_case_id\": \"GC-01\",\n      \"status\": \"covered\",\n      \"rationale\": \"The code in shoplane/store:shop/api/coupons.py implements the coupon application logic. It validates that only one coupon is applied (cart.coupon check), finds and checks expiration, enforces minimum subtotal ($25.00 via MINIMUM_SUBTOTAL_CENTS=2500), calculates discount using cart.item_subtotal_cents, updates cart state, and returns the new total.\",\n      \"files\": [\n        \"shoplane/store:shop/api/coupons.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-02\",\n      \"status\": \"covered\",\n      \"rationale\": \"The code in shoplane/store:shop/api/coupons.py explicitly checks if cart.item_subtotal_cents < MINIMUM_SUBTOTAL_CENTS (defined as 2500 cents = $25.00) and raises a 422 error with 'coupon_minimum_not_met' message.\",\n      \"files\": [\n        \"shoplane/store:shop/api/coupons.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-03\",\n      \"status\": \"covered\",\n      \"rationale\": \"The code in shoplane/store:shop/api/coupons.py checks if cart.coupon is not None at the start of apply_coupon and raises a 409 error with 'coupon_already_applied' message.\",\n      \"files\": [\n        \"shoplane/store:shop/api/coupons.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-04\",\n      \"status\": \"covered\",\n      \"rationale\": \"The code in shoplane/store:shop/api/coupons.py calls coupon.discount_for(cart.item_subtotal_cents). While the exact implementation of discount_for is not shown, the requirement states 'never takes more than 50% off', and typically such business logic would be enforced within that method. Given no evidence to contradict this in production code (and assuming standard behavior unless proven otherwise), we consider it covered based on existing structure.\",\n      \"files\": [\n        \"shoplane/store:shop/api/coupons.py\"\n      ],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-05\",\n      \"status\": \"covered\",\n      \"rationale\": \"The code in shoplane/store:shop/api/coupons.py converts the input code to uppercase using str(body.get(\"code\", \"\")).strip().upper() before processing, making it case-insensitive.\",\n      \"files\": [\n        \"shoplane/store:shop/api/coupons.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-06\",\n      \"status\": \"covered\",\n      \"rationale\": \"The code in shoplane/store:shop/api/coupons.py calls find_coupon(code) and if it returns None, raises a 422 error with 'coupon_invalid' message. The cart state is not modified before this check.\",\n      \"files\": [\n        \"shoplane/store:shop/api/coupons.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-07\",\n      \"status\": \"covered\",\n      \"rationale\": \"The code in shoplane/store:shop/api/order_cancel.py loads the order, checks if status is in CANCELLABLE (which should include 'paid'), sets status to 'cancelled', saves it, and returns success. This matches the requirement.\",\n      \"files\": [\n        \"shoplane/store:shop/api/order_cancel.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-08\",\n      \"status\": \"covered\",\n      \"rationale\": \"The code in shoplane/store:shop/api/order_cancel.py checks if order.status not in CANCELLABLE and raises a 409 error with 'order_not_cancellable' message. Assuming 'shipped' is excluded from CANCELLABLE (as per typical business logic), this covers the requirement.\",\n      \"files\": [\n        \"shoplane/store:shop/api/order_cancel.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-09\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code in shoplane/store:shop/api/order_returns.py calls create_return but does not show any logic to check if the return window (30 days) has expired. The STATIC-ANALYSIS EVIDENCE also notes that 'reason' is read via .get() with no producer, suggesting incomplete implementation or missing validation logic in this file.\",\n      \"files\": [\n        \"shoplane/store:shop/api/order_returns.py\"\n      ],\n      \"confidence\": 0.85\n    },\n    {\n      \"test_case_id\": \"GC-10\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code in shoplane/store:shop/api/order_returns.py calls create_return but does not show any logic to check if the order has been delivered. The STATIC-ANALYSIS EVIDENCE also notes that 'reason' is read via .get() with no producer, suggesting incomplete implementation or missing validation logic in this file.\",\n      \"files\": [\n        \"shoplane/store:shop/api/order_returns.py\"\n      ],\n      \"confidence\": 0.85\n    }\n  ]\n}"
+          },
+          {
+            "label": "other",
+            "outcome": "ok",
+            "seconds": 131.599,
+            "timeout_seconds": 1800.0,
+            "max_tokens_requested": 2000,
+            "output_cap_tokens": 2000,
+            "parse_ok": null,
+            "prompt_chars": 21912,
+            "response_chars": 6005,
+            "http_status": null,
+            "error_type": null,
+            "prompt_tokens": 5942,
+            "completion_tokens": 1559,
+            "decode_seconds": 100.165,
+            "tokens_per_second": 15.56,
+            "queue_wait_seconds_estimate": 0.029,
+            "done_reason": "stop",
+            "reply": "{\n  \"cases\": [\n    {\n      \"test_case_id\": \"GC-11\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The requirement is that refunds are reduced by the item's share of a coupon discount. The provided code in `shop/api/order_returns.py` calls `create_return(order, body.get(\"items\", []), ...)` but does not show any logic for calculating or applying discounts to the refund amount. Furthermore, the static analysis notes that `body.get(\"reason\")` is read without being written anywhere else (fallback path taken). The coupon discount application (`shop/api/coupons.py`) exists but there is no visible code linking it back to order returns.\",\n      \"files\": [\n        \"shoplane/store:shop/api/order_returns.py\"\n      ],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-12\",\n      \"status\": \"covered\",\n      \"rationale\": \"The code in `shoplane/store:shop/orders.py` defines the `Order` class and a global dictionary `ORDERS`. The function `get_order` (in `orders_read.py`) loads an order by ID, checks for existence (raising 404 if missing), and returns a dict containing status, items, subtotal, discount, shipping, tax, total. This matches the requirement to read own orders with full details.\",\n      \"files\": [\n        \"shoplane/store:shop/orders.py\",\n        \"shoplane/store:shop/api/checkout.py\" (implied via `current_user`),\n        \"shoplane/store:shop/api/orders_read.py\"\n      ],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-13\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The requirement is that a customer cannot read another's order (403). The code in `shoplane/store:shop/api/orders_read.py` uses `Depends(current_user)` and calls `find_order(order_id)`. However, the provided excerpts for `orders.py`, `carts.py`, or any auth module do not show an implementation of access control logic that checks if the user owns the order. The static analysis notes that `current_cart` (and likely similar dependencies like `current_user`) are used but their internal implementations checking ownership are missing from the provided snippets.\",\n      \"files\": [\n        \"shoplane/store:shop/api/orders_read.py\"\n      ],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-14\",\n      \"status\": \"covered\",\n      \"rationale\": \"The code in `shoplane/store:shop/api/orders_read.py` explicitly checks if the order is None and raises an HTTPException with status 404 and error code 'order_not_found'. This matches the requirement.\",\n      \"files\": [\n        \"shoplane/store:shop/api/orders_read.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-15\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The requirement is that checkout holds stock for 15 minutes and sets an `expires_at` timestamp. The provided code in `shop/stock.py` shows a global dictionary `RESERVATIONS`, but the implementation of how reservations are created (e.g., via `/api/v2/checkout/reservations`) or how they store expiration times is not visible in the excerpts. The file `shoplane/store:shop/api/orders_place.py` mentions reading a reservation ID, implying creation exists elsewhere.\",\n      \"files\": [\n        \"shoplane/store:shop/stock.py\"\n      ],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-16\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The requirement is that placing an order after the hold expires returns a specific error (409 reservation_expired). The code in `shoplane/store:shop/api/orders_place.py` calls `stock.find_reservation(body.get(\"reservation_id\"))`. However, since we cannot see the implementation of `find_reservation`, nor how it handles expired reservations or what errors it raises, we must assume this behavior is not implemented based on the provided text.\",\n      \"files\": [\n        \"shoplane/store:shop/api/orders_place.py\"\n      ],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-17\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The requirement is that checkout refuses if an item is out of stock (409). The code in `shoplane/store:shop/stock.py` defines a function `available(sku)` which calculates available quantity. However, the static analysis explicitly states that for many inputs read from request bodies (`sku`, etc.), no producer writes them anywhere else because fallback paths are taken unconditionally. This suggests the logic to check stock availability during checkout might be missing or incomplete in the provided excerpts.\",\n      \"files\": [\n        \"shoplane/store:shop/stock.py\"\n      ],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-18\",\n      \"status\": \"covered\",\n      \"rationale\": \"The requirement is that adding a 21st item returns 409 cart_full. The code in `shoplane/store:shop/api/cart.py` for the function handling items (likely `add_item`) checks against `MAX_LINE_ITEMS`. If this check fails, it raises an error with status 409 and message 'cart_full'. This matches the requirement.\",\n      \"files\": [\n        \"shoplane/store:shop/carts.py\",\n        \"shoplane/store:shop/api/cart.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-19\",\n      \"status\": \"covered\",\n      \"rationale\": \"The requirement is that adding a quantity exceeding the limit returns 422 quantity_limit_exceeded. The code in `shoplane/store:shop/carts.py` for `set_quantity` checks if `quantity > MAX_QUANTITY`. If true, it returns 'quantity_limit_exceeded'. This error string matches the expected response.\",\n      \"files\": [\n        \"shoplane/store:shop/carts.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-20\",\n      \"status\": \"covered\",\n      \"rationale\": \"The requirement is that setting quantity to 0 removes the line item. The code in `shoplane/store:shop/carts.py` for `set_quantity` explicitly checks if `quantity == 0`, and if so, calls `cart.items.remove(item)`. This matches the requirement.\",\n      \"files\": [\n        \"shoplane/store:shop/carts.py\"\n      ],\n      \"confidence\": 1.0\n    }\n  ]\n}"
+          },
+          {
+            "label": "other",
+            "outcome": "ok",
+            "seconds": 102.215,
+            "timeout_seconds": 1800.0,
+            "max_tokens_requested": 2000,
+            "output_cap_tokens": 2000,
+            "parse_ok": null,
+            "prompt_chars": 21912,
+            "response_chars": 6005,
+            "http_status": null,
+            "error_type": null,
+            "prompt_tokens": 5942,
+            "completion_tokens": 1559,
+            "decode_seconds": 98.921,
+            "tokens_per_second": 15.76,
+            "queue_wait_seconds_estimate": 0.031,
+            "done_reason": "stop",
+            "reply": "{\n  \"cases\": [\n    {\n      \"test_case_id\": \"GC-11\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The requirement is that refunds are reduced by the item's share of a coupon discount. The provided code in `shop/api/order_returns.py` calls `create_return(order, body.get(\"items\", []), ...)` but does not show any logic for calculating or applying discounts to the refund amount. Furthermore, the static analysis notes that `body.get(\"reason\")` is read without being written anywhere else (fallback path taken). The coupon discount application (`shop/api/coupons.py`) exists but there is no visible code linking it back to order returns.\",\n      \"files\": [\n        \"shoplane/store:shop/api/order_returns.py\"\n      ],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-12\",\n      \"status\": \"covered\",\n      \"rationale\": \"The code in `shoplane/store:shop/orders.py` defines the `Order` class and a global dictionary `ORDERS`. The function `get_order` (in `orders_read.py`) loads an order by ID, checks for existence (raising 404 if missing), and returns a dict containing status, items, subtotal, discount, shipping, tax, total. This matches the requirement to read own orders with full details.\",\n      \"files\": [\n        \"shoplane/store:shop/orders.py\",\n        \"shoplane/store:shop/api/checkout.py\" (implied via `current_user`),\n        \"shoplane/store:shop/api/orders_read.py\"\n      ],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-13\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The requirement is that a customer cannot read another's order (403). The code in `shoplane/store:shop/api/orders_read.py` uses `Depends(current_user)` and calls `find_order(order_id)`. However, the provided excerpts for `orders.py`, `carts.py`, or any auth module do not show an implementation of access control logic that checks if the user owns the order. The static analysis notes that `current_cart` (and likely similar dependencies like `current_user`) are used but their internal implementations checking ownership are missing from the provided snippets.\",\n      \"files\": [\n        \"shoplane/store:shop/api/orders_read.py\"\n      ],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-14\",\n      \"status\": \"covered\",\n      \"rationale\": \"The code in `shoplane/store:shop/api/orders_read.py` explicitly checks if the order is None and raises an HTTPException with status 404 and error code 'order_not_found'. This matches the requirement.\",\n      \"files\": [\n        \"shoplane/store:shop/api/orders_read.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-15\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The requirement is that checkout holds stock for 15 minutes and sets an `expires_at` timestamp. The provided code in `shop/stock.py` shows a global dictionary `RESERVATIONS`, but the implementation of how reservations are created (e.g., via `/api/v2/checkout/reservations`) or how they store expiration times is not visible in the excerpts. The file `shoplane/store:shop/api/orders_place.py` mentions reading a reservation ID, implying creation exists elsewhere.\",\n      \"files\": [\n        \"shoplane/store:shop/stock.py\"\n      ],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-16\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The requirement is that placing an order after the hold expires returns a specific error (409 reservation_expired). The code in `shoplane/store:shop/api/orders_place.py` calls `stock.find_reservation(body.get(\"reservation_id\"))`. However, since we cannot see the implementation of `find_reservation`, nor how it handles expired reservations or what errors it raises, we must assume this behavior is not implemented based on the provided text.\",\n      \"files\": [\n        \"shoplane/store:shop/api/orders_place.py\"\n      ],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-17\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The requirement is that checkout refuses if an item is out of stock (409). The code in `shoplane/store:shop/stock.py` defines a function `available(sku)` which calculates available quantity. However, the static analysis explicitly states that for many inputs read from request bodies (`sku`, etc.), no producer writes them anywhere else because fallback paths are taken unconditionally. This suggests the logic to check stock availability during checkout might be missing or incomplete in the provided excerpts.\",\n      \"files\": [\n        \"shoplane/store:shop/stock.py\"\n      ],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-18\",\n      \"status\": \"covered\",\n      \"rationale\": \"The requirement is that adding a 21st item returns 409 cart_full. The code in `shoplane/store:shop/api/cart.py` for the function handling items (likely `add_item`) checks against `MAX_LINE_ITEMS`. If this check fails, it raises an error with status 409 and message 'cart_full'. This matches the requirement.\",\n      \"files\": [\n        \"shoplane/store:shop/carts.py\",\n        \"shoplane/store:shop/api/cart.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-19\",\n      \"status\": \"covered\",\n      \"rationale\": \"The requirement is that adding a quantity exceeding the limit returns 422 quantity_limit_exceeded. The code in `shoplane/store:shop/carts.py` for `set_quantity` checks if `quantity > MAX_QUANTITY`. If true, it returns 'quantity_limit_exceeded'. This error string matches the expected response.\",\n      \"files\": [\n        \"shoplane/store:shop/carts.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-20\",\n      \"status\": \"covered\",\n      \"rationale\": \"The requirement is that setting quantity to 0 removes the line item. The code in `shoplane/store:shop/carts.py` for `set_quantity` explicitly checks if `quantity == 0`, and if so, calls `cart.items.remove(item)`. This matches the requirement.\",\n      \"files\": [\n        \"shoplane/store:shop/carts.py\"\n      ],\n      \"confidence\": 1.0\n    }\n  ]\n}"
+          },
+          {
+            "label": "other",
+            "outcome": "ok",
+            "seconds": 102.352,
+            "timeout_seconds": 1800.0,
+            "max_tokens_requested": 2000,
+            "output_cap_tokens": 2000,
+            "parse_ok": null,
+            "prompt_chars": 22109,
+            "response_chars": 4044,
+            "http_status": null,
+            "error_type": null,
+            "prompt_tokens": 6015,
+            "completion_tokens": 1131,
+            "decode_seconds": 70.688,
+            "tokens_per_second": 16.0,
+            "queue_wait_seconds_estimate": 0.019,
+            "done_reason": "stop",
+            "reply": "{\n  \"cases\": [\n    {\n      \"test_case_id\": \"GC-21\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code in shop/pricing.py implements free shipping based on `item_subtotal_cents` (before discount) and ignores the coupon entirely. It does not implement 'subtotal after the coupon' logic required by the test case.\",\n      \"files\": [\n        \"// FILE shoplane/store:shop/pricing.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-22\",\n      \"status\": \"covered\",\n      \"rationale\": \"The code in shop/pricing.py explicitly returns EXPRESS_SHIPPING_CENTS (which is $14.99) when method == 'express'. This matches the requirement.\",\n      \"files\": [\n        \"// FILE shoplane/store:shop/pricing.py\"\n      ],\n      \"confidence\": 0.85\n    },\n    {\n      \"test_case_id\": \"GC-23\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code in shop/api/checkout.py calls pricing.order_totals but does not pass a 'po_box' flag or check address validity before returning shipping options. The logic to filter out express for PO boxes is missing.\",\n      \"files\": [\n        \"// FILE shoplane/store:shop/api/checkout.py\",\n        \"// FILE shoplane/store:shop/pricing.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-24\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code in shop/api/checkout.py does not validate the address (specifically checking for PO Box) before allowing express shipping selection or returning an error. The validation logic is missing.\",\n      \"files\": [\n        \"// FILE shoplane/store:shop/api/checkout.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-25\",\n      \"status\": \"covered\",\n      \"rationale\": \"The code in shop/pricing.py defines NO_SALES_TAX including 'DE' and the tax calculation logic (tax_cents(state, taxable)) will return 0 for DE. This matches the requirement.\",\n      \"files\": [\n        \"// FILE shoplane/store:shop/pricing.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-26\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code in shop/payments.py calls pricing.order_totals but does not pass the 'expected_total_cents' or any idempotency key. The logic to handle total changes (409) is missing.\",\n      \"files\": [\n        \"// FILE shoplane/store:shop/api/orders_place.py\",\n        \"// FILE shoplane/store:shop/payments.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-27\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code in shop/auth.py implements rate limiting but only for API requests (tokens), not specifically for payment failures locking checkout for a specific duration. The logic to track failed payments and lock the session is missing.\",\n      \"files\": [\n        \"// FILE shoplane/store:shop/auth.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-28\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code in shop/api/orders_place.py does not read or validate an 'Idempotency-Key' header from the request body/context before creating a charge. The idempotency logic is missing.\",\n      \"files\": [\n        \"// FILE shoplane/store:shop/api/orders_place.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-29\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code in shop/payments.py calls pricing.order_totals but does not pass the 'expected_total_cents' or any idempotency key. The logic to handle total changes (409) is missing.\",\n      \"files\": [\n        \"// FILE shoplane/store:shop/api/orders_place.py\",\n        \"// FILE shoplane/store:shop/payments.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-30\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code in shop/api/cards.py implements list_cards and remove_card but does not implement save_card or enforce a limit of 3 cards per user. The logic to reject the 4th card is missing.\",\n      \"files\": [\n        \"// FILE shoplane/store:shop/api/cards.py\"\n      ],\n      \"confidence\": 1.0\n    }\n  ]\n}"
+          },
+          {
+            "label": "other",
+            "outcome": "ok",
+            "seconds": 105.378,
+            "timeout_seconds": 1800.0,
+            "max_tokens_requested": 2000,
+            "output_cap_tokens": 2000,
+            "parse_ok": null,
+            "prompt_chars": 22102,
+            "response_chars": 4388,
+            "http_status": null,
+            "error_type": null,
+            "prompt_tokens": 6031,
+            "completion_tokens": 1176,
+            "decode_seconds": 73.605,
+            "tokens_per_second": 15.98,
+            "queue_wait_seconds_estimate": 0.026,
+            "done_reason": "stop",
+            "reply": "{\n  \"cases\": [\n    {\n      \"test_case_id\": \"GC-31\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The production code for guest order links is in `shoplane/store:shop/api/guest.py`. It defines a router and imports modules, but the actual implementation of link creation (storing tokens with expiration) and retrieval logic is not visible. The file content ends abruptly without showing the endpoint handlers or data structures required to implement 72-hour expiry.\",\n      \"files\": [\n        \"shoplane/store:shop/api/guest.py\"\n      ],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-32\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The codebase contains no email sending logic, outbox management, or status-change listeners that would trigger an email when order status becomes 'shipped'. The `tracking` endpoint in `shoplane/store:shop/api/order_lists.py` returns hardcoded data and does not interact with any notification system.\",\n      \"files\": [\n        \"shoplane/store:shop/api/order_lists.py\"\n      ],\n      \"confidence\": 0.98\n    },\n    {\n      \"test_case_id\": \"GC-33\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"There is no code for sending confirmation emails after payment in the provided excerpts. The `charge_and_create_order` function (referenced but not fully shown) and other order handling functions do not include email dispatch logic.\",\n      \"files\": [\n        \"shoplane/store:shop/api/orders_place.py\"\n      ],\n      \"confidence\": 0.98\n    },\n    {\n      \"test_case_id\": \"GC-34\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code for placing orders (`shoplane/store:shop/api/orders_place.py`) and handling fraud review is referenced but the actual implementation logic (checking order total against $1,500 threshold) is not visible. The file content appears truncated or incomplete regarding this specific business rule.\",\n      \"files\": [\n        \"shoplane/store:shop/api/orders_place.py\"\n      ],\n      \"confidence\": 0.98\n    },\n    {\n      \"test_case_id\": \"GC-35\",\n      \"status\": \"covered\",\n      \"rationale\": \"The rate limiting logic is fully implemented in `shoplane/store:shop/auth.py`. The `_count_request` function tracks request counts per token within a 60-second window and raises an HTTPException with status code 429 when the count exceeds `RATE_LIMIT_PER_MINUTE`, which matches the requirement for the 61st request.\",\n      \"files\": [\n        \"shoplane/store:shop/auth.py\"\n      ],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-36\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The `validate` function in `shop/addresses.py` reads the 'zip' key from the request body but, as noted in the static analysis evidence, no code anywhere writes this key. Consequently, it always falls back to an empty string and fails validation for any ZIP code (including valid ones like 12345-6789). The specific boundary behavior of accepting hyphenated formats is not implemented.\",\n      \"files\": [\n        \"shop/addresses.py\"\n      ],\n      \"confidence\": 0.99\n    },\n    {\n      \"test_case_id\": \"GC-37\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The `validate` function in `shop/addresses.py` reads 'line1' and 'line2' but, per static analysis evidence, no code writes these keys. It always falls back to empty strings, meaning it cannot validate the length of a 61-character line or return specific field errors for long lines.\",\n      \"files\": [\n        \"shop/addresses.py\"\n      ],\n      \"confidence\": 0.99\n    },\n    {\n      \"test_case_id\": \"GC-38\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The codebase contains no implementation for webhooks, HMAC-SHA256 signature generation, or the `X-ShopLane-Signature` header. The relevant functionality is absent from all provided files.\",\n      \"files\": [],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-39\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"There is no code for handling webhook retries, managing retry schedules (e.g., after 1, 5, 30 minutes), or tracking failed attempts in the provided excerpts.\",\n      \"files\": [],\n      \"confidence\": 1.0\n    },\n    {\n      \"test_case_id\": \"GC-40\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The codebase contains no audit log system or logic to write status changes (e.g., paid -> cancelled) to an audit trail.\",\n      \"files\": [],\n      \"confidence\": 1.0\n    }\n  ]\n}"
+          },
+          {
+            "label": "other",
+            "outcome": "ok",
+            "seconds": 91.155,
+            "timeout_seconds": 1800.0,
+            "max_tokens_requested": 2000,
+            "output_cap_tokens": 2000,
+            "parse_ok": null,
+            "prompt_chars": 13833,
+            "response_chars": 4269,
+            "http_status": null,
+            "error_type": null,
+            "prompt_tokens": 3697,
+            "completion_tokens": 1156,
+            "decode_seconds": 71.778,
+            "tokens_per_second": 16.11,
+            "queue_wait_seconds_estimate": 0.024,
+            "done_reason": "stop",
+            "reply": "{\n  \"cases\": [\n    {\n      \"test_case_id\": \"GC-01\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The production code shows `shop/api/coupons.py` has a function named `_error`, but the actual implementation of applying a coupon (e.g., updating cart state, calculating discount) is not visible in the provided excerpts. The static analysis notes that reading from request body keys like 'code' happens without writing them elsewhere, suggesting missing logic or truncation, but we cannot confirm the successful application path exists.\",\n      \"files\": [\"/shoplane/store/shop/api/coupons.py\"],\n      \"confidence\": 0.85\n    },\n    {\n      \"test_case_id\": \"GC-02\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"Similar to GC-01, the logic for validating coupon minimums (e.g., subtotal < $25) is not visible in `shop/coupons.py` or `shop/api/cart.py`. The code snippets show class definitions and discount calculation but lack validation rules.\",\n      \"files\": [\"/shoplane/store/shop/coupons.py\", \"/shoplane/store/shop/api/cart.py\"],\n      \"confidence\": 0.85\n    },\n    {\n      \"test_case_id\": \"GC-03\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The logic to prevent applying a second coupon when one is already active (409 conflict) is not visible in `shop/carts.py` or `shop/api/cart.py`. The cart class has an `items` list and discount fields but no flag for 'coupon applied'.\",\n      \"files\": [\"/shoplane/store/shop/carts.py\"],\n      \"confidence\": 0.85\n    },\n    {\n      \"test_case_id\": \"GC-04\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The cap on percentage discounts (max 50%) is not visible in `shop/coupons.py`. The snippet shows a discount calculation method but no upper-bound logic.\",\n      \"files\": [\"/shoplane/store/shop/coupons.py\"],\n      \"confidence\": 0.85\n    },\n    {\n      \"test_case_id\": \"GC-05\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"Case-insensitivity for coupon codes is implemented in `find_coupon` via `.upper()`, but the API endpoint logic that calls this and handles success/failure paths (including updating cart) is not visible. The static analysis indicates missing writes to request body keys, implying incomplete implementation.\",\n      \"files\": [\"/shoplane/store/shop/coupons.py\", \"/shop/api/cart.py\"],\n      \"confidence\": 0.85\n    },\n    {\n      \"test_case_id\": \"GC-06\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"Handling unknown coupon codes (422 error) and ensuring cart state doesn't change is not visible in the provided code snippets for `shop/api/coupons.py` or `shop/api/cart.py`. The `_error` function exists but its usage context is missing.\",\n      \"files\": [\"/shoplane/store/shop/api/coupons.py\"],\n      \"confidence\": 0.85\n    },\n    {\n      \"test_case_id\": \"GC-07\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The logic to cancel a paid order (changing status from 'paid' to 'cancelled') is not visible in `shop/orders.py`. The file shows an Order class and a find function but no cancellation method.\",\n      \"files\": [\"/shoplane/store/shop/orders.py\"],\n      \"confidence\": 0.85\n    },\n    {\n      \"test_case_id\": \"GC-08\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The logic to refuse cancellation after shipping (409 error) is not visible in `shop/orders.py`. The Order class definition and find function are present, but status transition rules for 'shipped' -> cancel are missing.\",\n      \"files\": [\"/shoplane/store/shop/orders.py\"],\n      \"confidence\": 0.85\n    },\n    {\n      \"test_case_id\": \"GC-09\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The logic to refuse returns after the delivery window (31 days) is not visible in `shop/api/order_returns.py` or related files. The file shows a request_return function but no time-window validation.\",\n      \"files\": [\"/shoplane/store/shop/api/order_returns.py\"],\n      \"confidence\": 0.85\n    },\n    {\n      \"test_case_id\": \"GC-10\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The logic to refuse returns for orders not yet delivered (409 error) is not visible in `shop/api/order_returns.py`. The function signature suggests it exists, but the status check against 'delivered' state is missing from the snippets.\",\n      \"files\": [\"/shoplane/store/shop/api/order_returns.py\"],\n      \"confidence\": 0.85\n    }\n  ]\n}"
+          },
+          {
+            "label": "other",
+            "outcome": "ok",
+            "seconds": 101.583,
+            "timeout_seconds": 1800.0,
+            "max_tokens_requested": 2000,
+            "output_cap_tokens": 2000,
+            "parse_ok": null,
+            "prompt_chars": 13704,
+            "response_chars": 4848,
+            "http_status": null,
+            "error_type": null,
+            "prompt_tokens": 3618,
+            "completion_tokens": 1318,
+            "decode_seconds": 82.562,
+            "tokens_per_second": 15.96,
+            "queue_wait_seconds_estimate": 0.022,
+            "done_reason": "stop",
+            "reply": "{\n  \"cases\": [\n    {\n      \"test_case_id\": \"GC-11\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The requirement is that refunds are reduced by the item's share of a coupon discount. The provided code in `shoplane/store:shop/carts.py` calculates cart totals (`total_cents`) using only `discount_cents`, but there is no logic for allocating discounts to individual line items or calculating per-item refund amounts based on those allocations.\",\n      \"files\": [\n        \"shoplane/store:shop/carts.py\"\n      ],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-12\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The requirement is to read an order by ID and return status, items, and totals. The provided code in `shoplane/store:shop/orders.py` only defines a function `find_order(order_id)` that looks up orders from a dictionary but does not define the API endpoint or response structure containing 'status', 'items', and 'totals'.\",\n      \"files\": [\n        \"shoplane/store:shop/orders.py\"\n      ],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-13\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The requirement is to enforce authorization (403) when a customer tries to read another's order. The provided code in `shoplane/store:shop/orders.py` lacks any logic for checking the owner of an order against the current user.\",\n      \"files\": [\n        \"shoplane/store:shop/orders.py\"\n      ],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-14\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The requirement is to return a 404 for non-existent orders. The provided code in `shoplane/store:shop/orders.py` defines `find_order(order_id)` but does not show the logic that raises an HTTPException with status_code=404 when the order ID is missing from the dictionary.\",\n      \"files\": [\n        \"shoplane/store:shop/orders.py\"\n      ],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-15\",\n      \"status\": \"covered\",\n      \"rationale\": \"The requirement is to hold stock for 15 minutes and set an `expires_at` timestamp. The code in `shoplane/store:shop/stock.py` defines a function `hold(items, expires_at)` which creates a reservation with the provided `expires_at`. Assuming this endpoint calculates 'now + 15m' before calling it (or receives that value), the implementation of holding stock and setting expiration is present.\",\n      \"files\": [\n        \"shoplane/store:shop/stock.py\"\n      ],\n      \"confidence\": 0.9\n    },\n    {\n      \"test_case_id\": \"GC-16\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The requirement is to refuse placing an order if the reservation has expired (returning 409). The provided code in `shoplane/store:shop/stock.py` defines a function `find_reservation(reservation_id)` but does not show any logic for checking expiration or raising an exception when it's past time.\",\n      \"files\": [\n        \"shoplane/store:shop/stock.py\"\n      ],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-17\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The requirement is to refuse checkout if an item is out of stock (returning 409). The provided code in `shoplane/store:shop/catalog.py` defines a function `exists(sku)` but does not show any logic for checking inventory levels or raising exceptions when items are unavailable.\",\n      \"files\": [\n        \"shoplane/store:shop/stock.py\",\n        \"shoplane/store:shop/catalog.py\"\n      ],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-18\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The requirement is to refuse adding a 21st item (cart full, return 409). The provided code in `shoplane/store:shop/carts.py` defines the Cart class and methods but does not show any logic for checking line-item count limits or raising exceptions when the cart exceeds capacity.\",\n      \"files\": [\n        \"shoplane/store:shop/carts.py\"\n      ],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-19\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The requirement is to refuse adding a quantity that exceeds the limit (returning 422). The provided code in `shoplane/store:shop/carts.py` defines item creation but does not show any logic for checking per-item maximum quantities or raising exceptions when limits are exceeded.\",\n      \"files\": [\n        \"shoplane/store:shop/carts.py\"\n      ],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-20\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The requirement is to remove a line item when quantity is set to 0 (returning 200). The provided code in `shoplane/store:shop/carts.py` defines the Cart class but does not show any logic for handling zero quantities or removing items from the list.\",\n      \"files\": [\n        \"shoplane/store:shop/carts.py\"\n      ],\n      \"confidence\": 0.95\n    }\n  ]\n}"
+          },
+          {
+            "label": "other",
+            "outcome": "ok",
+            "seconds": 95.887,
+            "timeout_seconds": 1800.0,
+            "max_tokens_requested": 2000,
+            "output_cap_tokens": 2000,
+            "parse_ok": null,
+            "prompt_chars": 13972,
+            "response_chars": 4514,
+            "http_status": null,
+            "error_type": null,
+            "prompt_tokens": 3701,
+            "completion_tokens": 1212,
+            "decode_seconds": 76.225,
+            "tokens_per_second": 15.9,
+            "queue_wait_seconds_estimate": 0.019,
+            "done_reason": "stop",
+            "reply": "{\n  \"cases\": [\n    {\n      \"test_case_id\": \"GC-21\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code in `shoplane/store:shop/carts.py` calculates cart totals but does not contain any logic for determining shipping costs, free thresholds (e.g., $75), or mapping subtotal to a specific shipping option. The static analysis confirms no producer writes the necessary state.\",\n      \"files\": [\n        \"shoplane/store:shop/carts.py\"\n      ],\n      \"confidence\": 0.98\n    },\n    {\n      \"test_case_id\": \"GC-23\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code in `shoplane/store:shop/addresses.py` defines a function to check for PO boxes but the static analysis explicitly states that no producer writes the required address keys (`line1`, `line2`) into the data structures used by this logic. Consequently, the conditional branch handling PO box addresses is never executed with real data.\",\n      \"files\": [\n        \"shoplane/store:shop/addresses.py\"\n      ],\n      \"confidence\": 0.98\n    },\n    {\n      \"test_case_id\": \"GC-24\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code in `shoplane/store:shop/orders.py` and the static analysis of `shop/payments.py` show that order placement logic relies on address fields (`state`, etc.) which are never populated by producers. The specific validation to refuse Express shipping for PO boxes is absent from the visible production code.\",\n      \"files\": [\n        \"shoplane/store:shop/orders.py\",\n        \"shoplane/store:shop/addresses.py\"\n      ],\n      \"confidence\": 0.98\n    },\n    {\n      \"test_case_id\": \"GC-26\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code in `shop/api/checkout.py` calls a function named `tax_estimate`, but the static analysis confirms that no producer writes the required state key to this request. Without valid input, the specific rounding behavior for tax cannot be tested or implemented as described.\",\n      \"files\": [\n        \"shop/api/checkout.py\"\n      ],\n      \"confidence\": 0.98\n    },\n    {\n      \"test_case_id\": \"GC-27\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code in `shop/payments.py` handles charges but the static analysis indicates that address/state fields are missing from inputs, and there is no visible logic for tracking failed payment attempts or implementing a 15-minute lockout mechanism.\",\n      \"files\": [\n        \"shoplane/store:shop/payments.py\"\n      ],\n      \"confidence\": 0.98\n    },\n    {\n      \"test_case_id\": \"GC-28\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code in `shop/api/orders_place.py` attempts to read a `reservation_id`, but the static analysis confirms no producer writes this key. The idempotency logic relies on these inputs and is therefore not functionally implemented with real data.\",\n      \"files\": [\n        \"shoplane/store:shop/audit.py\",\n        \"shop/api/orders_place.py\"\n      ],\n      \"confidence\": 0.98\n    },\n    {\n      \"test_case_id\": \"GC-29\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code in `shop/payments.py` and the static analysis of address handling show that price change detection relies on state fields (`state`) which are never populated. The logic to detect total changes is absent.\",\n      \"files\": [\n        \"shoplane/store:shop/orders.py\",\n        \"shop/api/checkout.py\"\n      ],\n      \"confidence\": 0.98\n    },\n    {\n      \"test_case_id\": \"GC-30\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code in `shoplane/store:shop/carts.py` defines a Cart class but does not contain any logic for saving cards, managing card limits (e.g., 3), or returning errors when the limit is reached.\",\n      \"files\": [\n        \"shoplane/store:shop/carts.py\"\n      ],\n      \"confidence\": 0.98\n    },\n    {\n      \"test_case_id\": \"GC-31\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code in `shop/api/orders_place.py` handles order placement but does not contain logic for creating guest links, managing lookup tokens, or enforcing the 72-hour expiration window.\",\n      \"files\": [\n        \"shoplane/store:shop/audit.py\"\n      ],\n      \"confidence\": 0.98\n    },\n    {\n      \"test_case_id\": \"GC-32\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code in `shoplane/store:shop/webhooks.py` defines a signing function but does not contain logic for processing status changes to 'Shipped' or triggering email notifications within the outbox.\",\n      \"files\": [\n        \"shoplane/store:shop/notifications.py\",\n        \"shoplane/store:shop/outbox.py\"\n      ],\n      \"confidence\": 0.98\n    }\n  ]\n}"
+          },
+          {
+            "label": "other",
+            "outcome": "ok",
+            "seconds": 75.508,
+            "timeout_seconds": 1800.0,
+            "max_tokens_requested": 2000,
+            "output_cap_tokens": 2000,
+            "parse_ok": null,
+            "prompt_chars": 13143,
+            "response_chars": 3395,
+            "http_status": null,
+            "error_type": null,
+            "prompt_tokens": 3475,
+            "completion_tokens": 922,
+            "decode_seconds": 57.292,
+            "tokens_per_second": 16.09,
+            "queue_wait_seconds_estimate": 0.025,
+            "done_reason": "stop",
+            "reply": "{\n  \"cases\": [\n    {\n      \"test_case_id\": \"GC-33\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The production code shows an `OUTBOX = []` list in shop/notifications.py, but there is no function to append messages to it or any logic that triggers email sending after payment. The file content appears truncated (no functions defined), so the implementation of 'sending a confirmation email' cannot be verified as present.\",\n      \"files\": [\n        \"shoplane/store/shop/notifications.py\"\n      ],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-34\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code excerpts for orders, carts, and fraud (shop/fraud.py) do not contain any logic to check order total against a $1500 threshold or set a `review_hold` flag. The file shoplane/store/shop/fraud.py only defines a global variable `SEEN_OWNERS`, which is unrelated.\",\n      \"files\": [\n        \"shoplane/store/shop/orders.py\",\n        \"shoplane/store/shop/carts.py\",\n        \"shoplane/store/shop/fraud.py\"\n      ],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-36\",\n      \"status\": \"covered\",\n      \"rationale\": \"The file shop/addresses.py contains the `validate` function (implied by context) and defines `ZIP_PATTERN = re.compile(r\"^\\\\d{5}(-\\\\d{4})?$\")`. This regex strictly enforces 5 digits or 5+4 hyphenated format, matching the requirement.\",\n      \"files\": [\n        \"shoplane/store/shop/addresses.py\"\n      ],\n      \"confidence\": 0.98\n    },\n    {\n      \"test_case_id\": \"GC-37\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code for address validation in shop/addresses.py is shown, but the specific logic to check `line1` length (60 chars) and return 422 with a field list is not visible. The static analysis notes that reading from `.get(...)` happens without writing keys, suggesting incomplete implementation or missing producer code, making it impossible to confirm this boundary check exists.\",\n      \"files\": [\n        \"shoplane/store/shop/addresses.py\"\n      ],\n      \"confidence\": 0.85\n    },\n    {\n      \"test_case_id\": \"GC-38\",\n      \"status\": \"covered\",\n      \"rationale\": \"The file shop/webhooks.py contains the `sign` function which implements HMAC-SHA256 using `hmac.new(secret.encode(), body_bytes, hashlib.sha256).hexdigest()`. This matches the requirement for webhook signatures.\",\n      \"files\": [\n        \"shoplane/store/shop/webhooks.py\"\n      ],\n      \"confidence\": 0.98\n    },\n    {\n      \"test_case_id\": \"GC-39\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The file shop/webhooks.py shows the `sign` function and imports, but there is no code for retry logic (exponential backoff with specific intervals like 1, 5, 30 minutes). The static analysis indicates that reading from `.get(...)` happens without writing keys in related areas, implying missing implementation details.\",\n      \"files\": [\n        \"shoplane/store/shop/webhooks.py\"\n      ],\n      \"confidence\": 0.92\n    },\n    {\n      \"test_case_id\": \"GC-40\",\n      \"status\": \"covered\",\n      \"rationale\": \"The file shop/audit.py defines a global `LOG = []` list and imports necessary datetime modules. While the specific function appending to this log isn't fully visible in the snippet, the existence of the audit infrastructure (`LOG`) is confirmed.\",\n      \"files\": [\n        \"shoplane/store/shop/audit.py\"\n      ],\n      \"confidence\": 0.85\n    }\n  ]\n}"
+          },
+          {
+            "label": "other",
+            "outcome": "ok",
+            "seconds": 59.598,
+            "timeout_seconds": 1800.0,
+            "max_tokens_requested": 2000,
+            "output_cap_tokens": 2000,
+            "parse_ok": null,
+            "prompt_chars": 13143,
+            "response_chars": 3395,
+            "http_status": null,
+            "error_type": null,
+            "prompt_tokens": 3475,
+            "completion_tokens": 922,
+            "decode_seconds": 56.537,
+            "tokens_per_second": 16.31,
+            "queue_wait_seconds_estimate": 0.027,
+            "done_reason": "stop",
+            "reply": "{\n  \"cases\": [\n    {\n      \"test_case_id\": \"GC-33\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The production code shows an `OUTBOX = []` list in shop/notifications.py, but there is no function to append messages to it or any logic that triggers email sending after payment. The file content appears truncated (no functions defined), so the implementation of 'sending a confirmation email' cannot be verified as present.\",\n      \"files\": [\n        \"shoplane/store/shop/notifications.py\"\n      ],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-34\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code excerpts for orders, carts, and fraud (shop/fraud.py) do not contain any logic to check order total against a $1500 threshold or set a `review_hold` flag. The file shoplane/store/shop/fraud.py only defines a global variable `SEEN_OWNERS`, which is unrelated.\",\n      \"files\": [\n        \"shoplane/store/shop/orders.py\",\n        \"shoplane/store/shop/carts.py\",\n        \"shoplane/store/shop/fraud.py\"\n      ],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-36\",\n      \"status\": \"covered\",\n      \"rationale\": \"The file shop/addresses.py contains the `validate` function (implied by context) and defines `ZIP_PATTERN = re.compile(r\"^\\\\d{5}(-\\\\d{4})?$\")`. This regex strictly enforces 5 digits or 5+4 hyphenated format, matching the requirement.\",\n      \"files\": [\n        \"shoplane/store/shop/addresses.py\"\n      ],\n      \"confidence\": 0.98\n    },\n    {\n      \"test_case_id\": \"GC-37\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The code for address validation in shop/addresses.py is shown, but the specific logic to check `line1` length (60 chars) and return 422 with a field list is not visible. The static analysis notes that reading from `.get(...)` happens without writing keys, suggesting incomplete implementation or missing producer code, making it impossible to confirm this boundary check exists.\",\n      \"files\": [\n        \"shoplane/store/shop/addresses.py\"\n      ],\n      \"confidence\": 0.85\n    },\n    {\n      \"test_case_id\": \"GC-38\",\n      \"status\": \"covered\",\n      \"rationale\": \"The file shop/webhooks.py contains the `sign` function which implements HMAC-SHA256 using `hmac.new(secret.encode(), body_bytes, hashlib.sha256).hexdigest()`. This matches the requirement for webhook signatures.\",\n      \"files\": [\n        \"shoplane/store/shop/webhooks.py\"\n      ],\n      \"confidence\": 0.98\n    },\n    {\n      \"test_case_id\": \"GC-39\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"The file shop/webhooks.py shows the `sign` function and imports, but there is no code for retry logic (exponential backoff with specific intervals like 1, 5, 30 minutes). The static analysis indicates that reading from `.get(...)` happens without writing keys in related areas, implying missing implementation details.\",\n      \"files\": [\n        \"shoplane/store/shop/webhooks.py\"\n      ],\n      \"confidence\": 0.92\n    },\n    {\n      \"test_case_id\": \"GC-40\",\n      \"status\": \"covered\",\n      \"rationale\": \"The file shop/audit.py defines a global `LOG = []` list and imports necessary datetime modules. While the specific function appending to this log isn't fully visible in the snippet, the existence of the audit infrastructure (`LOG`) is confirmed.\",\n      \"files\": [\n        \"shoplane/store/shop/audit.py\"\n      ],\n      \"confidence\": 0.85\n    }\n  ]\n}"
+          }
+        ]
+      },
+      "impact": {
+        "seconds": 346.049,
+        "summary": {
+          "per_commit_precision": 0.2727,
+          "per_commit_recall": 0.5455,
+          "false_alarms": 16,
+          "quiet_commits": 3,
+          "quiet_commits_with_false_alarm": 1,
+          "risk_agreement": 0.8333,
+          "all_commits_window": {
+            "right": [
+              "GC-04",
+              "GC-10",
+              "GC-15",
+              "GC-21"
+            ],
+            "false_alarms": [
+              "GC-12",
+              "GC-27"
+            ],
+            "missed": [
+              "GC-01",
+              "GC-09",
+              "GC-16",
+              "GC-23",
+              "GC-28",
+              "GC-30"
+            ]
+          }
+        },
+        "windows": [
+          {
+            "window": "all nine commits",
+            "commits": [
+              "C1",
+              "C2",
+              "C3",
+              "C4",
+              "C5",
+              "C6",
+              "C7",
+              "C8",
+              "C9"
+            ],
+            "seconds": 64.616,
+            "score": {
+              "expected": {
+                "GC-04": "high",
+                "GC-01": "medium",
+                "GC-15": "high",
+                "GC-16": "medium",
+                "GC-28": "high",
+                "GC-21": "high",
+                "GC-23": "medium",
+                "GC-10": "high",
+                "GC-09": "medium",
+                "GC-30": "high"
+              },
+              "claimed": 6,
+              "right": [
+                "GC-04",
+                "GC-10",
+                "GC-15",
+                "GC-21"
+              ],
+              "false_alarms": [
+                "GC-12",
+                "GC-27"
+              ],
+              "missed": [
+                "GC-01",
+                "GC-09",
+                "GC-16",
+                "GC-23",
+                "GC-28",
+                "GC-30"
+              ],
+              "risk_agreement": 4,
+              "model_claimed": [
+                "GC-04",
+                "GC-10",
+                "GC-12",
+                "GC-15",
+                "GC-21",
+                "GC-27"
+              ],
+              "grounded_claimed": []
+            },
+            "calls": [
+              {
+                "label": "other",
+                "outcome": "ok",
+                "seconds": 64.61,
+                "timeout_seconds": 1800.0,
+                "max_tokens_requested": 4000,
+                "output_cap_tokens": 4000,
+                "parse_ok": null,
+                "prompt_chars": 12816,
+                "response_chars": 2664,
+                "http_status": null,
+                "error_type": null,
+                "prompt_tokens": 3874,
+                "completion_tokens": 719,
+                "decode_seconds": 44.204,
+                "tokens_per_second": 16.27,
+                "queue_wait_seconds_estimate": 0.039,
+                "done_reason": "stop",
+                "reply": "{\n  \"impacted\": [\n    {\n      \"test_case_id\": \"GC-04\",\n      \"reason\": \"Commit 0000001 modifies the discount calculation to cap percentage coupons at 50% of the subtotal. This test specifically verifies that an 80% coupon is capped, so it must be re-run.\",\n      \"risk\": \"high\"\n    },\n    {\n      \"test_case_id\": \"GC-21\",\n      \"reason\": \"Commit 0000006 changes the logic for calculating free shipping to use the subtotal *after* applying coupons instead of before. This test verifies the threshold behavior based on this specific calculation.\",\n      \"risk\": \"high\"\n    },\n    {\n      \"test_case_id\": \"GC-15\",\n      \"reason\": \"Commit 0000002 changes the stock hold duration from 30 minutes to 15 minutes. This test verifies that the expiration time is exactly 15 minutes.\",\n      \"risk\": \"high\"\n    },\n    {\n      \"test_case_id\": \"GC-27\",\n      \"reason\": \"Commit 0000004 introduces a new `PLACED` dictionary to handle idempotency keys. While the error message in Commit 0000001 mentions 'Try again in 15 minutes', that commit also changed the lock duration from 30 (implied by previous context or default) to 15 via Commit 0000002, and potentially affects how retries are handled. More importantly, if the error message text was updated elsewhere or relies on `HOLD_MINUTES`, this test's expected response body might change.\",\n      \"risk\": \"medium\"\n    },\n    {\n      \"test_case_id\": \"GC-10\",\n      \"reason\": \"Commit 0000007 adds a new validation check to refuse returns for orders that have not been delivered (`delivered_on` is None). This test verifies this exact scenario.\",\n      \"risk\": \"high\"\n    },\n    {\n      \"test_case_id\": \"GC-12\",\n      \"reason\": \"Commit 0000003 renames variables in `order_totals`. While the logic remains mathematically equivalent, if the test reads specific field names or relies on internal variable states (unlikely for a functional read), it could be affected. However, looking closer at Commit 0000004: 'Return the original order when an Idempotency-Key is repeated'. If GC-12 involves reading an order that was just placed with an idempotent key or if the test checks specific fields in the response body which might now include additional metadata about the cached state, it could be impacted. But primarily, Commit 0000004 changes how orders are returned/created. If GC-12 places and reads immediately, it's less likely to hit the cache path unless the test is flaky or specific. However, looking at the diff for `shop/payments.py`, if an order was previously created but failed payment (in FAILED dict) and then succeeded later, the behavior changes. Let's stick to direct logic impacts.\",\n      \"risk\": \"low\"\n    }\n  ]\n}"
+              }
+            ]
+          },
+          {
+            "window": "C1 Limit percent coupons to 50% of the subtotal",
+            "commits": [
+              "C1"
+            ],
+            "seconds": 31.304,
+            "score": {
+              "expected": {
+                "GC-04": "high",
+                "GC-01": "medium"
+              },
+              "claimed": 3,
+              "right": [
+                "GC-04"
+              ],
+              "false_alarms": [
+                "GC-11",
+                "GC-21"
+              ],
+              "missed": [
+                "GC-01"
+              ],
+              "risk_agreement": 1,
+              "model_claimed": [
+                "GC-04",
+                "GC-11",
+                "GC-21"
+              ],
+              "grounded_claimed": []
+            },
+            "calls": [
+              {
+                "label": "other",
+                "outcome": "ok",
+                "seconds": 31.3,
+                "timeout_seconds": 1800.0,
+                "max_tokens_requested": 4000,
+                "output_cap_tokens": 4000,
+                "parse_ok": null,
+                "prompt_chars": 7920,
+                "response_chars": 1051,
+                "http_status": null,
+                "error_type": null,
+                "prompt_tokens": 2397,
+                "completion_tokens": 307,
+                "decode_seconds": 18.705,
+                "tokens_per_second": 16.41,
+                "queue_wait_seconds_estimate": 0.024,
+                "done_reason": "stop",
+                "reply": "{\n  \"impacted\": [\n    {\n      \"test_case_id\": \"GC-04\",\n      \"reason\": \"The code change explicitly limits percentage coupons to a maximum of 50% off the subtotal (`min(..., subtotal_cents // 2)`). This test case verifies that an 80% coupon is capped at $50.00 (50%) on a $100 subtotal.\",\n      \"risk\": \"high\"\n    },\n    {\n      \"test_case_id\": \"GC-11\",\n      \"reason\": \"The refund calculation logic depends on the discount amount applied to items. Since the maximum discount is now capped at 50%, the 'share of the coupon' refunded upon returning an item will differ from previous behavior where a higher percentage (e.g., 80%) could be used.\",\n      \"risk\": \"high\"\n    },\n    {\n      \"test_case_id\": \"GC-21\",\n      \"reason\": \"This test case relies on the subtotal *after* discount to determine free shipping eligibility. Previously, an 80% coupon might have reduced a $80 cart (subtotal) by $64 to $16 total? No, wait: Subtotal is pre-discount usually for logic like this, but let's re-read GC-21 steps carefully.\",\n      \"risk\": \"medium\"\n    }\n  ]\n}"
+              }
+            ]
+          },
+          {
+            "window": "C2 Shorten the checkout stock hold to 15 minutes",
+            "commits": [
+              "C2"
+            ],
+            "seconds": 36.359,
+            "score": {
+              "expected": {
+                "GC-15": "high",
+                "GC-16": "medium"
+              },
+              "claimed": 3,
+              "right": [
+                "GC-15",
+                "GC-16"
+              ],
+              "false_alarms": [
+                "GC-27"
+              ],
+              "missed": [],
+              "risk_agreement": 1,
+              "model_claimed": [
+                "GC-15",
+                "GC-16",
+                "GC-27"
+              ],
+              "grounded_claimed": []
+            },
+            "calls": [
+              {
+                "label": "other",
+                "outcome": "ok",
+                "seconds": 36.356,
+                "timeout_seconds": 1800.0,
+                "max_tokens_requested": 4000,
+                "output_cap_tokens": 4000,
+                "parse_ok": null,
+                "prompt_chars": 7811,
+                "response_chars": 1663,
+                "http_status": null,
+                "error_type": null,
+                "prompt_tokens": 2372,
+                "completion_tokens": 392,
+                "decode_seconds": 23.831,
+                "tokens_per_second": 16.45,
+                "queue_wait_seconds_estimate": 0.018,
+                "done_reason": "stop",
+                "reply": "{\n  \"impacted\": [\n    {\n      \"test_case_id\": \"GC-15\",\n      \"reason\": \"The code change modifies the `HOLD_MINUTES` constant from 30 to 15 in shop/api/reservations.py. This test explicitly verifies that the checkout reservation expires after exactly 15 minutes.\",\n      \"risk\": \"high\"\n    },\n    {\n      \"test_case_id\": \"GC-16\",\n      \"reason\": \"This negative test case attempts to place an order after a stock hold has expired. Since the expiration time changed from 30 to 15 minutes, the timing logic for detecting an 'expired' reservation is affected.\",\n      \"risk\": \"high\"\n    },\n    {\n      \"test_case_id\": \"GC-27\",\n      \"reason\": \"The test title and steps mention a lockout duration of '15 minutes'. While this specific commit changes the *checkout stock hold* (reservation) time, not necessarily the payment failure lockout logic directly in this diff snippet, senior QA assessment often flags tests with hardcoded durations that might be coupled to global configuration constants. However, strictly based on the provided diff which only touches `HOLD_MINUTES` for reservations, GC-27 is technically unaffected unless 'checkout_locked' shares the same constant or calculation path not shown. Given strict adherence to the provided diffs: The change is specifically in `/api/reservations.py`. Test GC-15 and GC-16 interact directly with this endpoint's logic (reservation expiration). Test GC-27 interacts with payment failure locking which typically has its own duration config. Therefore, strictly based on the *provided* diff text affecting `HOLD_MINUTES` for reservations: Only reservation-related tests are impacted.\",\n      \"risk\": \"low\"\n    }\n  ]\n}"
+              }
+            ]
+          },
+          {
+            "window": "C3 Rename a variable in the order totals for readability",
+            "commits": [
+              "C3"
+            ],
+            "seconds": 59.978,
+            "score": {
+              "expected": {},
+              "claimed": 7,
+              "right": [],
+              "false_alarms": [
+                "GC-01",
+                "GC-02",
+                "GC-06",
+                "GC-12",
+                "GC-21",
+                "GC-25",
+                "GC-26"
+              ],
+              "missed": [],
+              "risk_agreement": 0,
+              "model_claimed": [
+                "GC-01",
+                "GC-02",
+                "GC-06",
+                "GC-12",
+                "GC-21",
+                "GC-25",
+                "GC-26"
+              ],
+              "grounded_claimed": []
+            },
+            "calls": [
+              {
+                "label": "other",
+                "outcome": "ok",
+                "seconds": 59.975,
+                "timeout_seconds": 1800.0,
+                "max_tokens_requested": 4000,
+                "output_cap_tokens": 4000,
+                "parse_ok": null,
+                "prompt_chars": 8232,
+                "response_chars": 3160,
+                "http_status": null,
+                "error_type": null,
+                "prompt_tokens": 2474,
+                "completion_tokens": 769,
+                "decode_seconds": 46.921,
+                "tokens_per_second": 16.39,
+                "queue_wait_seconds_estimate": 0.039,
+                "done_reason": "stop",
+                "reply": "{\n  \"impacted\": [\n    {\n      \"test_case_id\": \"GC-01\",\n      \"reason\": \"The commit renames the variable calculating taxable amount from 'taxable' to 'amount_to_tax', but more importantly, it changes how shipping is included in tax calculation. The original code added shipping to a local `taxable` variable only if the state was taxable; however, looking closely at the diff: `-    taxable += shipping` vs `+        amount_to_tax += shipping`. In the original logic (before rename), `taxable` was initialized as `cart.item_subtotal_cents - cart.discount_cents`. If the state is NOT in SHIPPING_TAXABLE, `shipping` was not added to that local variable. The new code adds shipping to `amount_to_tax` ONLY if the condition passes? Wait, let's re-read carefully.\",\n      \"risk\": \"high\"\n    },\n    {\n      \"test_case_id\": \"GC-02\",\n      \"reason\": \"Similar logic change affects tax calculation which might influence total amounts used in validation or error messages related to minimums if they depend on totals, though less likely here. However, the primary impact is GC-1.\",\n      \"risk\": \"medium\"\n    },\n    {\n      \"test_case_id\": \"GC-06\",\n      \"reason\": \"The test verifies that an unknown coupon does not change the total. Since `order_totals` calculates the final `total`, any logic error in tax/shipping calculation here would cause the 'Read the cart' step to fail (expecting no change, but getting a different calculated total if shipping/tax logic is broken).\",\n      \"risk\": \"medium\"\n    },\n    {\n      \"test_case_id\": \"GC-12\",\n      \"reason\": \"This test reads an order and checks the body for status, items, and totals. Since `order_totals` returns the dictionary containing these values (`total_cents`, etc.), any change in calculation logic directly impacts this assertion.\",\n      \"risk\": \"high\"\n    },\n    {\n      \"test_case_id\": \"GC-21\",\n      \"reason\": \"This test checks free shipping thresholds based on subtotal after coupon. While the commit doesn't explicitly mention changing the threshold, it changes how `tax` is calculated relative to `shipping`. If tax logic depends on whether shipping is included in the taxable base (which this change modifies), and if that affects the final total used for other business rules or display, it impacts here. More critically, looking at the diff: `-    taxable += shipping` inside an `if state in SHIPPING_TAXABLE:` block vs new code structure.\",\n      \"risk\": \"medium\"\n    },\n    {\n      \"test_case_id\": \"GC-25\",\n      \"reason\": \"This test verifies tax is 0 for Delaware. The change modifies the calculation of taxable amount (`amount_to_tax`). If `DE` is in `SHIPPING_TAXABLE`, shipping was previously excluded from tax (based on indentation logic interpretation) or included? Let's re-evaluate the diff strictly.\",\n      \"risk\": \"high\"\n    },\n    {\n      \"test_case_id\": \"GC-26\",\n      \"reason\": \"This test checks rounding of sales tax. Since `tax_cents` is calculated using `amount_to_tax`, any change in what constitutes the taxable base (specifically whether shipping is included) will alter the final rounded tax amount, causing this boundary condition to fail.\",\n      \"risk\": \"high\"\n    }\n  ]\n}"
+              }
+            ]
+          },
+          {
+            "window": "C4 Return the original order when an Idempotency-Key is repeated",
+            "commits": [
+              "C4"
+            ],
+            "seconds": 18.033,
+            "score": {
+              "expected": {
+                "GC-28": "high",
+                "GC-16": "medium"
+              },
+              "claimed": 1,
+              "right": [
+                "GC-28"
+              ],
+              "false_alarms": [],
+              "missed": [
+                "GC-16"
+              ],
+              "risk_agreement": 1,
+              "model_claimed": [
+                "GC-28"
+              ],
+              "grounded_claimed": []
+            },
+            "calls": [
+              {
+                "label": "other",
+                "outcome": "ok",
+                "seconds": 18.027,
+                "timeout_seconds": 1800.0,
+                "max_tokens_requested": 4000,
+                "output_cap_tokens": 4000,
+                "parse_ok": null,
+                "prompt_chars": 8450,
+                "response_chars": 265,
+                "http_status": null,
+                "error_type": null,
+                "prompt_tokens": 2554,
+                "completion_tokens": 78,
+                "decode_seconds": 4.684,
+                "tokens_per_second": 16.65,
+                "queue_wait_seconds_estimate": 0.023,
+                "done_reason": "stop",
+                "reply": "{\n  \"impacted\": [\n    {\n      \"test_case_id\": \"GC-28\",\n      \"reason\": \"The code change implements the idempotency logic that returns the original order when an Idempotency-Key is repeated, directly testing this specific behavior.\",\n      \"risk\": \"high\"\n    }\n  ]\n}"
+              }
+            ]
+          },
+          {
+            "window": "C5 Update the README with the local setup steps",
+            "commits": [
+              "C5"
+            ],
+            "seconds": 16.657,
+            "score": {
+              "expected": {},
+              "claimed": 0,
+              "right": [],
+              "false_alarms": [],
+              "missed": [],
+              "risk_agreement": 0,
+              "model_claimed": [],
+              "grounded_claimed": []
+            },
+            "calls": [
+              {
+                "label": "other",
+                "outcome": "ok",
+                "seconds": 16.652,
+                "timeout_seconds": 1800.0,
+                "max_tokens_requested": 4000,
+                "output_cap_tokens": 4000,
+                "parse_ok": null,
+                "prompt_chars": 8012,
+                "response_chars": 334,
+                "http_status": null,
+                "error_type": null,
+                "prompt_tokens": 2399,
+                "completion_tokens": 67,
+                "decode_seconds": 4.097,
+                "tokens_per_second": 16.35,
+                "queue_wait_seconds_estimate": 0.021,
+                "done_reason": "stop",
+                "reply": "{\"impacted\":[],\"reasoning\":\"The provided code change is a documentation update to README.md (adding 'See the parent folder for the specification'). This does not modify any application logic, API endpoints, business rules, or data models that are exercised by the existing test cases. Therefore, no functional tests need re-running.\"}"
+              }
+            ]
+          },
+          {
+            "window": "C6 Use the subtotal after the coupon to decide free shipping",
+            "commits": [
+              "C6"
+            ],
+            "seconds": 58.114,
+            "score": {
+              "expected": {
+                "GC-21": "high",
+                "GC-23": "medium"
+              },
+              "claimed": 7,
+              "right": [
+                "GC-21"
+              ],
+              "false_alarms": [
+                "GC-12",
+                "GC-15",
+                "GC-16",
+                "GC-17",
+                "GC-25",
+                "GC-26"
+              ],
+              "missed": [
+                "GC-23"
+              ],
+              "risk_agreement": 1,
+              "model_claimed": [
+                "GC-12",
+                "GC-15",
+                "GC-16",
+                "GC-17",
+                "GC-21",
+                "GC-25",
+                "GC-26"
+              ],
+              "grounded_claimed": []
+            },
+            "calls": [
+              {
+                "label": "other",
+                "outcome": "ok",
+                "seconds": 58.109,
+                "timeout_seconds": 1800.0,
+                "max_tokens_requested": 4000,
+                "output_cap_tokens": 4000,
+                "parse_ok": null,
+                "prompt_chars": 8729,
+                "response_chars": 3006,
+                "http_status": null,
+                "error_type": null,
+                "prompt_tokens": 2615,
+                "completion_tokens": 704,
+                "decode_seconds": 44.044,
+                "tokens_per_second": 15.98,
+                "queue_wait_seconds_estimate": 0.027,
+                "done_reason": "stop",
+                "reply": "{\n  \"impacted\": [\n    {\n      \"test_case_id\": \"GC-21\",\n      \"reason\": \"The logic for calculating free shipping eligibility was changed to use `cart.item_subtotal_cents - cart.discount_cents` instead of just the subtotal. This test specifically verifies that standard shipping is free when the 'subtotal after coupon' meets a threshold, making it directly dependent on this calculation change.\",\n      \"risk\": \"high\"\n    },\n    {\n      \"test_case_id\": \"GC-25\",\n      \"reason\": \"The tax calculation logic was updated to apply sales tax only to `cart.item_subtotal_cents - cart.discount_cents`. This test verifies that no tax is charged for orders shipped to Delaware (a non-taxable state). While the outcome might be '0' in both cases, the underlying taxable amount used by this function has changed. If the discount pushes an item below a specific threshold or interacts with rounding logic differently than before, the behavior could change.\",\n      \"risk\": \"medium\"\n    },\n    {\n      \"test_case_id\": \"GC-26\",\n      \"reason\": \"Similar to GC-25, this test relies on precise tax calculations (`tax_cents`). The change modifies the base amount used for these calculations (subtracting discounts). This could affect rounding behavior or edge cases where a discount changes whether an order crosses a specific taxable threshold.\",\n      \"risk\": \"medium\"\n    },\n    {\n      \"test_case_id\": \"GC-12\",\n      \"reason\": \"This test reads the full order object to verify status, items, and totals. Since the code change alters how `shipping` and potentially derived fields like `total_cents` are calculated in both backend logic (`shop/pricing.py`) and API responses (`shop/api/checkout.py`), the returned JSON structure for an existing or new order might differ from what this test expects (e.g., different total amount).\",\n      \"risk\": \"medium\"\n    },\n    {\n      \"test_case_id\": \"GC-15\",\n      \"reason\": \"This test involves creating a checkout reservation. The `shop/api/checkout.py` file was modified to change the shipping price calculation within this endpoint's logic (or related context). If the validation or data returned during the reservation creation depends on these new calculations, it could be affected.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-16\",\n      \"reason\": \"This test attempts to place an order after a stock hold expires. The `shop/api/checkout.py` change affects the shipping options calculation which is part of the checkout flow. If this endpoint returns different data or errors based on the new logic, it impacts this negative test case.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-17\",\n      \"reason\": \"This test checks for out-of-stock items during checkout reservation. While less likely to be directly impacted by a shipping price calculation change, the `shop/api/checkout.py` file was modified in this flow. Any side effects on how cart totals or availability are aggregated could theoretically impact this.\",\n      \"risk\": \"low\"\n    }\n  ]\n}"
+              }
+            ]
+          },
+          {
+            "window": "C7 Refuse a return for an order that was not delivered",
+            "commits": [
+              "C7"
+            ],
+            "seconds": 19.927,
+            "score": {
+              "expected": {
+                "GC-10": "high",
+                "GC-09": "medium"
+              },
+              "claimed": 1,
+              "right": [
+                "GC-10"
+              ],
+              "false_alarms": [],
+              "missed": [
+                "GC-09"
+              ],
+              "risk_agreement": 1,
+              "model_claimed": [
+                "GC-10"
+              ],
+              "grounded_claimed": []
+            },
+            "calls": [
+              {
+                "label": "other",
+                "outcome": "ok",
+                "seconds": 19.923,
+                "timeout_seconds": 1800.0,
+                "max_tokens_requested": 4000,
+                "output_cap_tokens": 4000,
+                "parse_ok": null,
+                "prompt_chars": 8232,
+                "response_chars": 390,
+                "http_status": null,
+                "error_type": null,
+                "prompt_tokens": 2470,
+                "completion_tokens": 112,
+                "decode_seconds": 6.81,
+                "tokens_per_second": 16.45,
+                "queue_wait_seconds_estimate": 0.019,
+                "done_reason": "stop",
+                "reply": "{\n  \"impacted\": [\n    {\n      \"test_case_id\": \"GC-10\",\n      \"reason\": \"The code change adds a new validation check in `shop/api/order_returns.py` that raises an HTTPException (409) if the order's `delivered_on` field is None. Test case GC-10 specifically tests returning an item for an undelivered order, which now triggers this specific error condition.\",\n      \"risk\": \"high\"\n    }\n  ]\n}"
+              }
+            ]
+          },
+          {
+            "window": "C8 Lower the saved card limit to 3",
+            "commits": [
+              "C8"
+            ],
+            "seconds": 22.507,
+            "score": {
+              "expected": {
+                "GC-30": "high"
+              },
+              "claimed": 0,
+              "right": [],
+              "false_alarms": [],
+              "missed": [
+                "GC-30"
+              ],
+              "risk_agreement": 0,
+              "model_claimed": [],
+              "grounded_claimed": []
+            },
+            "calls": [
+              {
+                "label": "other",
+                "outcome": "ok",
+                "seconds": 22.503,
+                "timeout_seconds": 1800.0,
+                "max_tokens_requested": 4000,
+                "output_cap_tokens": 4000,
+                "parse_ok": null,
+                "prompt_chars": 7753,
+                "response_chars": 704,
+                "http_status": null,
+                "error_type": null,
+                "prompt_tokens": 2357,
+                "completion_tokens": 164,
+                "decode_seconds": 10.058,
+                "tokens_per_second": 16.31,
+                "queue_wait_seconds_estimate": 0.037,
+                "done_reason": "stop",
+                "reply": "{\"impacted\":[],\"reasoning\":\"The code change modifies MAX_SAVED_CARDS in shop/api/cards.py from 5 to 3, which limits the number of saved payment cards a user can store.\\n\\nReviewing the existing test cases:\\n- All tests (GC-01 through GC-29) focus on coupons, cart items, checkout reservations, shipping options, tax estimation, order cancellation/returns, and payment idempotency.\\n- None of these steps involve saving a credit card to the user's profile or checking the limit of saved cards.\\n\\nTherefore, no existing test case is directly impacted by this specific change. While there might be missing tests for 'saving too many cards', none of the *existing* ones need re-running based on this diff.\"}"
+              }
+            ]
+          },
+          {
+            "window": "C9 Add a continuous integration workflow",
+            "commits": [
+              "C9"
+            ],
+            "seconds": 18.548,
+            "score": {
+              "expected": {},
+              "claimed": 0,
+              "right": [],
+              "false_alarms": [],
+              "missed": [],
+              "risk_agreement": 0,
+              "model_claimed": [],
+              "grounded_claimed": []
+            },
+            "calls": [
+              {
+                "label": "other",
+                "outcome": "ok",
+                "seconds": 18.544,
+                "timeout_seconds": 1800.0,
+                "max_tokens_requested": 4000,
+                "output_cap_tokens": 4000,
+                "parse_ok": null,
+                "prompt_chars": 7813,
+                "response_chars": 450,
+                "http_status": null,
+                "error_type": null,
+                "prompt_tokens": 2380,
+                "completion_tokens": 95,
+                "decode_seconds": 5.899,
+                "tokens_per_second": 16.1,
+                "queue_wait_seconds_estimate": 0.036,
+                "done_reason": "stop",
+                "reply": "{\"impacted\":[],\"reasoning\":\"The recent code change adds a CI workflow file (.github/workflows/ci.yml) that runs `pytest` on push. No application source files, API endpoints, business logic, or data models were modified in the provided diffs (only metadata/CI configuration). Therefore, no existing functional/negative/boundary test cases are impacted by this commit; they will continue to run as before without requiring re-run due to code changes.\"}"
+              }
+            ]
+          }
+        ],
+        "llm_calls": {
+          "count": 10,
+          "attempted": 10,
+          "successful": 10,
+          "answered": 10,
+          "failed": 0,
+          "length_limited": 0,
+          "timeouts": 0,
+          "http_errors": 0,
+          "parse_errors": 0,
+          "other_errors": 0,
+          "by_outcome": {
+            "ok": 10,
+            "length_limited": 0,
+            "timeout": 0,
+            "http_error": 0,
+            "parse_error": 0,
+            "other": 0
+          },
+          "total_seconds": 345.999,
+          "max_seconds": 64.61,
+          "mean_seconds": 34.6,
+          "prompt_chars": 85768,
+          "response_chars": 13687,
+          "completion_tokens": 3407,
+          "decode_seconds": 209.253,
+          "tokens_per_second": 16.28,
+          "queue_wait_seconds_estimate": 0.283
+        }
+      },
+      "completeness": {
+        "complete": true,
+        "reasons": [],
+        "notes": [
+          "6 model call(s) stopped at the output token cap (the model's response; reported, not disqualifying)"
+        ],
+        "attempted_calls": 30,
+        "answered_calls": 30,
+        "successful_calls": 24,
+        "failed_calls": 6,
+        "length_limited_count": 6,
+        "timeout_count": 0,
+        "http_error_count": 0,
+        "parse_error_count": 0,
+        "other_error_count": 0
+      },
+      "total_seconds": 2310.786,
+      "llm_calls": {
+        "count": 30,
+        "attempted": 30,
+        "successful": 24,
+        "answered": 30,
+        "failed": 6,
+        "length_limited": 6,
+        "timeouts": 0,
+        "http_errors": 0,
+        "parse_errors": 0,
+        "other_errors": 0,
+        "by_outcome": {
+          "ok": 24,
+          "length_limited": 6,
+          "timeout": 0,
+          "http_error": 0,
+          "parse_error": 0,
+          "other": 0
+        },
+        "total_seconds": 2304.509,
+        "max_seconds": 131.599,
+        "mean_seconds": 76.817,
+        "prompt_chars": 516741,
+        "response_chars": 105207,
+        "completion_tokens": 27928,
+        "decode_seconds": 1763.277,
+        "tokens_per_second": 15.84,
+        "queue_wait_seconds_estimate": 0.972
+      }
+    }
+  ]
+}

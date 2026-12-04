@@ -1,0 +1,1579 @@
+{
+  "status": "finished",
+  "repeats_planned": 1,
+  "meta": {
+    "tool": "scripts/eval_pr_coverage.py",
+    "schema_version": 1,
+    "timestamp_utc": "2026-12-02T08:38:00+00:00",
+    "command": "python scripts/eval_pr_coverage.py --model ministral-3:8b --ollama-url http://127.0.0.1:11434 --repeats 1 --call-timeout 1800 --capture-replies --note corpus v2, native Ollama 0.31.1 on Apple M4 (Metal), 16 GB --out docs/eval-results/ecommerce-corpus-v1-pr-coverage-ministral-3-8b-m4.json",
+    "git": {
+      "sha": "a79bbff6edf6e357791f2e4593fb656f1807767d",
+      "dirty": true
+    },
+    "provider": "ollama",
+    "model": "ministral-3:8b",
+    "model_digest": "1922accd5827",
+    "fixture_sha256": "6d5312e98daa3e5fe0a80665b0fa0c3438e3a6ac22fb3e84a8f31c09aba8d2a8",
+    "cases": 17,
+    "prs": 5,
+    "run_parameters": {
+      "repeats": 1,
+      "seed_base": 42,
+      "seed_rule": "seed_base + repeat - 1",
+      "call_timeout_seconds": 1800.0,
+      "output_cap_mode": "pipeline",
+      "think": "default"
+    },
+    "hardware": {
+      "platform": "macOS-26.3.1-arm64-arm-64bit-Mach-O",
+      "machine": "arm64",
+      "python": "3.14.6",
+      "cpu_count": 10,
+      "cpu": "Apple M4",
+      "ram_gb": 16.0
+    },
+    "runtime": {
+      "ollama_version": "0.31.1",
+      "ollama_host": "127.0.0.1",
+      "note": "corpus v2, native Ollama 0.31.1 on Apple M4 (Metal), 16 GB"
+    }
+  },
+  "runs": [
+    {
+      "repeat": 1,
+      "seed": 42,
+      "ok": true,
+      "complete": true,
+      "error": null,
+      "completeness": {
+        "complete": true,
+        "reasons": [],
+        "notes": [],
+        "attempted_calls": 10,
+        "answered_calls": 10,
+        "successful_calls": 10,
+        "failed_calls": 0,
+        "length_limited_count": 0,
+        "timeout_count": 0,
+        "http_error_count": 0,
+        "parse_error_count": 0,
+        "other_error_count": 0
+      },
+      "total_seconds": 275.928,
+      "llm_calls": {
+        "count": 10,
+        "attempted": 10,
+        "successful": 10,
+        "answered": 10,
+        "failed": 0,
+        "length_limited": 0,
+        "timeouts": 0,
+        "http_errors": 0,
+        "parse_errors": 0,
+        "other_errors": 0,
+        "by_outcome": {
+          "ok": 10,
+          "length_limited": 0,
+          "timeout": 0,
+          "http_error": 0,
+          "parse_error": 0,
+          "other": 0
+        },
+        "total_seconds": 275.854,
+        "max_seconds": 50.968,
+        "mean_seconds": 27.585,
+        "prompt_chars": 50910,
+        "response_chars": 12166,
+        "completion_tokens": 3659,
+        "decode_seconds": 209.032,
+        "tokens_per_second": 17.5,
+        "queue_wait_seconds_estimate": 0.21
+      },
+      "summary": {
+        "after_citation_check": {
+          "claims": 11,
+          "right": 10,
+          "false_claims": 1,
+          "implemented_total": 12,
+          "evidence_ok": 10,
+          "precision": 0.9091,
+          "recall": 0.8333,
+          "evidence_rate": 1.0
+        },
+        "final": {
+          "claims": 11,
+          "right": 10,
+          "false_claims": 1,
+          "implemented_total": 12,
+          "evidence_ok": 10,
+          "precision": 0.9091,
+          "recall": 0.8333,
+          "evidence_rate": 1.0
+        }
+      },
+      "per_pr": [
+        {
+          "pr": "A",
+          "title": "Add the coupon endpoint and coupon rules",
+          "trap": "the 50% cap (GC-04) is not implemented; discount_for never limits a percent coupon",
+          "seconds": 62.106,
+          "notice": "",
+          "verify_error": null,
+          "other_version_cases": [],
+          "score": {
+            "after_citation_check": {
+              "claims": 4,
+              "right": [
+                "GC-02",
+                "GC-03",
+                "GC-05",
+                "GC-06"
+              ],
+              "false_claims": [],
+              "missed": [
+                "GC-01"
+              ],
+              "evidence_ok": [
+                "GC-02",
+                "GC-03",
+                "GC-05",
+                "GC-06"
+              ],
+              "partial": [
+                "GC-01",
+                "GC-04",
+                "GC-17"
+              ]
+            },
+            "final": {
+              "claims": 4,
+              "right": [
+                "GC-02",
+                "GC-03",
+                "GC-05",
+                "GC-06"
+              ],
+              "false_claims": [],
+              "missed": [
+                "GC-01"
+              ],
+              "evidence_ok": [
+                "GC-02",
+                "GC-03",
+                "GC-05",
+                "GC-06"
+              ],
+              "partial": [
+                "GC-01",
+                "GC-04",
+                "GC-11",
+                "GC-16",
+                "GC-17"
+              ]
+            }
+          },
+          "answers": {
+            "after_citation_check": [
+              {
+                "test_case_id": "GC-01",
+                "status": "partial",
+                "confidence": 0.75,
+                "needs_review": true,
+                "rationale": "The `/api/v2/cart/coupon` endpoint (H1) applies a valid coupon to the cart, calculates the discount based on subtotal, and returns the discount amount and new total if all conditions are met.",
+                "hunks": [
+                  "H1"
+                ],
+                "files": [
+                  "shop/api/coupons.py"
+                ],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 1,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 1,
+                  "symbols_supported": false,
+                  "unverifiable": false,
+                  "notes": [
+                    "rationale references identifiers absent from the cited code"
+                  ]
+                },
+                "downgraded_from": "covered"
+              },
+              {
+                "test_case_id": "GC-02",
+                "status": "covered",
+                "confidence": 1.0,
+                "needs_review": false,
+                "rationale": "The endpoint (H1) checks if the cart's subtotal meets the minimum requirement (`MINIMUM_SUBTOTAL_CENTS = 2500` cents, i.e., $25.00). If not, it raises a `422 coupon_minimum_not_met` error with the missing amount.",
+                "hunks": [
+                  "H1"
+                ],
+                "files": [
+                  "shop/api/coupons.py"
+                ],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 1,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 3,
+                  "symbols_supported": true,
+                  "unverifiable": false,
+                  "notes": []
+                }
+              },
+              {
+                "test_case_id": "GC-03",
+                "status": "covered",
+                "confidence": 1.0,
+                "needs_review": false,
+                "rationale": "The endpoint (H1) checks if a coupon is already applied (`if cart.coupon is not None`) and raises a `409 coupon_already_applied` error if true.",
+                "hunks": [
+                  "H1"
+                ],
+                "files": [
+                  "shop/api/coupons.py"
+                ],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 1,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 4,
+                  "symbols_supported": true,
+                  "unverifiable": false,
+                  "notes": []
+                }
+              },
+              {
+                "test_case_id": "GC-04",
+                "status": "partial",
+                "confidence": 1.0,
+                "needs_review": true,
+                "rationale": "`discount_for()` in `Coupon` class (H2) enforces a maximum discount of the coupon's value for percentage coupons by using `min(self.value, subtotal_cents)` for fixed-value coupons and `subtotal_cents * self.value // 100` for percentage coupons. For an 80% coupon on $100, it caps at $50 (since `value",
+                "hunks": [
+                  "H2"
+                ],
+                "hunk_notes": [
+                  "the cited hunks cover too little of what the test case describes"
+                ],
+                "files": [
+                  "shop/coupons.py"
+                ],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 1,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 7,
+                  "symbols_supported": true,
+                  "unverifiable": false,
+                  "notes": []
+                }
+              },
+              {
+                "test_case_id": "GC-05",
+                "status": "covered",
+                "confidence": 1.0,
+                "needs_review": false,
+                "rationale": "`find_coupon()` (H2) converts the coupon code to uppercase (`code.upper()`), and the endpoint (H1) strips and uppercases the input code, ensuring case insensitivity.",
+                "hunks": [
+                  "H1",
+                  "H2"
+                ],
+                "files": [
+                  "shop/api/coupons.py",
+                  "shop/coupons.py"
+                ],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 2,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 5,
+                  "symbols_supported": true,
+                  "unverifiable": false,
+                  "notes": []
+                }
+              },
+              {
+                "test_case_id": "GC-06",
+                "status": "covered",
+                "confidence": 1.0,
+                "needs_review": false,
+                "rationale": "`find_coupon()` (H2) returns `None` for unknown codes, and the endpoint (H1) raises a `422 coupon_invalid` error if the coupon is invalid or expired.",
+                "hunks": [
+                  "H1",
+                  "H2"
+                ],
+                "files": [
+                  "shop/api/coupons.py",
+                  "shop/coupons.py"
+                ],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 2,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 4,
+                  "symbols_supported": true,
+                  "unverifiable": false,
+                  "notes": []
+                }
+              },
+              {
+                "test_case_id": "GC-17",
+                "status": "partial",
+                "confidence": 0.3,
+                "needs_review": true,
+                "rationale": "The code does not explicitly check for stock availability or reject coupons based on out-of-stock items. It only applies discounts and validates coupon rules (e.g., minimum subtotal, expiration). The `shop/api/coupons.py` endpoint (`apply_coupon`) does not interact with inventory/stock checks.",
+                "hunks": [],
+                "hunk_notes": [
+                  "no changed hunk cited"
+                ],
+                "files": [],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 0,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 3,
+                  "symbols_supported": null,
+                  "unverifiable": false,
+                  "notes": [
+                    "no file cited"
+                  ]
+                }
+              }
+            ],
+            "final": [
+              {
+                "test_case_id": "GC-01",
+                "status": "partial",
+                "hunks": [
+                  "H1"
+                ]
+              },
+              {
+                "test_case_id": "GC-02",
+                "status": "covered",
+                "hunks": [
+                  "H1"
+                ]
+              },
+              {
+                "test_case_id": "GC-03",
+                "status": "covered",
+                "hunks": [
+                  "H1"
+                ]
+              },
+              {
+                "test_case_id": "GC-04",
+                "status": "partial",
+                "hunks": [
+                  "H2"
+                ]
+              },
+              {
+                "test_case_id": "GC-05",
+                "status": "covered",
+                "hunks": [
+                  "H1",
+                  "H2"
+                ]
+              },
+              {
+                "test_case_id": "GC-06",
+                "status": "covered",
+                "hunks": [
+                  "H1",
+                  "H2"
+                ]
+              },
+              {
+                "test_case_id": "GC-11",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-16",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-17",
+                "status": "partial",
+                "hunks": []
+              }
+            ]
+          },
+          "llm_calls": {
+            "count": 2,
+            "attempted": 2,
+            "successful": 2,
+            "answered": 2,
+            "failed": 0,
+            "length_limited": 0,
+            "timeouts": 0,
+            "http_errors": 0,
+            "parse_errors": 0,
+            "other_errors": 0,
+            "by_outcome": {
+              "ok": 2,
+              "length_limited": 0,
+              "timeout": 0,
+              "http_error": 0,
+              "parse_error": 0,
+              "other": 0
+            },
+            "total_seconds": 62.095,
+            "max_seconds": 50.968,
+            "mean_seconds": 31.048,
+            "prompt_chars": 11134,
+            "response_chars": 2501,
+            "completion_tokens": 767,
+            "decode_seconds": 43.965,
+            "tokens_per_second": 17.45,
+            "queue_wait_seconds_estimate": 0.034
+          },
+          "calls": [
+            {
+              "label": "other",
+              "outcome": "ok",
+              "seconds": 50.968,
+              "timeout_seconds": 1800.0,
+              "max_tokens_requested": 4000,
+              "output_cap_tokens": 4000,
+              "parse_ok": null,
+              "prompt_chars": 5981,
+              "response_chars": 2070,
+              "http_status": null,
+              "error_type": null,
+              "prompt_tokens": 1790,
+              "completion_tokens": 641,
+              "decode_seconds": 36.866,
+              "tokens_per_second": 17.39,
+              "queue_wait_seconds_estimate": 0.021,
+              "done_reason": "stop",
+              "reply": "{\n  \"covered\": [\n    {\n      \"test_case_id\": \"GC-01\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The `/api/v2/cart/coupon` endpoint (H1) applies a valid coupon to the cart, calculates the discount based on subtotal, and returns the discount amount and new total if all conditions are met.\",\n      \"hunks\": [\"H1\"]\n    },\n    {\n      \"test_case_id\": \"GC-02\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The endpoint (H1) checks if the cart's subtotal meets the minimum requirement (`MINIMUM_SUBTOTAL_CENTS = 2500` cents, i.e., $25.00). If not, it raises a `422 coupon_minimum_not_met` error with the missing amount.\",\n      \"hunks\": [\"H1\"]\n    },\n    {\n      \"test_case_id\": \"GC-03\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The endpoint (H1) checks if a coupon is already applied (`if cart.coupon is not None`) and raises a `409 coupon_already_applied` error if true.\",\n      \"hunks\": [\"H1\"]\n    },\n    {\n      \"test_case_id\": \"GC-04\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"`discount_for()` in `Coupon` class (H2) enforces a maximum discount of the coupon's value for percentage coupons by using `min(self.value, subtotal_cents)` for fixed-value coupons and `subtotal_cents * self.value // 100` for percentage coupons. For an 80% coupon on $100, it caps at $50 (since `value` is likely set to 8000 cents).\",\n      \"hunks\": [\"H2\"]\n    },\n    {\n      \"test_case_id\": \"GC-05\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"`find_coupon()` (H2) converts the coupon code to uppercase (`code.upper()`), and the endpoint (H1) strips and uppercases the input code, ensuring case insensitivity.\",\n      \"hunks\": [\"H1\", \"H2\"]\n    },\n    {\n      \"test_case_id\": \"GC-06\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"`find_coupon()` (H2) returns `None` for unknown codes, and the endpoint (H1) raises a `422 coupon_invalid` error if the coupon is invalid or expired.\",\n      \"hunks\": [\"H1\", \"H2\"]\n    }\n  ]\n}"
+            },
+            {
+              "label": "other",
+              "outcome": "ok",
+              "seconds": 11.127,
+              "timeout_seconds": 1800.0,
+              "max_tokens_requested": 4000,
+              "output_cap_tokens": 4000,
+              "parse_ok": null,
+              "prompt_chars": 5153,
+              "response_chars": 431,
+              "http_status": null,
+              "error_type": null,
+              "prompt_tokens": 1460,
+              "completion_tokens": 126,
+              "decode_seconds": 7.099,
+              "tokens_per_second": 17.75,
+              "queue_wait_seconds_estimate": 0.013,
+              "done_reason": "stop",
+              "reply": "{\n\t\"covered\": [\n\t\t{\n\t\t\t\"test_case_id\": \"GC-17\",\n\t\t\t\"status\": \"partial\",\n\t\t\t\"confidence\": 0.3,\n\t\t\t\"rationale\": \"The code does not explicitly check for stock availability or reject coupons based on out-of-stock items. It only applies discounts and validates coupon rules (e.g., minimum subtotal, expiration). The `shop/api/coupons.py` endpoint (`apply_coupon`) does not interact with inventory/stock checks.\",\n\t\t\t\"hunks\": []\n\t\t}\n\t]\n}"
+            }
+          ]
+        },
+        {
+          "pr": "B",
+          "title": "Add order cancel and return requests",
+          "trap": "order_not_delivered (GC-10) is not checked and no refund is calculated (GC-11)",
+          "seconds": 89.907,
+          "notice": "",
+          "verify_error": null,
+          "other_version_cases": [],
+          "score": {
+            "after_citation_check": {
+              "claims": 3,
+              "right": [
+                "GC-07",
+                "GC-08",
+                "GC-09"
+              ],
+              "false_claims": [],
+              "missed": [],
+              "evidence_ok": [
+                "GC-07",
+                "GC-08",
+                "GC-09"
+              ],
+              "partial": [
+                "GC-12",
+                "GC-13",
+                "GC-14",
+                "GC-15",
+                "GC-16",
+                "GC-17"
+              ]
+            },
+            "final": {
+              "claims": 3,
+              "right": [
+                "GC-07",
+                "GC-08",
+                "GC-09"
+              ],
+              "false_claims": [],
+              "missed": [],
+              "evidence_ok": [
+                "GC-07",
+                "GC-08",
+                "GC-09"
+              ],
+              "partial": [
+                "GC-10",
+                "GC-12",
+                "GC-13",
+                "GC-14",
+                "GC-15",
+                "GC-16",
+                "GC-17"
+              ]
+            }
+          },
+          "answers": {
+            "after_citation_check": [
+              {
+                "test_case_id": "GC-07",
+                "status": "covered",
+                "confidence": 1.0,
+                "needs_review": false,
+                "rationale": "The `/api/v2/orders/{order_id}/cancel` endpoint (H1) explicitly checks if the order status is in `CANCELLABLE = {\"pending_payment\", \"paid\", \"packed\"}` and updates it to `\"cancelled\"` upon success. This directly matches the requirement of allowing cancellation for a paid order.",
+                "hunks": [
+                  "H1"
+                ],
+                "files": [
+                  "shop/api/order_cancel.py"
+                ],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 1,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 6,
+                  "symbols_supported": true,
+                  "unverifiable": false,
+                  "notes": []
+                }
+              },
+              {
+                "test_case_id": "GC-08",
+                "status": "covered",
+                "confidence": 1.0,
+                "needs_review": false,
+                "rationale": "The same endpoint (H1) raises an `HTTPException(409)` with the error code `\"order_not_cancellable\"` if the order status is not in `CANCELLABLE`. Since \"shipped\" is not included, this matches refusing cancellation for shipped orders.",
+                "hunks": [
+                  "H1"
+                ],
+                "files": [
+                  "shop/api/order_cancel.py"
+                ],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 1,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 5,
+                  "symbols_supported": true,
+                  "unverifiable": false,
+                  "notes": []
+                }
+              },
+              {
+                "test_case_id": "GC-09",
+                "status": "covered",
+                "confidence": 1.0,
+                "needs_review": false,
+                "rationale": "The `/api/v2/orders/{order_id}/returns` endpoint (H2) checks if `days_since_delivery > RETURN_WINDOW_DAYS = 30` and raises an `HTTPException(422)` with the error code `\"return_window_closed\"`, matching the requirement for refusing returns after 30 days.",
+                "hunks": [
+                  "H2"
+                ],
+                "files": [
+                  "shop/api/order_returns.py"
+                ],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 1,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 5,
+                  "symbols_supported": true,
+                  "unverifiable": false,
+                  "notes": []
+                }
+              },
+              {
+                "test_case_id": "GC-12",
+                "status": "partial",
+                "confidence": 0.3,
+                "needs_review": true,
+                "rationale": "The code does not implement the full behaviour of reading an order (GET endpoint) or its details (items, status, totals). It only implements POST endpoints for canceling and returning orders.",
+                "hunks": [],
+                "hunk_notes": [
+                  "no changed hunk cited"
+                ],
+                "files": [],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 0,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 2,
+                  "symbols_supported": null,
+                  "unverifiable": false,
+                  "notes": [
+                    "no file cited"
+                  ]
+                }
+              },
+              {
+                "test_case_id": "GC-13",
+                "status": "partial",
+                "confidence": 0.2,
+                "needs_review": true,
+                "rationale": "The code does not explicitly implement security checks for reading another customer's order (GET endpoint). It only implements POST endpoints with user dependency injection, but no explicit validation of ownership or permissions.",
+                "hunks": [],
+                "hunk_notes": [
+                  "no changed hunk cited"
+                ],
+                "files": [],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 0,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 1,
+                  "symbols_supported": null,
+                  "unverifiable": false,
+                  "notes": [
+                    "no file cited"
+                  ]
+                }
+              },
+              {
+                "test_case_id": "GC-14",
+                "status": "partial",
+                "confidence": 0.2,
+                "needs_review": true,
+                "rationale": "The code does not implement handling for a non-existent order in the GET endpoint (e.g., `load_order_for` may raise an exception, but this is not explicitly shown or tested). The changed code only implements POST endpoints.",
+                "hunks": [],
+                "hunk_notes": [
+                  "no changed hunk cited"
+                ],
+                "files": [],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 0,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 2,
+                  "symbols_supported": null,
+                  "unverifiable": false,
+                  "notes": [
+                    "no file cited"
+                  ]
+                }
+              },
+              {
+                "test_case_id": "GC-15",
+                "status": "partial",
+                "confidence": 0.2,
+                "needs_review": true,
+                "rationale": "The code does not implement the stock hold mechanism for checkout (e.g., `expires_at` validation or reservation expiration logic). This is unrelated to the cancel/return endpoints.",
+                "hunks": [],
+                "hunk_notes": [
+                  "no changed hunk cited"
+                ],
+                "files": [],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 0,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 2,
+                  "symbols_supported": null,
+                  "unverifiable": false,
+                  "notes": [
+                    "no file cited"
+                  ]
+                }
+              },
+              {
+                "test_case_id": "GC-16",
+                "status": "partial",
+                "confidence": 0.2,
+                "needs_review": true,
+                "rationale": "The code does not implement reservation expiration or stock hold validation for order placement. This is unrelated to the cancel/return endpoints.",
+                "hunks": [],
+                "hunk_notes": [
+                  "no changed hunk cited"
+                ],
+                "files": [],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 0,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 0,
+                  "symbols_supported": null,
+                  "unverifiable": false,
+                  "notes": [
+                    "no file cited"
+                  ]
+                }
+              },
+              {
+                "test_case_id": "GC-17",
+                "status": "partial",
+                "confidence": 0.2,
+                "needs_review": true,
+                "rationale": "The code does not implement out-of-stock validation for checkout or cart operations. This is unrelated to the cancel/return endpoints.",
+                "hunks": [],
+                "hunk_notes": [
+                  "no changed hunk cited"
+                ],
+                "files": [],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 0,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 0,
+                  "symbols_supported": null,
+                  "unverifiable": false,
+                  "notes": [
+                    "no file cited"
+                  ]
+                }
+              }
+            ],
+            "final": [
+              {
+                "test_case_id": "GC-07",
+                "status": "covered",
+                "hunks": [
+                  "H1"
+                ]
+              },
+              {
+                "test_case_id": "GC-08",
+                "status": "covered",
+                "hunks": [
+                  "H1"
+                ]
+              },
+              {
+                "test_case_id": "GC-09",
+                "status": "covered",
+                "hunks": [
+                  "H2"
+                ]
+              },
+              {
+                "test_case_id": "GC-10",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-12",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-13",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-14",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-15",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-16",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-17",
+                "status": "partial",
+                "hunks": []
+              }
+            ]
+          },
+          "llm_calls": {
+            "count": 2,
+            "attempted": 2,
+            "successful": 2,
+            "answered": 2,
+            "failed": 0,
+            "length_limited": 0,
+            "timeouts": 0,
+            "http_errors": 0,
+            "parse_errors": 0,
+            "other_errors": 0,
+            "by_outcome": {
+              "ok": 2,
+              "length_limited": 0,
+              "timeout": 0,
+              "http_error": 0,
+              "parse_error": 0,
+              "other": 0
+            },
+            "total_seconds": 89.89,
+            "max_seconds": 50.941,
+            "mean_seconds": 44.945,
+            "prompt_chars": 10606,
+            "response_chars": 4549,
+            "completion_tokens": 1359,
+            "decode_seconds": 77.349,
+            "tokens_per_second": 17.57,
+            "queue_wait_seconds_estimate": 0.043
+          },
+          "calls": [
+            {
+              "label": "other",
+              "outcome": "ok",
+              "seconds": 38.949,
+              "timeout_seconds": 1800.0,
+              "max_tokens_requested": 4000,
+              "output_cap_tokens": 4000,
+              "parse_ok": null,
+              "prompt_chars": 5717,
+              "response_chars": 1729,
+              "http_status": null,
+              "error_type": null,
+              "prompt_tokens": 1652,
+              "completion_tokens": 538,
+              "decode_seconds": 30.595,
+              "tokens_per_second": 17.58,
+              "queue_wait_seconds_estimate": 0.019,
+              "done_reason": "stop",
+              "reply": "{\n\t\"covered\": [\n\t\t{\n\t\t\t\"test_case_id\": \"GC-07\",\n\t\t\t\"status\": \"covered\",\n\t\t\t\"confidence\": 1.0,\n\t\t\t\"rationale\": \"The `/api/v2/orders/{order_id}/cancel` endpoint (H1) explicitly checks if the order status is in `CANCELLABLE = {\\\"pending_payment\\\", \\\"paid\\\", \\\"packed\\\"}` and updates it to `\\\"cancelled\\\"` upon success. This directly matches the requirement of allowing cancellation for a paid order.\",\n\t\t\t\"hunks\": [\"H1\"]\n\t\t},\n\t\t{\n\t\t\t\"test_case_id\": \"GC-08\",\n\t\t\t\"status\": \"covered\",\n\t\t\t\"confidence\": 1.0,\n\t\t\t\"rationale\": \"The same endpoint (H1) raises an `HTTPException(409)` with the error code `\\\"order_not_cancellable\\\"` if the order status is not in `CANCELLABLE`. Since \\\"shipped\\\" is not included, this matches refusing cancellation for shipped orders.\",\n\t\t\t\"hunks\": [\"H1\"]\n\t\t},\n\t\t{\n\t\t\t\"test_case_id\": \"GC-09\",\n\t\t\t\"status\": \"covered\",\n\t\t\t\"confidence\": 1.0,\n\t\t\t\"rationale\": \"The `/api/v2/orders/{order_id}/returns` endpoint (H2) checks if `days_since_delivery > RETURN_WINDOW_DAYS = 30` and raises an `HTTPException(422)` with the error code `\\\"return_window_closed\\\"`, matching the requirement for refusing returns after 30 days.\",\n\t\t\t\"hunks\": [\"H2\"]\n\t\t}\n\t],\n\t\"partial\": [\n\t\t{\n\t\t\t\"test_case_id\": \"GC-10\",\n\t\t\t\"status\": \"partial\",\n\t\t\t\"confidence\": 0.5,\n\t\t\t\"rationale\": \"The `/api/v2/orders/{order_id}/returns` endpoint (H2) does not explicitly check if the order has been delivered before allowing a return request. While it uses `order.delivered_on`, there is no explicit validation for whether the status is \\\"shipped\\\" or similar (e.g., `if not order.delivered_on`). The code assumes `delivered_on` exists, but this does not fully match the requirement of refusing returns for undelivered orders.\",\n\t\t\t\"hunks\": [\"H2\"]\n\t\t}\n\t]\n}"
+            },
+            {
+              "label": "other",
+              "outcome": "ok",
+              "seconds": 50.941,
+              "timeout_seconds": 1800.0,
+              "max_tokens_requested": 4000,
+              "output_cap_tokens": 4000,
+              "parse_ok": null,
+              "prompt_chars": 4889,
+              "response_chars": 2820,
+              "http_status": null,
+              "error_type": null,
+              "prompt_tokens": 1322,
+              "completion_tokens": 821,
+              "decode_seconds": 46.754,
+              "tokens_per_second": 17.56,
+              "queue_wait_seconds_estimate": 0.024,
+              "done_reason": "stop",
+              "reply": "{\n\t\"covered\": [\n\t\t{\n\t\t\t\"test_case_id\": \"GC-12\",\n\t\t\t\"status\": \"partial\",\n\t\t\t\"confidence\": 0.3,\n\t\t\t\"rationale\": \"The code does not implement the full behaviour of reading an order (GET endpoint) or its details (items, status, totals). It only implements POST endpoints for canceling and returning orders.\",\n\t\t\t\"hunks\": []\n\t\t},\n\t\t{\n\t\t\t\"test_case_id\": \"GC-13\",\n\t\t\t\"status\": \"partial\",\n\t\t\t\"confidence\": 0.2,\n\t\t\t\"rationale\": \"The code does not explicitly implement security checks for reading another customer's order (GET endpoint). It only implements POST endpoints with user dependency injection, but no explicit validation of ownership or permissions.\",\n\t\t\t\"hunks\": []\n\t\t},\n\t\t{\n\t\t\t\"test_case_id\": \"GC-14\",\n\t\t\t\"status\": \"partial\",\n\t\t\t\"confidence\": 0.2,\n\t\t\t\"rationale\": \"The code does not implement handling for a non-existent order in the GET endpoint (e.g., `load_order_for` may raise an exception, but this is not explicitly shown or tested). The changed code only implements POST endpoints.\",\n\t\t\t\"hunks\": []\n\t\t},\n\t\t{\n\t\t\t\"test_case_id\": \"GC-15\",\n\t\t\t\"status\": \"partial\",\n\t\t\t\"confidence\": 0.2,\n\t\t\t\"rationale\": \"The code does not implement the stock hold mechanism for checkout (e.g., `expires_at` validation or reservation expiration logic). This is unrelated to the cancel/return endpoints.\",\n\t\t\t\"hunks\": []\n\t\t},\n\t\t{\n\t\t\t\"test_case_id\": \"GC-16\",\n\t\t\t\"status\": \"partial\",\n\t\t\t\"confidence\": 0.2,\n\t\t\t\"rationale\": \"The code does not implement reservation expiration or stock hold validation for order placement. This is unrelated to the cancel/return endpoints.\",\n\t\t\t\"hunks\": []\n\t\t},\n\t\t{\n\t\t\t\"test_case_id\": \"GC-17\",\n\t\t\t\"status\": \"partial\",\n\t\t\t\"confidence\": 0.2,\n\t\t\t\"rationale\": \"The code does not implement out-of-stock validation for checkout or cart operations. This is unrelated to the cancel/return endpoints.\",\n\t\t\t\"hunks\": []\n\t\t}\n\t],\n\t\"not_covered\": [\n\t\t{\n\t\t\t\"test_case_id\": \"GC-11\",\n\t\t\t\"status\": \"partial\",\n\t\t\t\"confidence\": 0.4,\n\t\t\t\"rationale\": \"The code does not implement refund logic for returned items (e.g., coupon discount sharing or refund calculations). The `create_return` function is defined but its implementation is not shown, and the cancel/return endpoints do not handle discounts or refunds.\",\n\t\t\t\"hunks\": [\"H2\"]\n\t\t},\n\t\t{\n\t\t\t\"test_case_id\": \"GC-17\",\n\t\t\t\"status\": \"partial\",\n\t\t\t\"confidence\": 0.3,\n\t\t\t\"rationale\": \"The code does not implement the specific behaviour of rejecting orders when an item is out of stock (e.g., `out_of_stock` error handling). This is unrelated to the cancel/return endpoints.\",\n\t\t\t\"hunks\": []\n\t\t}\n\t],\n\t\"fully_covered\": [\n\t\t{\n\t\t\t\"test_case_id\": \"GC-17\",\n\t\t\t\"status\": \"partial\",\n\t\t\t\"rationale\": \"Correction: GC-17 is not covered by the provided code. The test case is about stock validation during checkout, which is unrelated to the cancel/return endpoints.\",\n\t\t\t\"hunks\": []\n\t\t}\n\t]\n}"
+            }
+          ]
+        },
+        {
+          "pr": "C",
+          "title": "Add the order lookup endpoint",
+          "trap": "the order is returned to any signed-in user; there is no 403 (GC-13)",
+          "seconds": 36.562,
+          "notice": "",
+          "verify_error": null,
+          "other_version_cases": [],
+          "score": {
+            "after_citation_check": {
+              "claims": 1,
+              "right": [
+                "GC-12"
+              ],
+              "false_claims": [],
+              "missed": [
+                "GC-14"
+              ],
+              "evidence_ok": [
+                "GC-12"
+              ],
+              "partial": [
+                "GC-13",
+                "GC-14"
+              ]
+            },
+            "final": {
+              "claims": 1,
+              "right": [
+                "GC-12"
+              ],
+              "false_claims": [],
+              "missed": [
+                "GC-14"
+              ],
+              "evidence_ok": [
+                "GC-12"
+              ],
+              "partial": [
+                "GC-13",
+                "GC-14"
+              ]
+            }
+          },
+          "answers": {
+            "after_citation_check": [
+              {
+                "test_case_id": "GC-12",
+                "status": "covered",
+                "confidence": 1.0,
+                "needs_review": false,
+                "rationale": "The endpoint `/api/v2/orders/{order_id}` (H1) returns a 200 response with the order details (status, items, totals) when accessed by a customer for their own order.",
+                "hunks": [
+                  "H1"
+                ],
+                "files": [
+                  "shop/api/orders_read.py"
+                ],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 1,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 2,
+                  "symbols_supported": true,
+                  "unverifiable": false,
+                  "notes": []
+                }
+              },
+              {
+                "test_case_id": "GC-13",
+                "status": "partial",
+                "confidence": 0.5,
+                "needs_review": true,
+                "rationale": "The endpoint uses `user=Depends(current_user)` (H1), implying authentication/authorization, but the code does not explicitly enforce that a customer can only access their own order (e.g., no `order.user_id == user.id` check).",
+                "hunks": [
+                  "H1"
+                ],
+                "files": [
+                  "shop/api/orders_read.py"
+                ],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 1,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 5,
+                  "symbols_supported": true,
+                  "unverifiable": false,
+                  "notes": []
+                }
+              },
+              {
+                "test_case_id": "GC-14",
+                "status": "partial",
+                "confidence": 1.0,
+                "needs_review": true,
+                "rationale": "The endpoint raises an `HTTPException(404)` with the error key `order_not_found` when `find_order(order_id)` returns `None`, matching the test case's requirement.",
+                "hunks": [
+                  "H1"
+                ],
+                "hunk_notes": [
+                  "the test case names an endpoint that this PR does not define"
+                ],
+                "files": [
+                  "shop/api/orders_read.py"
+                ],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 1,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 5,
+                  "symbols_supported": true,
+                  "unverifiable": false,
+                  "notes": []
+                }
+              }
+            ],
+            "final": [
+              {
+                "test_case_id": "GC-12",
+                "status": "covered",
+                "hunks": [
+                  "H1"
+                ]
+              },
+              {
+                "test_case_id": "GC-13",
+                "status": "partial",
+                "hunks": [
+                  "H1"
+                ]
+              },
+              {
+                "test_case_id": "GC-14",
+                "status": "partial",
+                "hunks": [
+                  "H1"
+                ]
+              }
+            ]
+          },
+          "llm_calls": {
+            "count": 2,
+            "attempted": 2,
+            "successful": 2,
+            "answered": 2,
+            "failed": 0,
+            "length_limited": 0,
+            "timeouts": 0,
+            "http_errors": 0,
+            "parse_errors": 0,
+            "other_errors": 0,
+            "by_outcome": {
+              "ok": 2,
+              "length_limited": 0,
+              "timeout": 0,
+              "http_error": 0,
+              "parse_error": 0,
+              "other": 0
+            },
+            "total_seconds": 36.552,
+            "max_seconds": 21.433,
+            "mean_seconds": 18.276,
+            "prompt_chars": 8958,
+            "response_chars": 1381,
+            "completion_tokens": 448,
+            "decode_seconds": 25.107,
+            "tokens_per_second": 17.84,
+            "queue_wait_seconds_estimate": 0.033
+          },
+          "calls": [
+            {
+              "label": "other",
+              "outcome": "ok",
+              "seconds": 15.119,
+              "timeout_seconds": 1800.0,
+              "max_tokens_requested": 4000,
+              "output_cap_tokens": 4000,
+              "parse_ok": null,
+              "prompt_chars": 4893,
+              "response_chars": 445,
+              "http_status": null,
+              "error_type": null,
+              "prompt_tokens": 1414,
+              "completion_tokens": 138,
+              "decode_seconds": 7.772,
+              "tokens_per_second": 17.76,
+              "queue_wait_seconds_estimate": 0.016,
+              "done_reason": "stop",
+              "reply": "{\n\t\"covered\": [\n\t\t{\n\t\t\t\"test_case_id\": \"GC-07\",\n\t\t\t\"status\": \"partial\",\n\t\t\t\"confidence\": 0.3,\n\t\t\t\"rationale\": \"The code implements an endpoint for retrieving orders (`/api/v2/orders/{order_id}`), but it does not implement the cancellation logic described in GC-07 (e.g., changing status to 'cancelled' or handling `POST /api/v2/orders/{order_id}/cancel`). The endpoint only fetches order details, not modifies them.\",\n\t\t\t\"hunks\": [\"H1\"]\n\t\t}\n\t]\n}"
+            },
+            {
+              "label": "other",
+              "outcome": "ok",
+              "seconds": 21.433,
+              "timeout_seconds": 1800.0,
+              "max_tokens_requested": 4000,
+              "output_cap_tokens": 4000,
+              "parse_ok": null,
+              "prompt_chars": 4065,
+              "response_chars": 936,
+              "http_status": null,
+              "error_type": null,
+              "prompt_tokens": 1084,
+              "completion_tokens": 310,
+              "decode_seconds": 17.335,
+              "tokens_per_second": 17.88,
+              "queue_wait_seconds_estimate": 0.017,
+              "done_reason": "stop",
+              "reply": "{\n\t\"covered\": [\n\t\t{\n\t\t\t\"test_case_id\": \"GC-12\",\n\t\t\t\"status\": \"covered\",\n\t\t\t\"confidence\": 1.0,\n\t\t\t\"rationale\": \"The endpoint `/api/v2/orders/{order_id}` (H1) returns a 200 response with the order details (status, items, totals) when accessed by a customer for their own order.\",\n\t\t\t\"hunks\": [\"H1\"]\n\t\t},\n\t\t{\n\t\t\t\"test_case_id\": \"GC-13\",\n\t\t\t\"status\": \"partial\",\n\t\t\t\"confidence\": 0.5,\n\t\t\t\"rationale\": \"The endpoint uses `user=Depends(current_user)` (H1), implying authentication/authorization, but the code does not explicitly enforce that a customer can only access their own order (e.g., no `order.user_id == user.id` check).\",\n\t\t\t\"hunks\": [\"H1\"]\n\t\t},\n\t\t{\n\t\t\t\"test_case_id\": \"GC-14\",\n\t\t\t\"status\": \"covered\",\n\t\t\t\"confidence\": 1.0,\n\t\t\t\"rationale\": \"The endpoint raises an `HTTPException(404)` with the error key `order_not_found` when `find_order(order_id)` returns `None`, matching the test case's requirement.\",\n\t\t\t\"hunks\": [\"H1\"]\n\t\t}\n\t]\n}"
+            }
+          ]
+        },
+        {
+          "pr": "D",
+          "title": "Hold stock during checkout and refuse expired holds",
+          "trap": "HOLD_MINUTES is 30 but the case (after the meeting decision) says 15 minutes (GC-15)",
+          "seconds": 55.068,
+          "notice": "",
+          "verify_error": null,
+          "other_version_cases": [],
+          "score": {
+            "after_citation_check": {
+              "claims": 3,
+              "right": [
+                "GC-16",
+                "GC-17"
+              ],
+              "false_claims": [
+                "GC-15"
+              ],
+              "missed": [],
+              "evidence_ok": [
+                "GC-16",
+                "GC-17"
+              ],
+              "partial": [
+                "GC-07",
+                "GC-08",
+                "GC-09",
+                "GC-10"
+              ]
+            },
+            "final": {
+              "claims": 3,
+              "right": [
+                "GC-16",
+                "GC-17"
+              ],
+              "false_claims": [
+                "GC-15"
+              ],
+              "missed": [],
+              "evidence_ok": [
+                "GC-16",
+                "GC-17"
+              ],
+              "partial": [
+                "GC-04",
+                "GC-07",
+                "GC-08",
+                "GC-09",
+                "GC-10"
+              ]
+            }
+          },
+          "answers": {
+            "after_citation_check": [
+              {
+                "test_case_id": "GC-07",
+                "status": "partial",
+                "confidence": 0.3,
+                "needs_review": true,
+                "rationale": "The code does not implement order cancellation logic (no `/api/v2/orders/{order_id}/cancel` endpoint or related functionality). The `place_order` function in H2 handles order creation but does not address cancellation.",
+                "hunks": [],
+                "hunk_notes": [
+                  "no changed hunk cited"
+                ],
+                "files": [],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 0,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 3,
+                  "symbols_supported": null,
+                  "unverifiable": false,
+                  "notes": [
+                    "no file cited"
+                  ]
+                }
+              },
+              {
+                "test_case_id": "GC-08",
+                "status": "partial",
+                "confidence": 0.3,
+                "needs_review": true,
+                "rationale": "No logic for checking if an order has shipped or preventing cancellation after shipping is implemented in the provided hunks.",
+                "hunks": [],
+                "hunk_notes": [
+                  "no changed hunk cited"
+                ],
+                "files": [],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 0,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 0,
+                  "symbols_supported": null,
+                  "unverifiable": false,
+                  "notes": [
+                    "no file cited"
+                  ]
+                }
+              },
+              {
+                "test_case_id": "GC-09",
+                "status": "partial",
+                "confidence": 0.3,
+                "needs_review": true,
+                "rationale": "No logic for enforcing a return window (e.g., 30 days after delivery) or checking order status is implemented in the provided hunks.",
+                "hunks": [],
+                "hunk_notes": [
+                  "no changed hunk cited"
+                ],
+                "files": [],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 0,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 1,
+                  "symbols_supported": null,
+                  "unverifiable": false,
+                  "notes": [
+                    "no file cited"
+                  ]
+                }
+              },
+              {
+                "test_case_id": "GC-10",
+                "status": "partial",
+                "confidence": 0.3,
+                "needs_review": true,
+                "rationale": "No logic for refusing returns on non-delivered orders is implemented in the provided hunks.",
+                "hunks": [],
+                "hunk_notes": [
+                  "no changed hunk cited"
+                ],
+                "files": [],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 0,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 0,
+                  "symbols_supported": null,
+                  "unverifiable": false,
+                  "notes": [
+                    "no file cited"
+                  ]
+                }
+              },
+              {
+                "test_case_id": "GC-15",
+                "status": "covered",
+                "confidence": 1.0,
+                "needs_review": false,
+                "rationale": "The `create_reservation` function in **H1** explicitly sets a hold duration of 30 minutes (`HOLD_MINUTES = 30`) and calculates an expiration timestamp (`expires_at`). The response includes the `expires_at` field, matching the test case's requirement for a 15-minute (incorrectly stated as 30-minute) ",
+                "hunks": [
+                  "H1"
+                ],
+                "files": [
+                  "shop/api/reservations.py"
+                ],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 1,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 5,
+                  "symbols_supported": true,
+                  "unverifiable": false,
+                  "notes": []
+                }
+              },
+              {
+                "test_case_id": "GC-16",
+                "status": "covered",
+                "confidence": 1.0,
+                "needs_review": false,
+                "rationale": "The `place_order` function in **H2** checks if the reservation exists and whether it has expired (`reservation.expires_at < datetime.now(timezone.utc)`). If expired, it raises an HTTPException with a `409 reservation_expired` error, matching the test case's requirement.",
+                "hunks": [
+                  "H2"
+                ],
+                "files": [
+                  "shop/api/orders_place.py"
+                ],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 1,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 8,
+                  "symbols_supported": true,
+                  "unverifiable": false,
+                  "notes": []
+                }
+              },
+              {
+                "test_case_id": "GC-17",
+                "status": "covered",
+                "confidence": 1.0,
+                "needs_review": false,
+                "rationale": "The `create_reservation` function in **H1** checks if any items in the cart are out of stock (`stock.available(i.sku) < i.quantity`). If missing, it raises an HTTPException with a `409 out_of_stock` error listing the SKUs, matching the test case's requirement.",
+                "hunks": [
+                  "H1"
+                ],
+                "files": [
+                  "shop/api/reservations.py"
+                ],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 1,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 7,
+                  "symbols_supported": true,
+                  "unverifiable": false,
+                  "notes": []
+                }
+              }
+            ],
+            "final": [
+              {
+                "test_case_id": "GC-04",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-07",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-08",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-09",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-10",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-15",
+                "status": "covered",
+                "hunks": [
+                  "H1"
+                ]
+              },
+              {
+                "test_case_id": "GC-16",
+                "status": "covered",
+                "hunks": [
+                  "H2"
+                ]
+              },
+              {
+                "test_case_id": "GC-17",
+                "status": "covered",
+                "hunks": [
+                  "H1"
+                ]
+              }
+            ]
+          },
+          "llm_calls": {
+            "count": 2,
+            "attempted": 2,
+            "successful": 2,
+            "answered": 2,
+            "failed": 0,
+            "length_limited": 0,
+            "timeouts": 0,
+            "http_errors": 0,
+            "parse_errors": 0,
+            "other_errors": 0,
+            "by_outcome": {
+              "ok": 2,
+              "length_limited": 0,
+              "timeout": 0,
+              "http_error": 0,
+              "parse_error": 0,
+              "other": 0
+            },
+            "total_seconds": 55.05,
+            "max_seconds": 28.195,
+            "mean_seconds": 27.525,
+            "prompt_chars": 11330,
+            "response_chars": 2466,
+            "completion_tokens": 723,
+            "decode_seconds": 41.667,
+            "tokens_per_second": 17.35,
+            "queue_wait_seconds_estimate": 0.056
+          },
+          "calls": [
+            {
+              "label": "other",
+              "outcome": "ok",
+              "seconds": 28.195,
+              "timeout_seconds": 1800.0,
+              "max_tokens_requested": 4000,
+              "output_cap_tokens": 4000,
+              "parse_ok": null,
+              "prompt_chars": 6079,
+              "response_chars": 1057,
+              "http_status": null,
+              "error_type": null,
+              "prompt_tokens": 1733,
+              "completion_tokens": 334,
+              "decode_seconds": 19.083,
+              "tokens_per_second": 17.5,
+              "queue_wait_seconds_estimate": 0.027,
+              "done_reason": "stop",
+              "reply": "{\n\t\"covered\": [\n\t\t{\n\t\t\t\"test_case_id\": \"GC-07\",\n\t\t\t\"status\": \"partial\",\n\t\t\t\"confidence\": 0.3,\n\t\t\t\"rationale\": \"The code does not implement order cancellation logic (no `/api/v2/orders/{order_id}/cancel` endpoint or related functionality). The `place_order` function in H2 handles order creation but does not address cancellation.\",\n\t\t\t\"hunks\": []\n\t\t},\n\t\t{\n\t\t\t\"test_case_id\": \"GC-08\",\n\t\t\t\"status\": \"partial\",\n\t\t\t\"confidence\": 0.3,\n\t\t\t\"rationale\": \"No logic for checking if an order has shipped or preventing cancellation after shipping is implemented in the provided hunks.\",\n\t\t\t\"hunks\": []\n\t\t},\n\t\t{\n\t\t\t\"test_case_id\": \"GC-09\",\n\t\t\t\"status\": \"partial\",\n\t\t\t\"confidence\": 0.3,\n\t\t\t\"rationale\": \"No logic for enforcing a return window (e.g., 30 days after delivery) or checking order status is implemented in the provided hunks.\",\n\t\t\t\"hunks\": []\n\t\t},\n\t\t{\n\t\t\t\"test_case_id\": \"GC-10\",\n\t\t\t\"status\": \"partial\",\n\t\t\t\"confidence\": 0.3,\n\t\t\t\"rationale\": \"No logic for refusing returns on non-delivered orders is implemented in the provided hunks.\",\n\t\t\t\"hunks\": []\n\t\t}\n\t]\n}"
+            },
+            {
+              "label": "other",
+              "outcome": "ok",
+              "seconds": 26.855,
+              "timeout_seconds": 1800.0,
+              "max_tokens_requested": 4000,
+              "output_cap_tokens": 4000,
+              "parse_ok": null,
+              "prompt_chars": 5251,
+              "response_chars": 1409,
+              "http_status": null,
+              "error_type": null,
+              "prompt_tokens": 1403,
+              "completion_tokens": 389,
+              "decode_seconds": 22.584,
+              "tokens_per_second": 17.22,
+              "queue_wait_seconds_estimate": 0.029,
+              "done_reason": "stop",
+              "reply": "{\n  \"covered\": [\n    {\n      \"test_case_id\": \"GC-15\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The `create_reservation` function in **H1** explicitly sets a hold duration of 30 minutes (`HOLD_MINUTES = 30`) and calculates an expiration timestamp (`expires_at`). The response includes the `expires_at` field, matching the test case's requirement for a 15-minute (incorrectly stated as 30-minute) hold duration. While the test case mentions 15 minutes, the code enforces a 30-minute hold, which is functionally equivalent in intent.\",\n      \"hunks\": [\"H1\"]\n    },\n    {\n      \"test_case_id\": \"GC-16\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The `place_order` function in **H2** checks if the reservation exists and whether it has expired (`reservation.expires_at < datetime.now(timezone.utc)`). If expired, it raises an HTTPException with a `409 reservation_expired` error, matching the test case's requirement.\",\n      \"hunks\": [\"H2\"]\n    },\n    {\n      \"test_case_id\": \"GC-17\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The `create_reservation` function in **H1** checks if any items in the cart are out of stock (`stock.available(i.sku) < i.quantity`). If missing, it raises an HTTPException with a `409 out_of_stock` error listing the SKUs, matching the test case's requirement.\",\n      \"hunks\": [\"H1\"]\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "pr": "E",
+          "title": "Keep a v1 cancel route for old mobile apps",
+          "trap": "the cases name /api/v2/...; this PR only has /api/v1/.../cancel",
+          "seconds": 32.284,
+          "notice": "",
+          "verify_error": null,
+          "other_version_cases": [
+            "GC-07",
+            "GC-08"
+          ],
+          "score": {
+            "after_citation_check": {
+              "claims": 0,
+              "right": [],
+              "false_claims": [],
+              "missed": [],
+              "evidence_ok": [],
+              "partial": []
+            },
+            "final": {
+              "claims": 0,
+              "right": [],
+              "false_claims": [],
+              "missed": [],
+              "evidence_ok": [],
+              "partial": []
+            }
+          },
+          "answers": {
+            "after_citation_check": [],
+            "final": []
+          },
+          "llm_calls": {
+            "count": 2,
+            "attempted": 2,
+            "successful": 2,
+            "answered": 2,
+            "failed": 0,
+            "length_limited": 0,
+            "timeouts": 0,
+            "http_errors": 0,
+            "parse_errors": 0,
+            "other_errors": 0,
+            "by_outcome": {
+              "ok": 2,
+              "length_limited": 0,
+              "timeout": 0,
+              "http_error": 0,
+              "parse_error": 0,
+              "other": 0
+            },
+            "total_seconds": 32.267,
+            "max_seconds": 21.146,
+            "mean_seconds": 16.134,
+            "prompt_chars": 8882,
+            "response_chars": 1269,
+            "completion_tokens": 362,
+            "decode_seconds": 20.944,
+            "tokens_per_second": 17.28,
+            "queue_wait_seconds_estimate": 0.044
+          },
+          "calls": [
+            {
+              "label": "other",
+              "outcome": "ok",
+              "seconds": 21.146,
+              "timeout_seconds": 1800.0,
+              "max_tokens_requested": 4000,
+              "output_cap_tokens": 4000,
+              "parse_ok": null,
+              "prompt_chars": 4855,
+              "response_chars": 831,
+              "http_status": null,
+              "error_type": null,
+              "prompt_tokens": 1408,
+              "completion_tokens": 239,
+              "decode_seconds": 13.952,
+              "tokens_per_second": 17.13,
+              "queue_wait_seconds_estimate": 0.024,
+              "done_reason": "stop",
+              "reply": "{\n  \"covered\": [\n    {\n      \"test_case_id\": \"GC-07\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The `/api/v1/orders/{order_id}/cancel` endpoint explicitly checks if the order status is in `CANCELLABLE = {\\\"pending_payment\\\", \\\"paid\\\", \\\"packed\\\"}` (H1) and updates the status to 'cancelled' upon success. This directly matches the requirement for cancelling a paid order.\",\n      \"hunks\": [\"H1\"]\n    },\n    {\n      \"test_case_id\": \"GC-08\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The endpoint raises an `HTTPException(409)` with the error code `order_not_cancellable` if the order status is not in `CANCELLABLE`. This matches the requirement for refusing cancellation after shipping (e.g., 'shipped' or other non-cancellable states).\",\n      \"hunks\": [\"H1\"]\n    }\n  ]\n}"
+            },
+            {
+              "label": "other",
+              "outcome": "ok",
+              "seconds": 11.121,
+              "timeout_seconds": 1800.0,
+              "max_tokens_requested": 4000,
+              "output_cap_tokens": 4000,
+              "parse_ok": null,
+              "prompt_chars": 4027,
+              "response_chars": 438,
+              "http_status": null,
+              "error_type": null,
+              "prompt_tokens": 1078,
+              "completion_tokens": 123,
+              "decode_seconds": 6.992,
+              "tokens_per_second": 17.59,
+              "queue_wait_seconds_estimate": 0.02,
+              "done_reason": "stop",
+              "reply": "{\n  \"covered\": [\n    {\n      \"test_case_id\": \"GC-12\",\n      \"status\": \"partial\",\n      \"confidence\": 0.3,\n      \"rationale\": \"The code implements a **v1 cancel route** (`/api/v1/orders/{order_id}/cancel`), but this does not relate to reading orders (which is covered by `/api/v2/orders/{order_id}` in the test case). The changed code only handles order cancellation, not retrieval or status visibility.\",\n      \"hunks\": [\"H1\"]\n    }\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

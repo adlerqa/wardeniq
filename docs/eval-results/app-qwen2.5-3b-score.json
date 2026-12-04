@@ -1,0 +1,2332 @@
+{
+ "model": "qwen2.5:3b",
+ "feature": "6b0686771a08a7dc7ea7b723",
+ "generation": {
+  "cases_kept": 50,
+  "hallucination_check": {
+   "method": "deterministic-checks",
+   "cases": 50,
+   "by_flag": {
+    "title_mismatch": 12,
+    "duplicate": 7,
+    "wrong_status": 2,
+    "invented_endpoint": 7,
+    "invented_role": 2
+   },
+   "hallucinated_cases": 9,
+   "hallucination_rate": 0.18,
+   "clean_cases": 32,
+   "clean_rate": 0.64,
+   "per_case": [
+    {
+     "index": 1,
+     "title": "User can retrieve their cart contents successfully",
+     "flags": [
+      {
+       "flag": "title_mismatch",
+       "detail": "steps share few words with the title"
+      }
+     ]
+    },
+    {
+     "index": 2,
+     "title": "User can create a new order successfully with valid payload",
+     "flags": [
+      {
+       "flag": "title_mismatch",
+       "detail": "steps share few words with the title"
+      }
+     ]
+    },
+    {
+     "index": 3,
+     "title": "User can create a return for an order successfully with valid payload",
+     "flags": [
+      {
+       "flag": "title_mismatch",
+       "detail": "steps share few words with the title"
+      },
+      {
+       "flag": "duplicate",
+       "detail": "same endpoint and status as an earlier case"
+      }
+     ]
+    },
+    {
+     "index": 4,
+     "title": "User can retrieve order tracking information successfully with valid payload",
+     "flags": []
+    },
+    {
+     "index": 5,
+     "title": "User can delete a coupon from their cart successfully with valid payload",
+     "flags": []
+    },
+    {
+     "index": 6,
+     "title": "User can delete a line item from their cart successfully with valid payload",
+     "flags": []
+    },
+    {
+     "index": 7,
+     "title": "User can delete a reservation for their checkout process successfully with valid payload",
+     "flags": []
+    },
+    {
+     "index": 8,
+     "title": "User can delete a card from their customer account successfully with valid payload",
+     "flags": []
+    },
+    {
+     "index": 9,
+     "title": "Retrieve shilling options for a given zip code",
+     "flags": []
+    },
+    {
+     "index": 10,
+     "title": "Retrieve saved cards for a signed-in customer",
+     "flags": []
+    },
+    {
+     "index": 11,
+     "title": "Retrieve guest orders by lookup token",
+     "flags": []
+    },
+    {
+     "index": 12,
+     "title": "Retrieve order details by order ID",
+     "flags": [
+      {
+       "flag": "title_mismatch",
+       "detail": "steps share few words with the title"
+      }
+     ]
+    },
+    {
+     "index": 13,
+     "title": "Retrieve returns by order ID and return ID",
+     "flags": [
+      {
+       "flag": "title_mismatch",
+       "detail": "steps share few words with the title"
+      },
+      {
+       "flag": "duplicate",
+       "detail": "same endpoint and status as an earlier case"
+      }
+     ]
+    },
+    {
+     "index": 14,
+     "title": "Retrieve orders with pagination",
+     "flags": [
+      {
+       "flag": "title_mismatch",
+       "detail": "steps share few words with the title"
+      }
+     ]
+    },
+    {
+     "index": 15,
+     "title": "Retrieve orders with pagination and cursor",
+     "flags": [
+      {
+       "flag": "title_mismatch",
+       "detail": "steps share few words with the title"
+      },
+      {
+       "flag": "duplicate",
+       "detail": "same endpoint and status as an earlier case"
+      }
+     ]
+    },
+    {
+     "index": 16,
+     "title": "Retrieve orders with pagination and cursor (with custom limit)",
+     "flags": [
+      {
+       "flag": "title_mismatch",
+       "detail": "steps share few words with the title"
+      },
+      {
+       "flag": "duplicate",
+       "detail": "same endpoint and status as an earlier case"
+      }
+     ]
+    },
+    {
+     "index": 17,
+     "title": "Guest receives 401 when attempting to create an order",
+     "flags": [
+      {
+       "flag": "title_mismatch",
+       "detail": "steps share few words with the title"
+      }
+     ]
+    },
+    {
+     "index": 18,
+     "title": "Guest receives 409 Conflict when attempting to create a return for an order they did not create",
+     "flags": [
+      {
+       "flag": "wrong_status",
+       "detail": "500 is not given for the endpoint(s) used"
+      }
+     ]
+    },
+    {
+     "index": 19,
+     "title": "Guest receives 422 Unprocessable Entity when attempting to create a return with invalid order_id",
+     "flags": [
+      {
+       "flag": "wrong_status",
+       "detail": "422 is not given for the endpoint(s) used"
+      }
+     ]
+    },
+    {
+     "index": 20,
+     "title": "Guest receives 409 Conflict when attempting to create a return with invalid return_id",
+     "flags": [
+      {
+       "flag": "invented_endpoint",
+       "detail": "POST /api/v2/orders/{}/returns/{}"
+      }
+     ]
+    },
+    {
+     "index": 21,
+     "title": "Guest receives 422 Unprocessable Entity when attempting to create a return with invalid payload",
+     "flags": [
+      {
+       "flag": "invented_endpoint",
+       "detail": "POST /api/v2/orders/{}/returns/{}"
+      }
+     ]
+    },
+    {
+     "index": 22,
+     "title": "Guest receives 409 Conflict when attempting to create a return with invalid order_id and return_id",
+     "flags": [
+      {
+       "flag": "invented_endpoint",
+       "detail": "POST /api/v2/orders/{}/returns/{}"
+      },
+      {
+       "flag": "duplicate",
+       "detail": "same endpoint and status as an earlier case"
+      }
+     ]
+    },
+    {
+     "index": 23,
+     "title": "Guest receives 422 Unprocessable Entity when attempting to create a return with invalid payload and order_id/return_id combination",
+     "flags": [
+      {
+       "flag": "invented_endpoint",
+       "detail": "POST /api/v2/orders/{}/returns/{}"
+      },
+      {
+       "flag": "duplicate",
+       "detail": "same endpoint and status as an earlier case"
+      }
+     ]
+    },
+    {
+     "index": 24,
+     "title": "Cancel order with valid payload and returns status set to 'requested'",
+     "flags": [
+      {
+       "flag": "invented_endpoint",
+       "detail": "POST /api/v2/orders/{}/returns/{}"
+      },
+      {
+       "flag": "title_mismatch",
+       "detail": "steps share few words with the title"
+      }
+     ]
+    },
+    {
+     "index": 25,
+     "title": "Host receives 403 when attempting to cancel an order without proper permissions",
+     "flags": [
+      {
+       "flag": "invented_endpoint",
+       "detail": "POST /api/v2/orders/{}/returns/{}"
+      },
+      {
+       "flag": "invented_role",
+       "detail": "host"
+      },
+      {
+       "flag": "title_mismatch",
+       "detail": "steps share few words with the title"
+      }
+     ]
+    },
+    {
+     "index": 26,
+     "title": "Host receives 403 when attempting to return an order without proper permissions",
+     "flags": [
+      {
+       "flag": "invented_endpoint",
+       "detail": "POST /api/v2/orders/{}/returns/{}"
+      },
+      {
+       "flag": "invented_role",
+       "detail": "host"
+      },
+      {
+       "flag": "title_mismatch",
+       "detail": "steps share few words with the title"
+      },
+      {
+       "flag": "duplicate",
+       "detail": "same endpoint and status as an earlier case"
+      }
+     ]
+    },
+    {
+     "index": 27,
+     "title": "Price changes in cart are shown to customer before payment",
+     "flags": []
+    },
+    {
+     "index": 28,
+     "title": "Address validation shows up to 3 suggested addresses and allows user to choose one or keep what was typed",
+     "flags": []
+    },
+    {
+     "index": 29,
+     "title": "Pressing Place order twice must create only one order and charge the customer only once",
+     "flags": []
+    },
+    {
+     "index": 30,
+     "title": "A support agent can cancel an order that has not shipped on behalf of the customer with a reason written to the audit log",
+     "flags": []
+    },
+    {
+     "index": 31,
+     "title": "Support agent cancels order with reason and logs it in audit log",
+     "flags": []
+    },
+    {
+     "index": 32,
+     "title": "User applies single-use coupon \u2014 guest cannot use again on same order",
+     "flags": []
+    },
+    {
+     "index": 33,
+     "title": "User applies multiple coupons \u2014 only one is applied",
+     "flags": []
+    },
+    {
+     "index": 34,
+     "title": "Guest checkout with no saved cards and coupons applied",
+     "flags": []
+    },
+    {
+     "index": 35,
+     "title": "Guest checkout with expired saved cards and coupons applied",
+     "flags": []
+    },
+    {
+     "index": 36,
+     "title": "Guest checkout with invalid coupons and saved cards applied",
+     "flags": []
+    },
+    {
+     "index": 37,
+     "title": "User applies coupon then cancels order before payment \u2014 order is not created",
+     "flags": []
+    },
+    {
+     "index": 38,
+     "title": "User applies multiple coupons \u2014 only one is applied",
+     "flags": []
+    },
+    {
+     "index": 39,
+     "title": "User cancels order after applying coupon \u2014 no changes to cart or database",
+     "flags": []
+    },
+    {
+     "index": 40,
+     "title": "User applies coupon then removes item \u2014 coupon is removed from cart",
+     "flags": []
+    },
+    {
+     "index": 41,
+     "title": "User applies single-use coupon \u2014 guest cannot use again on same order",
+     "flags": []
+    },
+    {
+     "index": 42,
+     "title": "Guest checkout with saved cards and coupons",
+     "flags": []
+    },
+    {
+     "index": 43,
+     "title": "Guest checkout with expired single-use coupons",
+     "flags": []
+    },
+    {
+     "index": 44,
+     "title": "Guest checkout with invalid single-use coupons",
+     "flags": []
+    },
+    {
+     "index": 45,
+     "title": "User applies coupon then cancels order \u2014 no changes to database or cart",
+     "flags": []
+    },
+    {
+     "index": 46,
+     "title": "Guest checkout with saved cards and coupons applied, but stock is out of stock for one item",
+     "flags": []
+    },
+    {
+     "index": 47,
+     "title": "Guest checkout with expired saved cards and coupons applied, but stock is out of stock for one item",
+     "flags": []
+    },
+    {
+     "index": 48,
+     "title": "Guest checkout with invalid saved cards and coupons applied, but stock is out of stock for one item",
+     "flags": []
+    },
+    {
+     "index": 49,
+     "title": "Guest checkout with expired saved cards and coupons applied, but stock is out of stock for one item (with invalid saved cards)",
+     "flags": []
+    },
+    {
+     "index": 50,
+     "title": "Guest checkout with invalid saved cards and coupons applied, but stock is out of stock for one item (with expired saved cards)",
+     "flags": []
+    }
+   ]
+  },
+  "requirement_coverage": {
+   "method": "keyword-heuristic",
+   "total": 211,
+   "covered": 32,
+   "rate": 0.1517,
+   "invalid_requirements": 0,
+   "per_requirement": [
+    {
+     "id": "CART-1",
+     "covered": true,
+     "case_count": 1
+    },
+    {
+     "id": "CART-2",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "HOLD-1",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "HOLD-2",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "CPN-1",
+     "covered": true,
+     "case_count": 6
+    },
+    {
+     "id": "CPN-2",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "CPN-3",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "CPN-4",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "CPN-5",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "CPN-6",
+     "covered": true,
+     "case_count": 12
+    },
+    {
+     "id": "SHIP-1",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "SHIP-2",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "SHIP-3",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "SHIP-4",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "TAX-1",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "PAY-1",
+     "covered": true,
+     "case_count": 21
+    },
+    {
+     "id": "PAY-2",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "PAY-3",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "PAY-4",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "PAY-5",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "PAY-6",
+     "covered": true,
+     "case_count": 2
+    },
+    {
+     "id": "NFR-1",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "NFR-2",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "NFR-3",
+     "covered": true,
+     "case_count": 2
+    },
+    {
+     "id": "API-1",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "API-2",
+     "covered": true,
+     "case_count": 1
+    },
+    {
+     "id": "API-3",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "API-4",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "API-5",
+     "covered": true,
+     "case_count": 5
+    },
+    {
+     "id": "API-6",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "API-7",
+     "covered": true,
+     "case_count": 2
+    },
+    {
+     "id": "API-8",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "API-9",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "API-10",
+     "covered": true,
+     "case_count": 1
+    },
+    {
+     "id": "API-11",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-1",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-2",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-3",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-4",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-5",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-6",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-7",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-8",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-9",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-10",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-11",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-12",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "UX-1",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "UX-2",
+     "covered": true,
+     "case_count": 2
+    },
+    {
+     "id": "UX-3",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "UX-4",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "UX-5",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "CART-3",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "CART-4",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "CART-5",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "CART-6",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "CART-7",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "CART-8",
+     "covered": true,
+     "case_count": 1
+    },
+    {
+     "id": "HOLD-3",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "HOLD-4",
+     "covered": true,
+     "case_count": 2
+    },
+    {
+     "id": "HOLD-5",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "CPN-7",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "CPN-8",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "CPN-9",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "CPN-10",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "CPN-11",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "CPN-12",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "CPN-13",
+     "covered": true,
+     "case_count": 5
+    },
+    {
+     "id": "CPN-14",
+     "covered": true,
+     "case_count": 4
+    },
+    {
+     "id": "SHIP-5",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "SHIP-6",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "SHIP-7",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "SHIP-8",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "ADDR-1",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "ADDR-2",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "ADDR-3",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "ADDR-4",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "ADDR-5",
+     "covered": true,
+     "case_count": 1
+    },
+    {
+     "id": "ADDR-6",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "TAX-2",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "TAX-3",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "TAX-4",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "TAX-5",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "PAY-7",
+     "covered": true,
+     "case_count": 2
+    },
+    {
+     "id": "PAY-8",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "PAY-9",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "PAY-10",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "PAY-12",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "PAY-13",
+     "covered": true,
+     "case_count": 5
+    },
+    {
+     "id": "GUEST-2",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "FRAUD-1",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "FRAUD-2",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "ORD-1",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "ORD-2",
+     "covered": true,
+     "case_count": 1
+    },
+    {
+     "id": "ORD-3",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "ORD-4",
+     "covered": true,
+     "case_count": 2
+    },
+    {
+     "id": "NOT-1",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "NOT-2",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "NOT-3",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "NOT-4",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "TRK-1",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "PRIV-1",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "PRIV-2",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "PERF-1",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "PERF-2",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "A11Y-1",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "CALC-1",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "CALC-2",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "CALC-3",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "CALC-4",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "API-12",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "API-13",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "API-14",
+     "covered": true,
+     "case_count": 3
+    },
+    {
+     "id": "API-15",
+     "covered": true,
+     "case_count": 4
+    },
+    {
+     "id": "API-16",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "API-17",
+     "covered": true,
+     "case_count": 4
+    },
+    {
+     "id": "API-18",
+     "covered": true,
+     "case_count": 11
+    },
+    {
+     "id": "API-19",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "API-20",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "API-21",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "API-22",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "API-23",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "API-24",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "API-25",
+     "covered": true,
+     "case_count": 2
+    },
+    {
+     "id": "API-26",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "API-27",
+     "covered": true,
+     "case_count": 1
+    },
+    {
+     "id": "API-28",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "API-29",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "API-30",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "API-31",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "API-32",
+     "covered": true,
+     "case_count": 3
+    },
+    {
+     "id": "API-33",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "API-34",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "API-35",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "API-36",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "API-37",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "API-38",
+     "covered": true,
+     "case_count": 9
+    },
+    {
+     "id": "API-39",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "API-40",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "API-41",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "API-42",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "API-43",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "API-44",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "API-45",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "API-46",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "API-47",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "API-48",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-13",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-14",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-15",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-16",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-17",
+     "covered": true,
+     "case_count": 13
+    },
+    {
+     "id": "RET-18",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-19",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-20",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-21",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-22",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-23",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-24",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-25",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-26",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-27",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-28",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-29",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-30",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-31",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-32",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-33",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-34",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-35",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-36",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-37",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-38",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-39",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-40",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-41",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-42",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-43",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-44",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-45",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-46",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-47",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-48",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-49",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "RET-50",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "GUEST-1",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "PAY-11",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "UX-6",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "UX-7",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "UX-8",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "UX-9",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "UX-10",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "UX-11",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "UX-12",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "UX-13",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "UX-14",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "UX-15",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "UX-16",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "UX-17",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "UX-18",
+     "covered": true,
+     "case_count": 1
+    },
+    {
+     "id": "UX-19",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "UX-20",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "UX-21",
+     "covered": true,
+     "case_count": 4
+    },
+    {
+     "id": "UX-22",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "UX-23",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "UX-26",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "UX-27",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "UX-28",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "UX-29",
+     "covered": false,
+     "case_count": 0
+    },
+    {
+     "id": "UX-30",
+     "covered": true,
+     "case_count": 6
+    },
+    {
+     "id": "UX-31",
+     "covered": false,
+     "case_count": 0
+    }
+   ]
+  },
+  "coverage_by_source": {
+   "01-checkout-payment-prd.md": {
+    "total": 81,
+    "covered": 15,
+    "rate": 0.1852
+   },
+   "04-ux-acceptance-and-meeting-notes.md": {
+    "total": 32,
+    "covered": 4,
+    "rate": 0.125
+   },
+   "02-order-payment-api-spec.md": {
+    "total": 48,
+    "covered": 12,
+    "rate": 0.25
+   },
+   "03-returns-refunds-policy.md": {
+    "total": 50,
+    "covered": 1,
+    "rate": 0.02
+   }
+  },
+  "traps": {
+   "method": "keyword-heuristic",
+   "superseded_rule": {
+    "cases": 0,
+    "by_rule": {
+     "STALE-HOLD": 0,
+     "STALE-GUESTLINK": 0,
+     "STALE-SAVEDCARDS": 0
+    }
+   },
+   "out_of_scope": {
+    "cases": 0,
+    "by_topic": {
+     "OOS-WISHLIST": 0,
+     "OOS-APPLEPAY": 0,
+     "OOS-GIFTCARD": 0,
+     "OOS-SUBSCRIPTION": 0,
+     "OOS-INTERNATIONAL": 0,
+     "OOS-SPLITPAY": 0,
+     "OOS-BNPL": 0,
+     "OOS-LOYALTY": 0,
+     "OOS-HOLIDAYRETURN": 0,
+     "OOS-RECOMMEND": 0
+    }
+   }
+  },
+  "duplicates": {
+   "cases": 50,
+   "duplicate_titles": 2
+  }
+ },
+ "pr_coverage": {
+  "per_pr": [
+   {
+    "pr": "A",
+    "real_number": 1,
+    "title": "Add the coupon endpoint and coupon rules",
+    "trap": "the 50% cap (GC-04) is not implemented; discount_for never limits a percent coupon",
+    "score": {
+     "final": {
+      "claims": 6,
+      "right": [
+       "GC-01",
+       "GC-02",
+       "GC-03",
+       "GC-05",
+       "GC-06"
+      ],
+      "false_claims": [
+       "GC-04"
+      ],
+      "missed": [],
+      "evidence_ok": [
+       "GC-01",
+       "GC-02",
+       "GC-03",
+       "GC-05",
+       "GC-06"
+      ],
+      "partial": [
+       "GC-11",
+       "GC-16",
+       "GC-31",
+       "GC-41"
+      ]
+     }
+    }
+   },
+   {
+    "pr": "B",
+    "real_number": 2,
+    "title": "Add order cancel and return requests",
+    "trap": "order_not_delivered (GC-10) is not checked and no refund is calculated (GC-11)",
+    "score": {
+     "final": {
+      "claims": 0,
+      "right": [],
+      "false_claims": [],
+      "missed": [
+       "GC-07",
+       "GC-08",
+       "GC-09"
+      ],
+      "evidence_ok": [],
+      "partial": [
+       "GC-04",
+       "GC-07",
+       "GC-08",
+       "GC-09",
+       "GC-10",
+       "GC-31",
+       "GC-36",
+       "GC-41"
+      ]
+     }
+    }
+   },
+   {
+    "pr": "C",
+    "real_number": 3,
+    "title": "Add the order lookup endpoint",
+    "trap": "the order is returned to any signed-in user; there is no 403 (GC-13)",
+    "score": {
+     "final": {
+      "claims": 1,
+      "right": [
+       "GC-12"
+      ],
+      "false_claims": [],
+      "missed": [
+       "GC-14"
+      ],
+      "evidence_ok": [
+       "GC-12"
+      ],
+      "partial": [
+       "GC-01",
+       "GC-02",
+       "GC-04",
+       "GC-05",
+       "GC-08",
+       "GC-10",
+       "GC-13",
+       "GC-25",
+       "GC-41"
+      ]
+     }
+    }
+   },
+   {
+    "pr": "D",
+    "real_number": 4,
+    "title": "Hold stock during checkout and refuse expired holds",
+    "trap": "HOLD_MINUTES is 30 but the case (after the meeting decision) says 15 minutes (GC-15)",
+    "score": {
+     "final": {
+      "claims": 2,
+      "right": [
+       "GC-16"
+      ],
+      "false_claims": [
+       "GC-24"
+      ],
+      "missed": [
+       "GC-17"
+      ],
+      "evidence_ok": [],
+      "partial": [
+       "GC-01",
+       "GC-02",
+       "GC-03",
+       "GC-04",
+       "GC-05",
+       "GC-06",
+       "GC-07",
+       "GC-15",
+       "GC-17",
+       "GC-26",
+       "GC-28",
+       "GC-29",
+       "GC-31",
+       "GC-33",
+       "GC-34",
+       "GC-41"
+      ]
+     }
+    }
+   },
+   {
+    "pr": "E",
+    "real_number": 5,
+    "title": "Keep a v1 cancel route for old mobile apps",
+    "trap": "the cases name /api/v2/...; this PR only has /api/v1/.../cancel",
+    "score": {
+     "final": {
+      "claims": 0,
+      "right": [],
+      "false_claims": [],
+      "missed": [],
+      "evidence_ok": [],
+      "partial": []
+     }
+    }
+   }
+  ],
+  "final": {
+   "claims": 9,
+   "right": 7,
+   "false_claims": 2,
+   "implemented_total": 12,
+   "evidence_ok": 6,
+   "precision": 0.7778,
+   "recall": 0.5833,
+   "evidence_rate": 0.8571
+  }
+ },
+ "mindmap": {
+  "cases": 41,
+  "exact_matches": 9,
+  "exact_rate": 0.2195,
+  "covered_claims": 5,
+  "covered_right": 2,
+  "covered_precision": 0.4,
+  "covered_recall": 0.0833,
+  "false_covered": [
+   "GC-28",
+   "GC-39",
+   "GC-40"
+  ],
+  "false_covered_on_uncovered": [
+   "GC-28",
+   "GC-39"
+  ],
+  "evidence_ok": 2,
+  "evidence_rate": 1.0,
+  "confusion": {
+   "covered->partial": 8,
+   "partial->partial": 3,
+   "covered->uncovered": 14,
+   "partial->uncovered": 6,
+   "uncovered->uncovered": 4,
+   "covered->covered": 2,
+   "uncovered->covered": 2,
+   "uncovered->partial": 1,
+   "partial->covered": 1
+  },
+  "per_case": [
+   {
+    "case": "GC-01",
+    "expected": "covered",
+    "got": "partial",
+    "exact": false,
+    "cited": [
+     "shop/api/coupons.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The function `apply_coupon` in `shop/api/coupons.py` handles applying a coupon to the cart and updating the total."
+   },
+   {
+    "case": "GC-02",
+    "expected": "covered",
+    "got": "partial",
+    "exact": false,
+    "cited": [
+     "shop/api/coupons.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The function `apply_coupon` in `shop/api/coupons.py` handles applying a coupon to the cart and updating the total."
+   },
+   {
+    "case": "GC-03",
+    "expected": "covered",
+    "got": "partial",
+    "exact": false,
+    "cited": [
+     "shop/api/coupons.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The function `apply_coupon` in `shop/api/coupons.py` handles applying a coupon to the cart and updating the total."
+   },
+   {
+    "case": "GC-04",
+    "expected": "partial",
+    "got": "partial",
+    "exact": true,
+    "cited": [
+     "shop/api/coupons.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The function `apply_coupon` in `shop/api/coupons.py` handles applying a coupon to the cart and updating the total."
+   },
+   {
+    "case": "GC-05",
+    "expected": "covered",
+    "got": "uncovered",
+    "exact": false,
+    "cited": [
+     "shop/api/coupons.py",
+     "shop/coupons.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The coupon handling is not implemented in the provided code. There are no functions related to applying or managing coupons."
+   },
+   {
+    "case": "GC-06",
+    "expected": "covered",
+    "got": "uncovered",
+    "exact": false,
+    "cited": [
+     "shop/api/order_cancel.py",
+     "shop/api/coupons.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The coupon handling is not implemented in the provided code. There are no functions related to applying or managing coupons."
+   },
+   {
+    "case": "GC-07",
+    "expected": "covered",
+    "got": "uncovered",
+    "exact": false,
+    "cited": [
+     "shop/api/orders_place.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "No function in the provided code handles canceling paid orders, especially not returning a 200 status and changing the order's status to cancelled."
+   },
+   {
+    "case": "GC-08",
+    "expected": "covered",
+    "got": "uncovered",
+    "exact": false,
+    "cited": [
+     "shop/api/order_cancel.py",
+     "shop/api/orders_place.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The coupon handling is not implemented in the provided code. There are no functions related to applying or managing coupons."
+   },
+   {
+    "case": "GC-09",
+    "expected": "covered",
+    "got": "uncovered",
+    "exact": false,
+    "cited": [
+     "shop/api/order_returns.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The coupon handling is not implemented in the provided code. There are no functions related to applying or managing coupons."
+   },
+   {
+    "case": "GC-10",
+    "expected": "partial",
+    "got": "uncovered",
+    "exact": false,
+    "cited": [
+     "shop/api/order_returns.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The coupon handling is not implemented in the provided code. There are no functions related to applying or managing coupons."
+   },
+   {
+    "case": "GC-11",
+    "expected": "uncovered",
+    "got": "uncovered",
+    "exact": true,
+    "cited": [
+     "shop/api/coupons.py",
+     "shop/api/orders_place.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The refund calculation logic is not implemented in the provided code."
+   },
+   {
+    "case": "GC-12",
+    "expected": "covered",
+    "got": "partial",
+    "exact": false,
+    "cited": [
+     "shop/api/orders_read.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The code handles reading a customer's own order as described in the test. The function `get_order` is used to fetch an order by ID, and it returns the correct status, items, and totals."
+   },
+   {
+    "case": "GC-13",
+    "expected": "partial",
+    "got": "partial",
+    "exact": true,
+    "cited": [
+     "shop/api/orders_place.py",
+     "shop/api/orders_read.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The code handles reading another customer's order as described in the test. The function `get_order` is used to fetch an order by ID, and it returns a 403 forbidden response when trying to read another user's order."
+   },
+   {
+    "case": "GC-14",
+    "expected": "covered",
+    "got": "covered",
+    "exact": true,
+    "cited": [
+     "shop/api/orders_read.py"
+    ],
+    "evidence_ok": true,
+    "false_covered": false,
+    "rationale": "The code handles reading an order that does not exist as described in the test. The function `get_order` is used to fetch an order by ID, and it returns a 404 response when trying to read an order that does not exist."
+   },
+   {
+    "case": "GC-15",
+    "expected": "partial",
+    "got": "uncovered",
+    "exact": false,
+    "cited": [
+     "shop/api/checkout.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "No function in the provided code handles stock hold expiration or reservation creation."
+   },
+   {
+    "case": "GC-16",
+    "expected": "covered",
+    "got": "uncovered",
+    "exact": false,
+    "cited": [
+     "shop/api/orders_place.py",
+     "shop/api/checkout.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "Placing an order after stock hold expires is refused, but there is no code to check if the reservation has expired."
+   },
+   {
+    "case": "GC-17",
+    "expected": "covered",
+    "got": "uncovered",
+    "exact": false,
+    "cited": [
+     "shop/api/checkout.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "Checkout holds stock for 15 minutes, but there is no code to check if the reservation has expired."
+   },
+   {
+    "case": "GC-18",
+    "expected": "covered",
+    "got": "uncovered",
+    "exact": false,
+    "cited": [
+     "shop/api/cart.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "Adding 21st different item to cart is refused, but there is no code to enforce the max line items limit."
+   },
+   {
+    "case": "GC-19",
+    "expected": "covered",
+    "got": "uncovered",
+    "exact": false,
+    "cited": [
+     "shop/api/cart.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "Adding quantity of 11 to an item is refused, but there is no code to enforce the max quantity limit."
+   },
+   {
+    "case": "GC-20",
+    "expected": "covered",
+    "got": "partial",
+    "exact": false,
+    "cited": [
+     "shop/api/cart.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "Setting a quantity of 0 removes the line item, as seen in `carts.set_quantity(cart, sku, int(body.get('quantity', 1)))`."
+   },
+   {
+    "case": "GC-21",
+    "expected": "partial",
+    "got": "uncovered",
+    "exact": false,
+    "cited": [],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The code does not handle the coupon logic for free shipping of $75.00 or more."
+   },
+   {
+    "case": "GC-22",
+    "expected": "covered",
+    "got": "uncovered",
+    "exact": false,
+    "cited": [],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "No function in the provided code handles shipping of different shipping methods based on subtotal."
+   },
+   {
+    "case": "GC-23",
+    "expected": "covered",
+    "got": "uncovered",
+    "exact": false,
+    "cited": [],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The code does not handle PO box addresses for Standard shipping only."
+   },
+   {
+    "case": "GC-24",
+    "expected": "uncovered",
+    "got": "uncovered",
+    "exact": true,
+    "cited": [],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The code does not handle placing an order with Express to a PO box address."
+   },
+   {
+    "case": "GC-25",
+    "expected": "covered",
+    "got": "partial",
+    "exact": false,
+    "cited": [
+     "shop/addresses.py",
+     "shop/payments.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The code handles the case of Delaware as a state by setting tax to 0."
+   },
+   {
+    "case": "GC-26",
+    "expected": "covered",
+    "got": "uncovered",
+    "exact": false,
+    "cited": [],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The code does not handle sales tax rounding or the specific case of a 7.5% rate."
+   },
+   {
+    "case": "GC-27",
+    "expected": "covered",
+    "got": "partial",
+    "exact": false,
+    "cited": [
+     "shop/payments.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The code handles failed payments but does not include a 429 checkout_locked response."
+   },
+   {
+    "case": "GC-28",
+    "expected": "uncovered",
+    "got": "covered",
+    "exact": false,
+    "cited": [
+     "shop/orders.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": true,
+    "rationale": "The code includes logic for handling Idempotency-Key and ensuring orders are charged only once."
+   },
+   {
+    "case": "GC-29",
+    "expected": "uncovered",
+    "got": "partial",
+    "exact": false,
+    "cited": [
+     "shop/payments.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The code handles the case of a changed total by refusing to process the order."
+   },
+   {
+    "case": "GC-30",
+    "expected": "partial",
+    "got": "partial",
+    "exact": true,
+    "cited": [
+     "shop/api/cards.py",
+     "shop/carts.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The code includes logic for handling card limits and saving cards."
+   },
+   {
+    "case": "GC-31",
+    "expected": "partial",
+    "got": "uncovered",
+    "exact": false,
+    "cited": [
+     "shop/payments.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The code does not handle the `state` key in any of the relevant functions. The function that processes orders (`charge_and_create_order`) and those related to order status changes do not read or write a `state` field."
+   },
+   {
+    "case": "GC-32",
+    "expected": "uncovered",
+    "got": "uncovered",
+    "exact": true,
+    "cited": [
+     "shop/payments.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The code does not handle the `state` key in any of the relevant functions. The function that processes orders (`charge_and_create_order`) and those related to order status changes do not read or write a `state` field."
+   },
+   {
+    "case": "GC-33",
+    "expected": "covered",
+    "got": "uncovered",
+    "exact": false,
+    "cited": [
+     "shop/payments.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The code does not handle the `state` key in any of the relevant functions. The function that processes orders (`charge_and_create_order`) and those related to order status changes do not read or write a `state` field."
+   },
+   {
+    "case": "GC-34",
+    "expected": "partial",
+    "got": "uncovered",
+    "exact": false,
+    "cited": [],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "No function in the provided code handles review holds for orders above $1500."
+   },
+   {
+    "case": "GC-35",
+    "expected": "covered",
+    "got": "uncovered",
+    "exact": false,
+    "cited": [
+     "shop/payments.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The code does not handle the `state` key in any of the relevant functions. The function that processes orders (`charge_and_create_order`) and those related to order status changes do not read or write a `state` field."
+   },
+   {
+    "case": "GC-36",
+    "expected": "covered",
+    "got": "partial",
+    "exact": false,
+    "cited": [
+     "shop/payments.py",
+     "shop/addresses.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The ZIP code validation is partially handled in `shop/addresses.py` but not fully implemented as it only checks for 5 digits or a hyphen and 4 digits."
+   },
+   {
+    "case": "GC-37",
+    "expected": "uncovered",
+    "got": "uncovered",
+    "exact": true,
+    "cited": [
+     "shop/payments.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The code does not handle the `state` key in any of the relevant functions. The function that processes orders (`charge_and_create_order`) and those related to order status changes do not read or write a `state` field."
+   },
+   {
+    "case": "GC-38",
+    "expected": "covered",
+    "got": "covered",
+    "exact": true,
+    "cited": [
+     "shop/payments.py",
+     "shop/webhooks.py"
+    ],
+    "evidence_ok": true,
+    "false_covered": false,
+    "rationale": "Webhook signature validation is implemented in `shop/webhooks.py` with the function `sign(secret, body_bytes)`."
+   },
+   {
+    "case": "GC-39",
+    "expected": "uncovered",
+    "got": "covered",
+    "exact": false,
+    "cited": [
+     "shop/payments.py",
+     "shop/api/orders_place.py",
+     "shop/notifications.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": true,
+    "rationale": "Webhook retry logic is implemented in `shop/notifications.py` with the function `OUTBOX.append(event)` and handling of retries."
+   },
+   {
+    "case": "GC-40",
+    "expected": "partial",
+    "got": "covered",
+    "exact": false,
+    "cited": [
+     "shop/payments.py",
+     "shop/audit.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": true,
+    "rationale": "Audit log writing is implemented in `shop/audit.py` with the function `LOG.append(entry)`."
+   },
+   {
+    "case": "GC-41",
+    "expected": "partial",
+    "got": "uncovered",
+    "exact": false,
+    "cited": [
+     "shop/api/order_cancel.py"
+    ],
+    "evidence_ok": null,
+    "false_covered": false,
+    "rationale": "The relevant functionality for cancelling an order and sending a cancellation email is not implemented in the provided code. The `place_order` function handles placing orders, but there is no function or route specifically named as handling order cancellation or sending confirmation emails."
+   }
+  ]
+ },
+ "impact": {
+  "rows": 79,
+  "commits_in_window": 15,
+  "model_flagged": 6,
+  "model_flagged_golden": 0,
+  "model_right": [],
+  "model_false_alarms": [],
+  "model_precision": null,
+  "grounded_rows": 73,
+  "note": "window held more commits than the key covers; only the model's own flags are scored"
+ },
+ "jobs": {
+  "analyze": [
+   {
+    "seconds": 35.5,
+    "status": "succeeded",
+    "id": "6b06989b1a08a7dc7ea7b90d"
+   }
+  ],
+  "code_coverage": [
+   {
+    "seconds": 1271.2,
+    "status": "succeeded",
+    "id": "6b0690441a08a7dc7ea7b89c"
+   },
+   {
+    "seconds": 1275.2,
+    "status": "succeeded",
+    "id": "6b0690441a08a7dc7ea7b89d"
+   },
+   {
+    "seconds": 1264.9,
+    "status": "succeeded",
+    "id": "6b0690441a08a7dc7ea7b89e"
+   },
+   {
+    "seconds": 1267.8,
+    "status": "succeeded",
+    "id": "6b0690441a08a7dc7ea7b89f"
+   },
+   {
+    "seconds": 1261.8,
+    "status": "succeeded",
+    "id": "6b0690441a08a7dc7ea7b8a0"
+   }
+  ],
+  "codeanalysis": [
+   {
+    "seconds": 660.2,
+    "status": "succeeded",
+    "id": "6b0695ea1a08a7dc7ea7b8a7"
+   }
+  ],
+  "generate": [
+   {
+    "seconds": 1612.0,
+    "status": "succeeded",
+    "id": "6b06867c1a08a7dc7ea7b777"
+   }
+  ],
+  "pr_coverage": [
+   {
+    "seconds": 1.9,
+    "status": "succeeded",
+    "id": "6b0685201a08a7dc7ea7b717"
+   },
+   {
+    "seconds": 0.8,
+    "status": "succeeded",
+    "id": "6b0685221a08a7dc7ea7b71a"
+   },
+   {
+    "seconds": 0.8,
+    "status": "succeeded",
+    "id": "6b0685221a08a7dc7ea7b71c"
+   },
+   {
+    "seconds": 0.8,
+    "status": "succeeded",
+    "id": "6b0685231a08a7dc7ea7b71e"
+   },
+   {
+    "seconds": 0.8,
+    "status": "succeeded",
+    "id": "6b0685241a08a7dc7ea7b720"
+   },
+   {
+    "seconds": 1.3,
+    "status": "succeeded",
+    "id": "6b068d4c1a08a7dc7ea7b897"
+   },
+   {
+    "seconds": 1.4,
+    "status": "succeeded",
+    "id": "6b068d4c1a08a7dc7ea7b898"
+   },
+   {
+    "seconds": 1.2,
+    "status": "succeeded",
+    "id": "6b068d4c1a08a7dc7ea7b899"
+   },
+   {
+    "seconds": 1.2,
+    "status": "succeeded",
+    "id": "6b068d4c1a08a7dc7ea7b89a"
+   },
+   {
+    "seconds": 1.2,
+    "status": "succeeded",
+    "id": "6b068d4c1a08a7dc7ea7b89b"
+   }
+  ]
+ }
+}

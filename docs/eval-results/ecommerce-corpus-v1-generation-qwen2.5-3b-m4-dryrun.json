@@ -1,0 +1,1775 @@
+{
+  "status": "finished",
+  "repeats_planned": 1,
+  "meta": {
+    "tool": "scripts/eval_generation.py",
+    "schema_version": 1,
+    "timestamp_utc": "2026-11-24T10:28:26+00:00",
+    "command": "python scripts/eval_generation.py --corpus ecommerce --model qwen2.5:3b --ollama-url http://127.0.0.1:11434 --repeats 1 --call-timeout 1800 --capture-replies --mongo-uri <redacted> --note dry run, native Ollama 0.31.1 on Apple M4 (Metal) --out /private/tmp/claude-501/-Users-samyak-dev-work-wardeniq/7ef53e12-58aa-41ba-948c-8e01206a008c/scratchpad/dry/gen-qwen2.5-3b.json",
+    "git": {
+      "sha": "a79bbff6edf6e357791f2e4593fb656f1807767d",
+      "dirty": true
+    },
+    "provider": "ollama",
+    "model": "qwen2.5:3b",
+    "model_digest": "357c53fb659c",
+    "embed_model": "nomic-embed-text",
+    "embed_model_digest": "0a109f422b47",
+    "embed_dim": 768,
+    "corpus": {
+      "corpus": "ecommerce",
+      "dir": "examples/ecommerce-benchmark",
+      "documents": [
+        {
+          "name": "01-checkout-payment-prd.md",
+          "sha256": "e5440ae033ad249da586695e9ccffd7a19dfa1f88c74508a419b7d5b5ae6990c",
+          "bytes": 3635
+        },
+        {
+          "name": "02-order-payment-api-spec.md",
+          "sha256": "54c0899887bce1371a5700f41509db79350cb25fd42ab65928fe70033da7f389",
+          "bytes": 3662
+        },
+        {
+          "name": "03-returns-refunds-policy.md",
+          "sha256": "08d618370706672c5f17fe074f613b16dd3eea568afa0f6485dc7bac8c5c54e7",
+          "bytes": 2340
+        },
+        {
+          "name": "04-ux-acceptance-and-meeting-notes.md",
+          "sha256": "5220407e7e6217d79924330428266c6bb4cbf57d47ec77f6bdf750e2a0c279a6",
+          "bytes": 2122
+        }
+      ],
+      "sha256": "f65a2456db53570a46bf2a135871801f90bdd70b49c790d6cddfc69531100e97",
+      "bytes": 11759,
+      "feature_name": "Checkout & Order Management",
+      "path": "examples/ecommerce-benchmark"
+    },
+    "fixture_sha256": "47f41f8dc1bbdd2b41124ba67f6c6ecb4ae4ed40e9ad4a0e998a84079bea1a6c",
+    "run_parameters": {
+      "repeats": 1,
+      "seed_base": 42,
+      "seed_rule": "seed_base + repeat - 1",
+      "total": 30,
+      "num_ctx_cap": 8192,
+      "call_timeout_seconds": 1800.0,
+      "call_timeout_mode": "override",
+      "output_cap_mode": "pipeline",
+      "output_cap_tokens": null,
+      "output_cap_rule": "each call's own max_tokens is sent to Ollama as num_predict"
+    },
+    "hardware": {
+      "platform": "macOS-26.3.1-arm64-arm-64bit-Mach-O",
+      "machine": "arm64",
+      "python": "3.14.6",
+      "cpu_count": 10,
+      "cpu": "Apple M4",
+      "ram_gb": 16.0
+    },
+    "runtime": {
+      "ollama_version": "0.31.1",
+      "ollama_host": "127.0.0.1",
+      "mongo_version": "7.0.37",
+      "note": "dry run, native Ollama 0.31.1 on Apple M4 (Metal)"
+    },
+    "finished_utc": "2026-11-24T10:43:31+00:00"
+  },
+  "runs": [
+    {
+      "repeat": 1,
+      "seed": 42,
+      "database": "wardeniq_eval_20261124T102826_951717_r1",
+      "ok": true,
+      "complete": true,
+      "error": null,
+      "completeness": {
+        "complete": true,
+        "reasons": [],
+        "notes": [
+          "2 model call(s) stopped at the output token cap (the model's response; reported, not disqualifying)"
+        ],
+        "attempted_calls": 9,
+        "answered_calls": 9,
+        "successful_calls": 7,
+        "failed_calls": 2,
+        "length_limited_count": 2,
+        "timeout_count": 0,
+        "http_error_count": 0,
+        "parse_error_count": 0,
+        "other_error_count": 0,
+        "pipeline_error_count": 0
+      },
+      "timings": {
+        "ingest_seconds": 8.099,
+        "pipeline_seconds": 897.616,
+        "total_seconds": 905.715
+      },
+      "runtime": {
+        "wall_clock_seconds": 905.715,
+        "decode_seconds": 819.391,
+        "completion_tokens": 28965,
+        "tokens_per_second": 35.35,
+        "queue_wait_seconds_estimate": 0.202,
+        "call_timeout_seconds": 1800.0,
+        "call_timeout_mode": "override",
+        "output_cap_mode": "pipeline",
+        "output_cap_tokens": null,
+        "length_limited_calls": 2,
+        "wall_clock_includes_timeout_waits": false,
+        "complete": true
+      },
+      "ingest": {
+        "summary_source": "model",
+        "summary_chars": 583,
+        "summary": "In the Checkout & Order Management feature of ShopLane, customers can add up to 20 items per cart. Changes in quantity or removal of items trigger immediate recalculations of totals without page reloads. Coupons are applied once per order and must meet certain conditions for validity. Orders can be paid via credit/debit card or digital wallet, with payment attempts limited to three before checkout is locked for 15 minutes. The API supports adding items to the cart, applying coupons, starting checkout reservations, and placing orders, ensuring secure and efficient transactions.",
+        "chunks": 12
+      },
+      "pipeline": {
+        "cases_new": 13,
+        "cases_reused": 0,
+        "steps_new": 17,
+        "steps_reused": 16,
+        "by_type": {
+          "api": {
+            "new": 8,
+            "reused": 0
+          },
+          "ui": {
+            "new": 0,
+            "reused": 0
+          },
+          "functional": {
+            "new": 4,
+            "reused": 0
+          },
+          "e2e": {
+            "new": 1,
+            "reused": 0
+          },
+          "nfr": {
+            "new": 0,
+            "reused": 0
+          }
+        },
+        "discovered_api_count": 8,
+        "rag_gap_count": 7,
+        "errors": []
+      },
+      "filter": {
+        "available": true,
+        "generated": 52,
+        "persisted": 13,
+        "rejected": 39,
+        "persisted_rate": 0.25,
+        "rejected_rate": 0.75,
+        "reasons": {
+          "exemplar-copy": {
+            "count": 1,
+            "rate": 0.0192
+          },
+          "hybrid-scaffold": {
+            "count": 9,
+            "rate": 0.1731
+          },
+          "no-source-grounding": {
+            "count": 0,
+            "rate": 0.0
+          },
+          "duplicate": {
+            "count": 24,
+            "rate": 0.4615
+          },
+          "edge-suppressed": {
+            "count": 0,
+            "rate": 0.0
+          }
+        },
+        "other_reasons": {
+          "ui-rule-not-in-documents": 5
+        },
+        "ignored_reason_entries": [],
+        "reasons_sum_matches_rejected": true
+      },
+      "requirement_gaps": {
+        "count": 7,
+        "items": [
+          "ShopLane ships to the 50 United States only.",
+          "ShopLane never stores or logs a full card number or a card security code.",
+          "The 61st request in the same minute gets 429 with the error code \"rate_limited\" and a \"Retry-After\" header that tells the client how many seconds to wait.",
+          "Nothing is refunded before the warehouse has received the item.",
+          "It is never paid as cash, store credit or a different card.",
+          "Checkout locked after 3 failed payments: \"Too many attempts.",
+          "Open question: should Apple Pay be offered?"
+        ]
+      },
+      "requirement_coverage": {
+        "method": "keyword-heuristic",
+        "total": 52,
+        "covered": 6,
+        "rate": 0.1154,
+        "uncovered_ids": [
+          "CART-1",
+          "CART-2",
+          "HOLD-1",
+          "HOLD-2",
+          "CPN-1",
+          "CPN-2",
+          "CPN-4",
+          "CPN-6",
+          "SHIP-1",
+          "SHIP-2",
+          "SHIP-3",
+          "SHIP-4",
+          "TAX-1",
+          "PAY-1",
+          "PAY-2",
+          "PAY-3",
+          "PAY-4",
+          "PAY-5",
+          "NFR-1",
+          "NFR-2",
+          "NFR-3",
+          "API-1",
+          "API-3",
+          "API-5",
+          "API-6",
+          "API-7",
+          "API-8",
+          "API-9",
+          "API-10",
+          "API-11",
+          "RET-2",
+          "RET-3",
+          "RET-4",
+          "RET-5",
+          "RET-6",
+          "RET-7",
+          "RET-8",
+          "RET-9",
+          "RET-10",
+          "RET-11",
+          "RET-12",
+          "UX-1",
+          "UX-2",
+          "UX-3",
+          "UX-4",
+          "UX-5"
+        ],
+        "invalid_requirements": 0,
+        "per_requirement": [
+          {
+            "id": "CART-1",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "CART-2",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "HOLD-1",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "HOLD-2",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "CPN-1",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "CPN-2",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "CPN-3",
+            "covered": true,
+            "case_count": 1
+          },
+          {
+            "id": "CPN-4",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "CPN-5",
+            "covered": true,
+            "case_count": 1
+          },
+          {
+            "id": "CPN-6",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "SHIP-1",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "SHIP-2",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "SHIP-3",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "SHIP-4",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "TAX-1",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "PAY-1",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "PAY-2",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "PAY-3",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "PAY-4",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "PAY-5",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "PAY-6",
+            "covered": true,
+            "case_count": 1
+          },
+          {
+            "id": "NFR-1",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "NFR-2",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "NFR-3",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "API-1",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "API-2",
+            "covered": true,
+            "case_count": 1
+          },
+          {
+            "id": "API-3",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "API-4",
+            "covered": true,
+            "case_count": 1
+          },
+          {
+            "id": "API-5",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "API-6",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "API-7",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "API-8",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "API-9",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "API-10",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "API-11",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "RET-1",
+            "covered": true,
+            "case_count": 1
+          },
+          {
+            "id": "RET-2",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "RET-3",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "RET-4",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "RET-5",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "RET-6",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "RET-7",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "RET-8",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "RET-9",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "RET-10",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "RET-11",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "RET-12",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "UX-1",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "UX-2",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "UX-3",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "UX-4",
+            "covered": false,
+            "case_count": 0
+          },
+          {
+            "id": "UX-5",
+            "covered": false,
+            "case_count": 0
+          }
+        ]
+      },
+      "persisted_cases": [
+        {
+          "type": "functional",
+          "title": "Pressing Place order twice, or sending the same request twice, must create only one order and charge the customer only once."
+        },
+        {
+          "type": "functional",
+          "title": "Every request carries a header \"Authorization: Bearer <token>\". A signed-in customer uses a customer token."
+        },
+        {
+          "type": "functional",
+          "title": "A customer can return an item within 30 days of the day the order was delivered."
+        },
+        {
+          "type": "functional",
+          "title": "A coupon can only be applied when the order subtotal, before shipping and tax, is at least $25.00."
+        },
+        {
+          "type": "e2e",
+          "title": "Place order with"
+        },
+        {
+          "type": "api",
+          "title": "Customer adds item to cart successfully"
+        },
+        {
+          "type": "api",
+          "title": "Customer adds multiple items to cart successfully"
+        },
+        {
+          "type": "api",
+          "title": "Customer applies coupon successfully"
+        },
+        {
+          "type": "api",
+          "title": "Customer cancels order successfully"
+        },
+        {
+          "type": "api",
+          "title": "DELETE /api/v2/cart/items/{sku} accepts a valid request"
+        },
+        {
+          "type": "api",
+          "title": "POST /api/v2/checkout/reservations accepts a valid request"
+        },
+        {
+          "type": "api",
+          "title": "POST /api/v2/orders accepts a valid request"
+        },
+        {
+          "type": "api",
+          "title": "POST /api/v2/orders/{order_id}/returns accepts a valid request"
+        }
+      ],
+      "case_details": [
+        {
+          "type": "functional",
+          "title": "Pressing Place order twice, or sending the same request twice, must create only one order and charge the customer only once.",
+          "priority": "High",
+          "preconditions": "",
+          "steps": [
+            {
+              "id": "6b056a51025e88dc3e180c43",
+              "action": "Given the customer is authenticated and has a valid session",
+              "expected": "The user is authenticated and available for the request.",
+              "usage_count": 6
+            },
+            {
+              "id": "6b056a53025e88dc3e180c5b",
+              "action": "When POST /api/v2/orders is called twice with the same Idempotency-Key",
+              "expected": "Two orders are created, but only one charge is applied to the customer.",
+              "usage_count": 1
+            },
+            {
+              "id": "6b056a53025e88dc3e180c5c",
+              "action": "Then the response status for both requests is 201 and the total amount charged matches the first request.",
+              "expected": "Both API calls return a successful 201 Created response with identical order details and a matching total amount.",
+              "usage_count": 1
+            }
+          ]
+        },
+        {
+          "type": "functional",
+          "title": "Every request carries a header \"Authorization: Bearer <token>\". A signed-in customer uses a customer token.",
+          "priority": "High",
+          "preconditions": "",
+          "steps": [
+            {
+              "id": "6b056a51025e88dc3e180c43",
+              "action": "Given the customer is authenticated and has a valid session",
+              "expected": "The user is authenticated and available for the request.",
+              "usage_count": 6
+            },
+            {
+              "id": "6b056a53025e88dc3e180c5f",
+              "action": "When an API request without the Authorization header is made",
+              "expected": "The request fails with a 401 Unauthorized response.",
+              "usage_count": 1
+            },
+            {
+              "id": "6b056a53025e88dc3e180c60",
+              "action": "Then the response status is 401 and no database changes are made.",
+              "expected": "The API returns 401 Unauthorized and does not modify any records in the database.",
+              "usage_count": 1
+            }
+          ]
+        },
+        {
+          "type": "functional",
+          "title": "A customer can return an item within 30 days of the day the order was delivered.",
+          "priority": "High",
+          "preconditions": "",
+          "steps": [
+            {
+              "id": "6b056a53025e88dc3e180c63",
+              "action": "Given an existing order with a valid return window",
+              "expected": "The order exists in the database.",
+              "usage_count": 1
+            },
+            {
+              "id": "6b056a53025e88dc3e180c58",
+              "action": "When POST /api/v2/orders/{order_id}/returns is called with a valid request",
+              "expected": "The response status is 201.",
+              "usage_count": 2
+            },
+            {
+              "id": "6b056a52025e88dc3e180c45",
+              "action": "Then the response status is 201 Created",
+              "expected": "The API returns 201 Created.",
+              "usage_count": 5
+            }
+          ]
+        },
+        {
+          "type": "functional",
+          "title": "A coupon can only be applied when the order subtotal, before shipping and tax, is at least $25.00.",
+          "priority": "High",
+          "preconditions": "",
+          "steps": [
+            {
+              "id": "6b056a53025e88dc3e180c66",
+              "action": "Given an existing order with a valid coupon code",
+              "expected": "The order exists in the database.",
+              "usage_count": 1
+            },
+            {
+              "id": "6b056a53025e88dc3e180c67",
+              "action": "When POST /api/v2/orders/{order_id}/coupons is called by the customer",
+              "expected": "A coupon application request is made for the specified code.",
+              "usage_count": 1
+            },
+            {
+              "id": "6b056a53025e88dc3e180c68",
+              "action": "Then the response status is 200 and no additional orders are created.",
+              "expected": "The API returns a successful 200 OK response indicating that the coupon was applied successfully.",
+              "usage_count": 1
+            }
+          ]
+        },
+        {
+          "type": "e2e",
+          "title": "Place order with",
+          "priority": "Medium",
+          "preconditions": "",
+          "steps": [
+            {
+              "id": "6b056a53025e88dc3e180c6b",
+              "action": "Place order with",
+              "expected": "The expected behavior occurs.",
+              "usage_count": 1
+            }
+          ]
+        },
+        {
+          "type": "api",
+          "title": "Customer adds item to cart successfully",
+          "priority": "High",
+          "preconditions": "",
+          "steps": [
+            {
+              "id": "6b056a51025e88dc3e180c43",
+              "action": "Given the customer is authenticated and has a valid session",
+              "expected": "The user is authenticated and available for the request.",
+              "usage_count": 6
+            },
+            {
+              "id": "6b056a51025e88dc3e180c44",
+              "action": "When POST /api/v2/cart/items is called with a valid payload",
+              "expected": "The request reaches authorization and validation checks.",
+              "usage_count": 3
+            },
+            {
+              "id": "6b056a52025e88dc3e180c45",
+              "action": "Then the response status is 201 Created",
+              "expected": "The API returns 201 Created.",
+              "usage_count": 5
+            }
+          ]
+        },
+        {
+          "type": "api",
+          "title": "Customer adds multiple items to cart successfully",
+          "priority": "High",
+          "preconditions": "",
+          "steps": [
+            {
+              "id": "6b056a51025e88dc3e180c43",
+              "action": "Given the customer is authenticated and has a valid session",
+              "expected": "The user is authenticated and available for the request.",
+              "usage_count": 6
+            },
+            {
+              "id": "6b056a51025e88dc3e180c44",
+              "action": "When POST /api/v2/cart/items is called with a valid payload",
+              "expected": "The request reaches authorization and validation checks.",
+              "usage_count": 3
+            },
+            {
+              "id": "6b056a52025e88dc3e180c45",
+              "action": "Then the response status is 201 Created",
+              "expected": "The API returns 201 Created.",
+              "usage_count": 5
+            }
+          ]
+        },
+        {
+          "type": "api",
+          "title": "Customer applies coupon successfully",
+          "priority": "High",
+          "preconditions": "",
+          "steps": [
+            {
+              "id": "6b056a51025e88dc3e180c43",
+              "action": "Given the customer is authenticated and has a valid session",
+              "expected": "The user is authenticated and available for the request.",
+              "usage_count": 6
+            },
+            {
+              "id": "6b056a51025e88dc3e180c44",
+              "action": "When POST /api/v2/cart/items is called with a valid payload",
+              "expected": "The request reaches authorization and validation checks.",
+              "usage_count": 3
+            },
+            {
+              "id": "6b056a52025e88dc3e180c45",
+              "action": "Then the response status is 201 Created",
+              "expected": "The API returns 201 Created.",
+              "usage_count": 5
+            }
+          ]
+        },
+        {
+          "type": "api",
+          "title": "Customer cancels order successfully",
+          "priority": "High",
+          "preconditions": "",
+          "steps": [
+            {
+              "id": "6b056a51025e88dc3e180c43",
+              "action": "Given the customer is authenticated and has a valid session",
+              "expected": "The user is authenticated and available for the request.",
+              "usage_count": 6
+            },
+            {
+              "id": "6b056a52025e88dc3e180c4c",
+              "action": "When POST /api/v2/orders/{order_id}/cancel is called with a valid payload",
+              "expected": "The request reaches authorization and validation checks.",
+              "usage_count": 1
+            },
+            {
+              "id": "6b056a52025e88dc3e180c45",
+              "action": "Then the response status is 201 Created",
+              "expected": "The API returns 201 Created.",
+              "usage_count": 5
+            }
+          ]
+        },
+        {
+          "type": "api",
+          "title": "DELETE /api/v2/cart/items/{sku} accepts a valid request",
+          "priority": "High",
+          "preconditions": "",
+          "steps": [
+            {
+              "id": "6b056a52025e88dc3e180c4f",
+              "action": "Given valid authentication and endpoint preconditions",
+              "expected": "The request can be executed.",
+              "usage_count": 4
+            },
+            {
+              "id": "6b056a52025e88dc3e180c50",
+              "action": "When DELETE /api/v2/cart/items/{sku} is called with a valid request",
+              "expected": "The response status is 204.",
+              "usage_count": 1
+            }
+          ]
+        },
+        {
+          "type": "api",
+          "title": "POST /api/v2/checkout/reservations accepts a valid request",
+          "priority": "High",
+          "preconditions": "",
+          "steps": [
+            {
+              "id": "6b056a52025e88dc3e180c4f",
+              "action": "Given valid authentication and endpoint preconditions",
+              "expected": "The request can be executed.",
+              "usage_count": 4
+            },
+            {
+              "id": "6b056a52025e88dc3e180c53",
+              "action": "When POST /api/v2/checkout/reservations is called with a valid request",
+              "expected": "The response status is 201.",
+              "usage_count": 2
+            }
+          ]
+        },
+        {
+          "type": "api",
+          "title": "POST /api/v2/orders accepts a valid request",
+          "priority": "High",
+          "preconditions": "",
+          "steps": [
+            {
+              "id": "6b056a52025e88dc3e180c4f",
+              "action": "Given valid authentication and endpoint preconditions",
+              "expected": "The request can be executed.",
+              "usage_count": 4
+            },
+            {
+              "id": "6b056a52025e88dc3e180c53",
+              "action": "When POST /api/v2/checkout/reservations is called with a valid request",
+              "expected": "The response status is 201.",
+              "usage_count": 2
+            }
+          ]
+        },
+        {
+          "type": "api",
+          "title": "POST /api/v2/orders/{order_id}/returns accepts a valid request",
+          "priority": "High",
+          "preconditions": "",
+          "steps": [
+            {
+              "id": "6b056a52025e88dc3e180c4f",
+              "action": "Given valid authentication and endpoint preconditions",
+              "expected": "The request can be executed.",
+              "usage_count": 4
+            },
+            {
+              "id": "6b056a53025e88dc3e180c58",
+              "action": "When POST /api/v2/orders/{order_id}/returns is called with a valid request",
+              "expected": "The response status is 201.",
+              "usage_count": 2
+            }
+          ]
+        }
+      ],
+      "stages": [
+        {
+          "stage": "Pass 0: extracting verbatim API specification",
+          "progress": 5,
+          "seconds": 0.0
+        },
+        {
+          "stage": "Pass 0 complete: 8 verbatim API endpoint(s) found",
+          "progress": 9,
+          "seconds": 0.0
+        },
+        {
+          "stage": "Pass 1: grounded entity and API extraction",
+          "progress": 12,
+          "seconds": 25.79
+        },
+        {
+          "stage": "Pass 1 complete: 4 entities, 0 APIs, 0 UI components survived sanitization",
+          "progress": 17,
+          "seconds": 0.0
+        },
+        {
+          "stage": "Pass 2: constrained CRUD inference",
+          "progress": 20,
+          "seconds": 0.0
+        },
+        {
+          "stage": "Discovery complete: 8 grounded API endpoint(s)",
+          "progress": 24,
+          "seconds": 0.487
+        },
+        {
+          "stage": "Fusion: analyzing previous and project test coverage",
+          "progress": 28,
+          "seconds": 0.008
+        },
+        {
+          "stage": "Fusion skipped: no existing test candidates",
+          "progress": 30,
+          "seconds": 0.0
+        },
+        {
+          "stage": "Fusion complete: 0 inheritance candidate(s)",
+          "progress": 33,
+          "seconds": 0.0
+        },
+        {
+          "stage": "DAG layer 1: generating API and UI tests",
+          "progress": 38,
+          "seconds": 56.83
+        },
+        {
+          "stage": "DAG layer 1: completed 1/4 API/UI workers",
+          "progress": 42,
+          "seconds": 72.663
+        },
+        {
+          "stage": "DAG layer 1: completed 2/4 API/UI workers",
+          "progress": 45,
+          "seconds": 92.208
+        },
+        {
+          "stage": "DAG layer 1: completed 3/4 API/UI workers",
+          "progress": 48,
+          "seconds": 46.08
+        },
+        {
+          "stage": "DAG layer 1: completed 4/4 API/UI workers",
+          "progress": 52,
+          "seconds": 0.004
+        },
+        {
+          "stage": "DAG layer 1 complete: 9 API tests and 0 UI validations",
+          "progress": 53,
+          "seconds": 0.0
+        },
+        {
+          "stage": "DAG layer 2: generating E2E, edge, and business tests",
+          "progress": 58,
+          "seconds": 391.825
+        },
+        {
+          "stage": "DAG layer 2 complete: 10 E2E, 0 edge, 10 business tests",
+          "progress": 66,
+          "seconds": 0.0
+        },
+        {
+          "stage": "RAG validation: checking requirement coverage",
+          "progress": 70,
+          "seconds": 0.011
+        },
+        {
+          "stage": "RAG validation complete: 7 coverage gap(s) detected",
+          "progress": 73,
+          "seconds": 208.877
+        },
+        {
+          "stage": "Filter: 52 generated, 13 persisted (24 duplicate, 1 exemplar-copy, 9 hybrid-scaffold, 5 ui-rule-not-in-documents)",
+          "progress": 80,
+          "seconds": 0.0
+        },
+        {
+          "stage": "Persisting normalized and deduplicated test cases",
+          "progress": 82,
+          "seconds": 2.818
+        },
+        {
+          "stage": "Generation complete",
+          "progress": 100,
+          "seconds": 0.0
+        }
+      ],
+      "grounding_survivors": {
+        "entities": 4,
+        "apis": 0,
+        "ui_components": 0
+      },
+      "llm_calls": {
+        "count": 9,
+        "attempted": 9,
+        "successful": 7,
+        "answered": 9,
+        "failed": 2,
+        "length_limited": 2,
+        "timeouts": 0,
+        "http_errors": 0,
+        "parse_errors": 0,
+        "other_errors": 0,
+        "by_outcome": {
+          "ok": 7,
+          "length_limited": 2,
+          "timeout": 0,
+          "http_error": 0,
+          "parse_error": 0,
+          "other": 0
+        },
+        "total_seconds": 1251.763,
+        "max_seconds": 301.344,
+        "mean_seconds": 139.085,
+        "prompt_chars": 185231,
+        "response_chars": 124260,
+        "completion_tokens": 28965,
+        "decode_seconds": 819.391,
+        "tokens_per_second": 35.35,
+        "queue_wait_seconds_estimate": 0.202,
+        "by_task": {
+          "Extract API entities and endpoints from product documents": {
+            "count": 1,
+            "attempted": 1,
+            "successful": 1,
+            "answered": 1,
+            "failed": 0,
+            "length_limited": 0,
+            "timeouts": 0,
+            "http_errors": 0,
+            "parse_errors": 0,
+            "other_errors": 0,
+            "by_outcome": {
+              "ok": 1,
+              "length_limited": 0,
+              "timeout": 0,
+              "http_error": 0,
+              "parse_error": 0,
+              "other": 0
+            },
+            "total_seconds": 25.783,
+            "max_seconds": 25.783,
+            "mean_seconds": 25.783,
+            "prompt_chars": 23250,
+            "response_chars": 1600,
+            "completion_tokens": 451,
+            "decode_seconds": 12.559,
+            "tokens_per_second": 35.91,
+            "queue_wait_seconds_estimate": 0.006
+          },
+          "Feature summary (ingest)": {
+            "count": 1,
+            "attempted": 1,
+            "successful": 1,
+            "answered": 1,
+            "failed": 0,
+            "length_limited": 0,
+            "timeouts": 0,
+            "http_errors": 0,
+            "parse_errors": 0,
+            "other_errors": 0,
+            "by_outcome": {
+              "ok": 1,
+              "length_limited": 0,
+              "timeout": 0,
+              "http_error": 0,
+              "parse_error": 0,
+              "other": 0
+            },
+            "total_seconds": 6.371,
+            "max_seconds": 6.371,
+            "mean_seconds": 6.371,
+            "prompt_chars": 6411,
+            "response_chars": 598,
+            "completion_tokens": 117,
+            "decode_seconds": 2.98,
+            "tokens_per_second": 39.26,
+            "queue_wait_seconds_estimate": 0.032
+          },
+          "Generate CHAOS AND CONCURRENCY TESTS ONLY for the assigned API endpoints": {
+            "count": 1,
+            "attempted": 1,
+            "successful": 1,
+            "answered": 1,
+            "failed": 0,
+            "length_limited": 0,
+            "timeouts": 0,
+            "http_errors": 0,
+            "parse_errors": 0,
+            "other_errors": 0,
+            "by_outcome": {
+              "ok": 1,
+              "length_limited": 0,
+              "timeout": 0,
+              "http_error": 0,
+              "parse_error": 0,
+              "other": 0
+            },
+            "total_seconds": 129.486,
+            "max_seconds": 129.486,
+            "mean_seconds": 129.486,
+            "prompt_chars": 21015,
+            "response_chars": 9673,
+            "completion_tokens": 2323,
+            "decode_seconds": 66.291,
+            "tokens_per_second": 35.04,
+            "queue_wait_seconds_estimate": 0.017
+          },
+          "Generate E2E flows, edge cases, and business rule tests": {
+            "count": 1,
+            "attempted": 1,
+            "successful": 0,
+            "answered": 1,
+            "failed": 1,
+            "length_limited": 1,
+            "timeouts": 0,
+            "http_errors": 0,
+            "parse_errors": 0,
+            "other_errors": 0,
+            "by_outcome": {
+              "ok": 0,
+              "length_limited": 1,
+              "timeout": 0,
+              "http_error": 0,
+              "parse_error": 0,
+              "other": 0
+            },
+            "total_seconds": 301.344,
+            "max_seconds": 301.344,
+            "mean_seconds": 301.344,
+            "prompt_chars": 24741,
+            "response_chars": 43365,
+            "completion_tokens": 10000,
+            "decode_seconds": 286.219,
+            "tokens_per_second": 34.94,
+            "queue_wait_seconds_estimate": 0.04
+          },
+          "Generate HAPPY PATH TESTS ONLY for the assigned API endpoints": {
+            "count": 1,
+            "attempted": 1,
+            "successful": 1,
+            "answered": 1,
+            "failed": 0,
+            "length_limited": 0,
+            "timeouts": 0,
+            "http_errors": 0,
+            "parse_errors": 0,
+            "other_errors": 0,
+            "by_outcome": {
+              "ok": 1,
+              "length_limited": 0,
+              "timeout": 0,
+              "http_error": 0,
+              "parse_error": 0,
+              "other": 0
+            },
+            "total_seconds": 56.824,
+            "max_seconds": 56.824,
+            "mean_seconds": 56.824,
+            "prompt_chars": 19816,
+            "response_chars": 6640,
+            "completion_tokens": 1634,
+            "decode_seconds": 45.315,
+            "tokens_per_second": 36.06,
+            "queue_wait_seconds_estimate": 0.017
+          },
+          "Generate NEGATIVE AND VALIDATION TESTS ONLY for the assigned API endpoints": {
+            "count": 1,
+            "attempted": 1,
+            "successful": 1,
+            "answered": 1,
+            "failed": 0,
+            "length_limited": 0,
+            "timeouts": 0,
+            "http_errors": 0,
+            "parse_errors": 0,
+            "other_errors": 0,
+            "by_outcome": {
+              "ok": 1,
+              "length_limited": 0,
+              "timeout": 0,
+              "http_error": 0,
+              "parse_error": 0,
+              "other": 0
+            },
+            "total_seconds": 221.694,
+            "max_seconds": 221.694,
+            "mean_seconds": 221.694,
+            "prompt_chars": 19884,
+            "response_chars": 12132,
+            "completion_tokens": 3018,
+            "decode_seconds": 86.317,
+            "tokens_per_second": 34.96,
+            "queue_wait_seconds_estimate": 0.02
+          },
+          "Generate UI field validation test cases": {
+            "count": 1,
+            "attempted": 1,
+            "successful": 1,
+            "answered": 1,
+            "failed": 0,
+            "length_limited": 0,
+            "timeouts": 0,
+            "http_errors": 0,
+            "parse_errors": 0,
+            "other_errors": 0,
+            "by_outcome": {
+              "ok": 1,
+              "length_limited": 0,
+              "timeout": 0,
+              "http_error": 0,
+              "parse_error": 0,
+              "other": 0
+            },
+            "total_seconds": 210.95,
+            "max_seconds": 210.95,
+            "mean_seconds": 210.95,
+            "prompt_chars": 23212,
+            "response_chars": 5031,
+            "completion_tokens": 1282,
+            "decode_seconds": 36.38,
+            "tokens_per_second": 35.24,
+            "queue_wait_seconds_estimate": 0.017
+          },
+          "Generate a minimal delta patch for the existing test suite": {
+            "count": 1,
+            "attempted": 1,
+            "successful": 0,
+            "answered": 1,
+            "failed": 1,
+            "length_limited": 1,
+            "timeouts": 0,
+            "http_errors": 0,
+            "parse_errors": 0,
+            "other_errors": 0,
+            "by_outcome": {
+              "ok": 0,
+              "length_limited": 1,
+              "timeout": 0,
+              "http_error": 0,
+              "parse_error": 0,
+              "other": 0
+            },
+            "total_seconds": 208.851,
+            "max_seconds": 208.851,
+            "mean_seconds": 208.851,
+            "prompt_chars": 35291,
+            "response_chars": 31654,
+            "completion_tokens": 7000,
+            "decode_seconds": 198.972,
+            "tokens_per_second": 35.18,
+            "queue_wait_seconds_estimate": 0.037
+          },
+          "Generate one business rule test per requirement rule": {
+            "count": 1,
+            "attempted": 1,
+            "successful": 1,
+            "answered": 1,
+            "failed": 0,
+            "length_limited": 0,
+            "timeouts": 0,
+            "http_errors": 0,
+            "parse_errors": 0,
+            "other_errors": 0,
+            "by_outcome": {
+              "ok": 1,
+              "length_limited": 0,
+              "timeout": 0,
+              "http_error": 0,
+              "parse_error": 0,
+              "other": 0
+            },
+            "total_seconds": 90.46,
+            "max_seconds": 90.46,
+            "mean_seconds": 90.46,
+            "prompt_chars": 11611,
+            "response_chars": 13567,
+            "completion_tokens": 3140,
+            "decode_seconds": 84.358,
+            "tokens_per_second": 37.22,
+            "queue_wait_seconds_estimate": 0.016
+          }
+        }
+      },
+      "calls": [
+        {
+          "label": "Feature summary (ingest)",
+          "outcome": "ok",
+          "seconds": 6.371,
+          "timeout_seconds": 1800.0,
+          "max_tokens_requested": 4000,
+          "output_cap_tokens": 4000,
+          "parse_ok": null,
+          "prompt_chars": 6411,
+          "response_chars": 598,
+          "http_status": null,
+          "error_type": null,
+          "prompt_tokens": 1605,
+          "completion_tokens": 117,
+          "decode_seconds": 2.98,
+          "tokens_per_second": 39.26,
+          "queue_wait_seconds_estimate": 0.032,
+          "done_reason": "stop",
+          "reply": "{\"summary\": \"In the Checkout & Order Management feature of ShopLane, customers can add up to 20 items per cart. Changes in quantity or removal of items trigger immediate recalculations of totals without page reloads. Coupons are applied once per order and must meet certain conditions for validity. Orders can be paid via credit/debit card or digital wallet, with payment attempts limited to three before checkout is locked for 15 minutes. The API supports adding items to the cart, applying coupons, starting checkout reservations, and placing orders, ensuring secure and efficient transactions.\"}"
+        },
+        {
+          "label": "Extract API entities and endpoints from product documents",
+          "outcome": "ok",
+          "seconds": 25.783,
+          "timeout_seconds": 1800.0,
+          "max_tokens_requested": 4000,
+          "output_cap_tokens": 4000,
+          "parse_ok": null,
+          "prompt_chars": 23250,
+          "response_chars": 1600,
+          "http_status": null,
+          "error_type": null,
+          "prompt_tokens": 5517,
+          "completion_tokens": 451,
+          "decode_seconds": 12.559,
+          "tokens_per_second": 35.91,
+          "queue_wait_seconds_estimate": 0.006,
+          "done_reason": "stop",
+          "reply": "{\n  \"grounded_entities\": [\n    {\n      \"entity\": \"Cart\",\n      \"entity_type\": \"api_resource\",\n      \"operations_confirmed\": [\"read\", \"write\"],\n      \"type\": \"input\",\n      \"evidence_quote\": \"POST /api/v2/cart/items \u2014 Input: {\\\"sku\\\": \\\"<string>\\\", \\\"quantity\\\": <integer 1 to 10>}\"\n    },\n    {\n      \"entity\": \"Coupon\",\n      \"entity_type\": \"api_resource\",\n      \"operations_confirmed\": [\"read\", \"write\"],\n      \"type\": \"input\",\n      \"evidence_quote\": \"POST /api/v2/cart/coupon \u2014 Input: {\\\"code\\\": \\\"<string>\\\"}\"\n    },\n    {\n      \"entity\": \"Checkout Reservation\",\n      \"entity_type\": \"api_resource\",\n      \"operations_confirmed\": [\"write\"],\n      \"type\": \"input\",\n      \"evidence_quote\": \"POST /api/v2/checkout/reservations \u2014 Input: {\\\"reservation_id\\\": \\\"<string>\\\", \\\"payment_token\\\": \\\"<string>\\\", \\\"shipping_method\\\": \\\"standard\\\" or \\\"express\\\"}\"\n    },\n    {\n      \"entity\": \"Order\",\n      \"entity_type\": \"api_resource\",\n      \"operations_confirmed\": [\"read\", \"write\"],\n      \"type\": \"input\",\n      \"evidence_quote\": \"POST /api/v2/orders \u2014 Input: {\\\"reservation_id\\\": \\\"<string>\\\", \\\"payment_token\\\": \\\"<string>\\\", \\\"shipping_method\\\": \\\"standard\\\" or \\\"express\\\"}\"\n    }\n  ],\n  \"apis\": [\n    {\n      \"method\": \"POST\",\n      \"endpoint\": \"/api/v2/cart/items\"\n    },\n    {\n      \"method\": \"DELETE\",\n      \"endpoint\": \"/api/v2/cart/items/{sku}\"\n    },\n    {\n      \"method\": \"POST\",\n      \"endpoint\": \"/api/v2/cart/coupon\"\n    },\n    {\n      \"method\": \"POST\",\n      \"endpoint\": \"/api/v2/checkout/reservations\"\n    },\n    {\n      \"method\": \"POST\",\n      \"endpoint\": \"/api/v2/orders\"\n    }\n  ]\n}"
+        },
+        {
+          "label": "Generate HAPPY PATH TESTS ONLY for the assigned API endpoints",
+          "outcome": "ok",
+          "seconds": 56.824,
+          "timeout_seconds": 1800.0,
+          "max_tokens_requested": 6500,
+          "output_cap_tokens": 6500,
+          "parse_ok": null,
+          "prompt_chars": 19816,
+          "response_chars": 6640,
+          "http_status": null,
+          "error_type": null,
+          "prompt_tokens": 4824,
+          "completion_tokens": 1634,
+          "decode_seconds": 45.315,
+          "tokens_per_second": 36.06,
+          "queue_wait_seconds_estimate": 0.017,
+          "done_reason": "stop",
+          "reply": "{\n  \"endpoint_analysis\": [\n    {\n      \"endpoint\": \"/api/v2/cart/items\",\n      \"method\": \"POST\",\n      \"chaos_eligible\": false,\n      \"chaos_reason\": \"\",\n      \"reasoning\": \"No state-changing operations, no downstream dependencies.\",\n      \"planned_test_count\": 4\n    },\n    {\n      \"endpoint\": \"/api/v2/checkout/reservations\",\n      \"method\": \"POST\",\n      \"chaos_eligible\": false,\n      \"chaos_reason\": \"\",\n      \"reasoning\": \"No state-changing operations, no downstream dependencies.\",\n      \"planned_test_count\": 4\n    },\n    {\n      \"endpoint\": \"/api/v2/orders\",\n      \"method\": \"POST\",\n      \"chaos_eligible\": false,\n      \"chaos_reason\": \"\",\n      \"reasoning\": \"No state-changing operations, no downstream dependencies.\",\n      \"planned_test_count\": 4\n    },\n    {\n      \"endpoint\": \"/api/v2/orders/{order_id}/cancel\",\n      \"method\": \"POST\",\n      \"chaos_eligible\": false,\n      \"chaos_reason\": \"\",\n      \"reasoning\": \"No state-changing operations, no downstream dependencies.\",\n      \"planned_test_count\": 4\n    },\n    {\n      \"endpoint\": \"/api/v2/orders/{order_id}/returns\",\n      \"method\": \"POST\",\n      \"chaos_eligible\": false,\n      \"chaos_reason\": \"\",\n      \"reasoning\": \"No state-changing operations, no downstream dependencies.\",\n      \"planned_test_count\": 4\n    }\n  ],\n  \"api_tests\": [\n    {\n      \"id\": \"API-2\",\n      \"title\": \"Customer adds item to cart successfully\",\n      \"intent\": \"Verify adding an item to the cart succeeds with valid input.\",\n      \"test_suite\": \"Smoke\",\n      \"priority\": \"High\",\n      \"module\": \"Checkout & Order Management\",\n      \"method\": \"POST\",\n      \"endpoint\": \"/api/v2/cart/items\",\n      \"description\": \"Customer adds a single item to their cart successfully.\",\n      \"steps\": [\n        { \"content\": \"Given the customer is authenticated and has a valid session\", \"expectedResult\": \"The user is authenticated and available for the request.\" },\n        { \"content\": \"When POST /api/v2/cart/items is called with a valid payload\", \"expectedResult\": \"The request reaches authorization and validation checks.\" },\n        { \"content\": \"Then the response status is 201 Created\", \"expectedResult\": \"The API returns 201 Created.\" }\n      ],\n      \"request\": {\n        \"query\": {},\n        \"headers\": {},\n        \"body\": { \"sku\": \"ABC123\", \"quantity\": 1 }\n      },\n      \"response_assertions\": {\n        \"contains\": [\"order_id\"],\n        \"excludes\": [],\n        \"json_keys\": []\n      },\n      \"expected_result\": {\n        \"status_code\": 201,\n        \"db_changes\": [\"new_item_in_cart\"],\n        \"side_effects\": [],\n        \"negative_assertions\": []\n      }\n    },\n    {\n      \"id\": \"API-3\",\n      \"title\": \"Customer adds multiple items to cart successfully\",\n      \"intent\": \"Verify adding multiple items to the cart succeeds with valid input.\",\n      \"test_suite\": \"Smoke\",\n      \"priority\": \"High\",\n      \"module\": \"Checkout & Order Management\",\n      \"method\": \"POST\",\n      \"endpoint\": \"/api/v2/cart/items\",\n      \"description\": \"Customer adds two items to their cart successfully.\",\n      \"steps\": [\n        { \"content\": \"Given the customer is authenticated and has a valid session\", \"expectedResult\": \"The user is authenticated and available for the request.\" },\n        { \"content\": \"When POST /api/v2/cart/items is called with multiple valid payloads\", \"expectedResult\": \"The request reaches authorization and validation checks.\" },\n        { \"content\": \"Then the response status is 201 Created\", \"expectedResult\": \"The API returns 201 Created.\" }\n      ],\n      \"request\": {\n        \"query\": {},\n        \"headers\": {},\n        \"body\": [\n          { \"sku\": \"DEF456\", \"quantity\": 2 },\n          { \"sku\": \"GHI789\", \"quantity\": 3 }\n        ]\n      },\n      \"response_assertions\": {\n        \"contains\": [\"order_id\"],\n        \"excludes\": [],\n        \"json_keys\": []\n      },\n      \"expected_result\": {\n        \"status_code\": 201,\n        \"db_changes\": [\"new_item_in_cart\", \"second_item_in_cart\"],\n        \"side_effects\": [],\n        \"negative_assertions\": []\n      }\n    },\n    {\n      \"id\": \"API-4\",\n      \"title\": \"Customer applies coupon successfully\",\n      \"intent\": \"Verify applying a valid coupon to the cart succeeds with valid input.\",\n      \"test_suite\": \"Smoke\",\n      \"priority\": \"High\",\n      \"module\": \"Checkout & Order Management\",\n      \"method\": \"POST\",\n      \"endpoint\": \"/api/v2/cart/coupon\",\n      \"description\": \"Customer applies a valid coupon to their cart successfully.\",\n      \"steps\": [\n        { \"content\": \"Given the customer is authenticated and has a valid session\", \"expectedResult\": \"The user is authenticated and available for the request.\" },\n        { \"content\": \"When POST /api/v2/cart/coupon is called with a valid payload\", \"expectedResult\": \"The request reaches authorization and validation checks.\" },\n        { \"content\": \"Then the response status is 200 OK\", \"expectedResult\": \"The API returns 200 OK.\" }\n      ],\n      \"request\": {\n        \"query\": {},\n        \"headers\": {},\n        \"body\": { \"code\": \"SAVE15\" }\n      },\n      \"response_assertions\": {\n        \"contains\": [\"discount_amount\"],\n        \"excludes\": [],\n        \"json_keys\": []\n      },\n      \"expected_result\": {\n        \"status_code\": 200,\n        \"db_changes\": [\"coupon_applied_to_cart\"],\n        \"side_effects\": [],\n        \"negative_assertions\": []\n      }\n    },\n    {\n      \"id\": \"API-5\",\n      \"title\": \"Customer cancels order successfully\",\n      \"intent\": \"Verify cancelling an order succeeds with valid input.\",\n      \"test_suite\": \"Smoke\",\n      \"priority\": \"High\",\n      \"module\": \"Checkout & Order Management\",\n      \"method\": \"POST\",\n      \"endpoint\": \"/api/v2/orders/{order_id}/cancel\",\n      \"description\": \"Customer cancels their pending payment order successfully.\",\n      \"steps\": [\n        { \"content\": \"Given the customer is authenticated and has a valid session\", \"expectedResult\": \"The user is authenticated and available for the request.\" },\n        { \"content\": \"When POST /api/v2/orders/{order_id}/cancel is called with a valid payload\", \"expectedResult\": \"The request reaches authorization and validation checks.\" },\n        { \"content\": \"Then the response status is 200 OK\", \"expectedResult\": \"The API returns 200 OK.\" }\n      ],\n      \"request\": {\n        \"query\": {},\n        \"headers\": {},\n        \"body\": { \"order_id\": \"123456\" }\n      },\n      \"response_assertions\": {\n        \"contains\": [\"status\"],\n        \"excludes\": [],\n        \"json_keys\": []\n      },\n      \"expected_result\": {\n        \"status_code\": 200,\n        \"db_changes\": [\"order_status_updated_to_cancelled\"],\n        \"side_effects\": [],\n        \"negative_assertions\": []\n      }\n    }\n  ]\n}"
+        },
+        {
+          "label": "Generate CHAOS AND CONCURRENCY TESTS ONLY for the assigned API endpoints",
+          "outcome": "ok",
+          "seconds": 129.486,
+          "timeout_seconds": 1800.0,
+          "max_tokens_requested": 5000,
+          "output_cap_tokens": 5000,
+          "parse_ok": null,
+          "prompt_chars": 21015,
+          "response_chars": 9673,
+          "http_status": null,
+          "error_type": null,
+          "prompt_tokens": 5099,
+          "completion_tokens": 2323,
+          "decode_seconds": 66.291,
+          "tokens_per_second": 35.04,
+          "queue_wait_seconds_estimate": 0.017,
+          "done_reason": "stop",
+          "reply": "{\n  \"endpoint_analysis\": [\n    {\n      \"endpoint\": \"/api/v1/cart/items\",\n      \"method\": \"POST\",\n      \"chaos_eligible\": true,\n      \"chaos_reason\": \"State-mutating write with downstream DB dependency. Race condition risk.\",\n      \"reasoning\": \"Requires host role, full payload, downstream side effects.\",\n      \"planned_test_count\": 2\n    },\n    {\n      \"endpoint\": \"/api/v1/cart/coupon\",\n      \"method\": \"POST\",\n      \"chaos_eligible\": true,\n      \"chaos_reason\": \"State-mutating write with downstream DB dependency. Race condition risk.\",\n      \"reasoning\": \"Requires host role, full payload, downstream side effects.\",\n      \"planned_test_count\": 2\n    },\n    {\n      \"endpoint\": \"/api/v1/checkout/reservations\",\n      \"method\": \"POST\",\n      \"chaos_eligible\": true,\n      \"chaos_reason\": \"State-mutating write with downstream DB dependency. Race condition risk.\",\n      \"reasoning\": \"Requires host role, full payload, downstream side effects.\",\n      \"planned_test_count\": 2\n    },\n    {\n      \"endpoint\": \"/api/v1/orders\",\n      \"method\": \"POST\",\n      \"chaos_eligible\": true,\n      \"chaos_reason\": \"State-mutating write with downstream DB dependency. Race condition risk.\",\n      \"reasoning\": \"Requires host role, full payload, downstream side effects.\",\n      \"planned_test_count\": 2\n    },\n    {\n      \"endpoint\": \"/api/v1/orders/{order_id}/cancel\",\n      \"method\": \"POST\",\n      \"chaos_eligible\": true,\n      \"chaos_reason\": \"State-mutating write with downstream DB dependency. Race condition risk.\",\n      \"reasoning\": \"Requires host role, full payload, downstream side effects.\",\n      \"planned_test_count\": 2\n    },\n    {\n      \"endpoint\": \"/api/v1/orders/{order_id}/returns\",\n      \"method\": \"POST\",\n      \"chaos_eligible\": true,\n      \"chaos_reason\": \"State-mutating write with downstream DB dependency. Race condition risk.\",\n      \"reasoning\": \"Requires host role, full payload, downstream side effects.\",\n      \"planned_test_count\": 2\n    }\n  ],\n  \"api_tests\": [\n    {\n      \"id\": \"API-1\",\n      \"title\": \"Participant receives 403 when attempting to create an item in the cart\",\n      \"intent\": \"Only hosts can add items to the cart; this verifies the role-based boundary.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"High\",\n      \"confidence\": 0.95,\n      \"module\": \"Checkout & Order Management\",\n      \"method\": \"POST\",\n      \"endpoint\": \"/api/v1/cart/items\",\n      \"description\": \"Authenticated participant submits a valid item payload but is rejected.\",\n      \"steps\": [\n        { \"content\": \"Given an authenticated user with the 'participant' role\", \"expectedResult\": \"The user is authenticated and available for the request.\" },\n        { \"content\": \"When POST /api/v1/cart/items is called with a valid payload\", \"expectedResult\": \"The request reaches authorization and validation checks.\" },\n        { \"content\": \"Then the response status is 403 Forbidden\", \"expectedResult\": \"The API returns 403 Forbidden.\" }\n      ],\n      \"request\": {\n        \"query\": {},\n        \"headers\": {},\n        \"body\": { \"sku\": \"T123456789\", \"quantity\": 1 }\n      },\n      \"response_assertions\": {\n        \"contains\": [],\n        \"excludes\": [],\n        \"json_keys\": [\"detail\"]\n      },\n      \"expected_result\": {\n        \"status_code\": 403,\n        \"db_changes\": [],\n        \"side_effects\": [],\n        \"negative_assertions\": [\"No item row is created in the database\"]\n      }\n    },\n    {\n      \"id\": \"API-2\",\n      \"title\": \"Participant receives 409 Conflict when attempting to apply a coupon that has already been used\",\n      \"intent\": \"Only one coupon can be applied per order; this verifies the constraint.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"High\",\n      \"confidence\": 0.95,\n      \"module\": \"Checkout & Order Management\",\n      \"method\": \"POST\",\n      \"endpoint\": \"/api/v1/cart/coupon\",\n      \"description\": \"Authenticated participant submits a valid coupon payload but is rejected.\",\n      \"steps\": [\n        { \"content\": \"Given an authenticated user with the 'participant' role\", \"expectedResult\": \"The user is authenticated and available for the request.\" },\n        { \"content\": \"When POST /api/v1/cart/coupon is called with a valid payload\", \"expectedResult\": \"The request reaches authorization and validation checks.\" },\n        { \"content\": \"Then the response status is 409 Conflict\", \"expectedResult\": \"The API returns 409 Conflict.\" }\n      ],\n      \"request\": {\n        \"query\": {},\n        \"headers\": {},\n        \"body\": { \"code\": \"COUPON123\", \"order_id\": \"<order_id>\" }\n      },\n      \"response_assertions\": {\n        \"contains\": [],\n        \"excludes\": [\"message\"],\n        \"json_keys\": []\n      },\n      \"expected_result\": {\n        \"status_code\": 409,\n        \"db_changes\": [],\n        \"side_effects\": [],\n        \"negative_assertions\": [\"No coupon row is created in the database\"]\n      }\n    },\n    {\n      \"id\": \"API-3\",\n      \"title\": \"Participant receives 429 Too Many Requests when attempting to add multiple items simultaneously\",\n      \"intent\": \"High traffic reads can cause cache stampede; this verifies the rate limit.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"Medium\",\n      \"confidence\": 0.85,\n      \"module\": \"Checkout & Order Management\",\n      \"method\": \"POST\",\n      \"endpoint\": \"/api/v1/cart/items\",\n      \"description\": \"Multiple authenticated participants attempt to add items simultaneously.\",\n      \"steps\": [\n        { \"content\": \"Given multiple authenticated users with the 'participant' role\", \"expectedResult\": \"Each user is authenticated and available for the request.\" },\n        { \"content\": \"When POST /api/v1/cart/items is called concurrently by each participant with a valid payload\", \"expectedResult\": \"The requests reach authorization and validation checks.\" },\n        { \"content\": \"Then the response status is 429 Too Many Requests\", \"expectedResult\": \"The API returns 429 Too Many Requests.\" }\n      ],\n      \"request\": {\n        \"query\": {},\n        \"headers\": {},\n        \"body\": [\n          { \"sku\": \"T123456789\", \"quantity\": 1 },\n          { \"sku\": \"S098765432\", \"quantity\": 1 }\n        ]\n      },\n      \"response_assertions\": {\n        \"contains\": [],\n        \"excludes\": [\"message\"],\n        \"json_keys\": []\n      },\n      \"expected_result\": {\n        \"status_code\": 429,\n        \"db_changes\": [],\n        \"side_effects\": [],\n        \"negative_assertions\": [\"No item row is created in the database\"]\n      }\n    },\n    {\n      \"id\": \"API-4\",\n      \"title\": \"Participant receives 503 Service Unavailable when attempting to create a reservation with invalid address type\",\n      \"intent\": \"Auth-dependent read can cause degraded service; this verifies the auth boundary.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"Medium\",\n      \"confidence\": 0.85,\n      \"module\": \"Checkout & Order Management\",\n      \"method\": \"POST\",\n      \"endpoint\": \"/api/v1/checkout/reservations\",\n      \"description\": \"Authenticated participant attempts to create a reservation with an invalid address type.\",\n      \"steps\": [\n        { \"content\": \"Given an authenticated user with the 'participant' role\", \"expectedResult\": \"The user is authenticated and available for the request.\" },\n        { \"content\": \"When POST /api/v1/checkout/reservations is called with a valid payload but invalid address type\", \"expectedResult\": \"The request reaches authorization and validation checks.\" },\n        { \"content\": \"Then the response status is 503 Service Unavailable\", \"expectedResult\": \"The API returns 503 Service Unavailable.\" }\n      ],\n      \"request\": {\n        \"query\": {},\n        \"headers\": {},\n        \"body\": { \"address_type\": \"PO Box\" }\n      },\n      \"response_assertions\": {\n        \"contains\": [],\n        \"excludes\": [\"message\"],\n        \"json_keys\": []\n      },\n      \"expected_result\": {\n        \"status_code\": 503,\n        \"db_changes\": [],\n        \"side_effects\": [],\n        \"negative_assertions\": [\"No reservation row is created in the database\"]\n      }\n    },\n    {\n      \"id\": \"API-5\",\n      \"title\": \"Participant receives 429 Too Many Requests when attempting to place multiple orders simultaneously\",\n      \"intent\": \"High traffic reads can cause cache stampede; this verifies the rate limit.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"Medium\",\n      \"confidence\": 0.85,\n      \"module\": \"Checkout & Order Management\",\n      \"method\": \"POST\",\n      \"endpoint\": \"/api/v1/orders\",\n      \"description\": \"Multiple authenticated participants attempt to place orders simultaneously.\",\n      \"steps\": [\n        { \"content\": \"Given multiple authenticated users with the 'participant' role\", \"expectedResult\": \"Each user is authenticated and available for the request.\" },\n        { \"content\": \"When POST /api/v1/orders is called concurrently by each participant with a valid payload\", \"expectedResult\": \"The requests reach authorization and validation checks.\" },\n        { \"content\": \"Then the response status is 429 Too Many Requests\", \"expectedResult\": \"The API returns 429 Too Many Requests.\" }\n      ],\n      \"request\": {\n        \"query\": {},\n        \"headers\": {},\n        \"body\": [\n          { \"reservation_id\": \"<reservation_id>\", \"payment_token\": \"<token>\", \"shipping_method\": \"standard\" },\n          { \"reservation_id\": \"<reservation_id>\", \"payment_token\": \"<token>\", \"shipping_method\": \"express\" }\n        ]\n      },\n      \"response_assertions\": {\n        \"contains\": [],\n        \"excludes\": [\"message\"],\n        \"json_keys\": []\n      },\n      \"expected_result\": {\n        \"status_code\": 429,\n        \"db_changes\": [],\n        \"side_effects\": [],\n        \"negative_assertions\": [\"No order row is created in the database\"]\n      }\n    }\n  ]\n}"
+        },
+        {
+          "label": "Generate NEGATIVE AND VALIDATION TESTS ONLY for the assigned API endpoints",
+          "outcome": "ok",
+          "seconds": 221.694,
+          "timeout_seconds": 1800.0,
+          "max_tokens_requested": 6500,
+          "output_cap_tokens": 6500,
+          "parse_ok": null,
+          "prompt_chars": 19884,
+          "response_chars": 12132,
+          "http_status": null,
+          "error_type": null,
+          "prompt_tokens": 4872,
+          "completion_tokens": 3018,
+          "decode_seconds": 86.317,
+          "tokens_per_second": 34.96,
+          "queue_wait_seconds_estimate": 0.02,
+          "done_reason": "stop",
+          "reply": "{\n  \"endpoint_analysis\": [\n    {\n      \"endpoint\": \"/api/v1/events\",\n      \"method\": \"POST\",\n      \"chaos_eligible\": true,\n      \"chaos_reason\": \"State-mutating write with downstream DB dependency. Race condition risk.\",\n      \"reasoning\": \"Requires host role, full payload, downstream side effects.\",\n      \"planned_test_count\": 2\n    }\n  ],\n  \"api_tests\": [\n    {\n      \"id\": \"API-1\",\n      \"title\": \"Participant receives 403 when attempting to create an event\",\n      \"intent\": \"Only hosts can create events; this verifies the role-based boundary.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"High\",\n      \"confidence\": 0.95,\n      \"module\": \"Events\",\n      \"method\": \"POST\",\n      \"endpoint\": \"/api/v1/events\",\n      \"description\": \"Authenticated participant submits a valid event payload but is rejected.\",\n      \"steps\": [\n        { \"content\": \"Given an authenticated user with the 'participant' role\", \"expectedResult\": \"The user is authenticated and available for the request.\" },\n        { \"content\": \"When POST /api/v1/events is called with a valid payload\", \"expectedResult\": \"The request reaches authorization and validation checks.\" },\n        { \"content\": \"Then the response status is 403 Forbidden\", \"expectedResult\": \"The API returns 403 Forbidden.\" }\n      ],\n      \"request\": {\n        \"query\": {},\n        \"headers\": {},\n        \"body\": { \"title\": \"Team offsite\", \"starts_at\": \"2026-01-01T10:00:00Z\" }\n      },\n      \"response_assertions\": {\n        \"contains\": [],\n        \"excludes\": [],\n        \"json_keys\": [\"detail\"]\n      },\n      \"expected_result\": {\n        \"status_code\": 403,\n        \"db_changes\": [],\n        \"side_effects\": [],\n        \"negative_assertions\": [\"No event row is created in the database\"]\n      }\n    },\n    {\n      \"id\": \"API-2\",\n      \"title\": \"Guest receives 401 when attempting to create an event\",\n      \"intent\": \"Only authenticated users can create events; this verifies authentication boundary.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"High\",\n      \"confidence\": 0.95,\n      \"module\": \"Events\",\n      \"method\": \"POST\",\n      \"endpoint\": \"/api/v1/events\",\n      \"description\": \"Guest submits a valid event payload but is rejected due to lack of authentication.\",\n      \"steps\": [\n        { \"content\": \"Given an unauthenticated user\", \"expectedResult\": \"The user is not authenticated and cannot make the request.\" },\n        { \"content\": \"When POST /api/v1/events is called with a valid payload\", \"expectedResult\": \"The request reaches authorization checks but fails due to lack of authentication.\" },\n        { \"content\": \"Then the response status is 401 Unauthorized\", \"expectedResult\": \"The API returns 401 Unauthorized.\" }\n      ],\n      \"request\": {\n        \"query\": {},\n        \"headers\": {},\n        \"body\": { \"title\": \"Team offsite\", \"starts_at\": \"2026-01-01T10:00:00Z\" }\n      },\n      \"response_assertions\": {\n        \"contains\": [],\n        \"excludes\": [],\n        \"json_keys\": [\"detail\"]\n      },\n      \"expected_result\": {\n        \"status_code\": 401,\n        \"db_changes\": [],\n        \"side_effects\": [],\n        \"negative_assertions\": [\"No event row is created in the database\"]\n      }\n    },\n    {\n      \"id\": \"API-3\",\n      \"title\": \"Guest receives 409 when attempting to create an event with a full cart\",\n      \"intent\": \"Only authenticated users can create events; this verifies authentication boundary.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"High\",\n      \"confidence\": 0.95,\n      \"module\": \"Events\",\n      \"method\": \"POST\",\n      \"endpoint\": \"/api/v1/events\",\n      \"description\": \"Guest submits a valid event payload but is rejected due to full cart.\",\n      \"steps\": [\n        { \"content\": \"Given an unauthenticated user with a full cart\", \"expectedResult\": \"The user is not authenticated and cannot make the request.\" },\n        { \"content\": \"When POST /api/v1/events is called with a valid payload\", \"expectedResult\": \"The request reaches authorization checks but fails due to full cart.\" },\n        { \"content\": \"Then the response status is 409 Conflict\", \"expectedResult\": \"The API returns 409 Conflict.\" }\n      ],\n      \"request\": {\n        \"query\": {},\n        \"headers\": {},\n        \"body\": { \"title\": \"Team offsite\", \"starts_at\": \"2026-01-01T10:00:00Z\" }\n      },\n      \"response_assertions\": {\n        \"contains\": [],\n        \"excludes\": [],\n        \"json_keys\": [\"detail\"]\n      },\n      \"expected_result\": {\n        \"status_code\": 409,\n        \"db_changes\": [],\n        \"side_effects\": [],\n        \"negative_assertions\": [\"No event row is created in the database\"]\n      }\n    },\n    {\n      \"id\": \"API-4\",\n      \"title\": \"Guest receives 422 when attempting to create an invalid event payload\",\n      \"intent\": \"Only authenticated users can create events; this verifies authentication boundary.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"High\",\n      \"confidence\": 0.95,\n      \"module\": \"Events\",\n      \"method\": \"POST\",\n      \"endpoint\": \"/api/v1/events\",\n      \"description\": \"Guest submits an invalid event payload but is rejected due to malformed data.\",\n      \"steps\": [\n        { \"content\": \"Given an unauthenticated user\", \"expectedResult\": \"The user is not authenticated and cannot make the request.\" },\n        { \"content\": \"When POST /api/v1/events is called with a valid payload that contains invalid fields\", \"expectedResult\": \"The request reaches validation checks but fails due to malformed data.\" },\n        { \"content\": \"Then the response status is 422 Unprocessable Entity\", \"expectedResult\": \"The API returns 422 Unprocessable Entity.\" }\n      ],\n      \"request\": {\n        \"query\": {},\n        \"headers\": {},\n        \"body\": { \"title\": \"\", \"starts_at\": \"2026-01-01T10:00:00Z\" }\n      },\n      \"response_assertions\": {\n        \"contains\": [],\n        \"excludes\": [],\n        \"json_keys\": [\"detail\"]\n      },\n      \"expected_result\": {\n        \"status_code\": 422,\n        \"db_changes\": [],\n        \"side_effects\": [],\n        \"negative_assertions\": [\"No event row is created in the database\"]\n      }\n    },\n    {\n      \"id\": \"API-5\",\n      \"title\": \"Guest receives 409 when attempting to create an event with a full cart and valid payload\",\n      \"intent\": \"Only authenticated users can create events; this verifies authentication boundary.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"High\",\n      \"confidence\": 0.95,\n      \"module\": \"Events\",\n      \"method\": \"POST\",\n      \"endpoint\": \"/api/v1/events\",\n      \"description\": \"Guest submits a valid event payload but is rejected due to full cart and valid payload.\",\n      \"steps\": [\n        { \"content\": \"Given an unauthenticated user with a full cart\", \"expectedResult\": \"The user is not authenticated and cannot make the request.\" },\n        { \"content\": \"When POST /api/v1/events is called with a valid payload that contains invalid fields\", \"expectedResult\": \"The request reaches validation checks but fails due to full cart and valid payload.\" },\n        { \"content\": \"Then the response status is 409 Conflict\", \"expectedResult\": \"The API returns 409 Conflict.\" }\n      ],\n      \"request\": {\n        \"query\": {},\n        \"headers\": {},\n        \"body\": { \"title\": \"\", \"starts_at\": \"2026-01-01T10:00:00Z\" }\n      },\n      \"response_assertions\": {\n        \"contains\": [],\n        \"excludes\": [],\n        \"json_keys\": [\"detail\"]\n      },\n      \"expected_result\": {\n        \"status_code\": 409,\n        \"db_changes\": [],\n        \"side_effects\": [],\n        \"negative_assertions\": [\"No event row is created in the database\"]\n      }\n    },\n    {\n      \"id\": \"API-6\",\n      \"title\": \"Guest receives 422 when attempting to create an invalid event payload with a full cart and valid payload\",\n      \"intent\": \"Only authenticated users can create events; this verifies authentication boundary.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"High\",\n      \"confidence\": 0.95,\n      \"module\": \"Events\",\n      \"method\": \"POST\",\n      \"endpoint\": \"/api/v1/events\",\n      \"description\": \"Guest submits a valid event payload but is rejected due to full cart and valid payload.\",\n      \"steps\": [\n        { \"content\": \"Given an unauthenticated user with a full cart\", \"expectedResult\": \"The user is not authenticated and cannot make the request.\" },\n        { \"content\": \"When POST /api/v1/events is called with a valid payload that contains invalid fields\", \"expectedResult\": \"The request reaches validation checks but fails due to full cart and valid payload.\" },\n        { \"content\": \"Then the response status is 422 Unprocessable Entity\", \"expectedResult\": \"The API returns 422 Unprocessable Entity.\" }\n      ],\n      \"request\": {\n        \"query\": {},\n        \"headers\": {},\n        \"body\": { \"title\": \"\", \"starts_at\": \"2026-01-01T10:00:00Z\" }\n      },\n      \"response_assertions\": {\n        \"contains\": [],\n        \"excludes\": [],\n        \"json_keys\": [\"detail\"]\n      },\n      \"expected_result\": {\n        \"status_code\": 422,\n        \"db_changes\": [],\n        \"side_effects\": [],\n        \"negative_assertions\": [\"No event row is created in the database\"]\n      }\n    },\n    {\n      \"id\": \"API-7\",\n      \"title\": \"Guest receives 409 when attempting to create an invalid event payload with a full cart and valid payload\",\n      \"intent\": \"Only authenticated users can create events; this verifies authentication boundary.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"High\",\n      \"confidence\": 0.95,\n      \"module\": \"Events\",\n      \"method\": \"POST\",\n      \"endpoint\": \"/api/v1/events\",\n      \"description\": \"Guest submits a valid event payload but is rejected due to full cart and valid payload.\",\n      \"steps\": [\n        { \"content\": \"Given an unauthenticated user with a full cart\", \"expectedResult\": \"The user is not authenticated and cannot make the request.\" },\n        { \"content\": \"When POST /api/v1/events is called with a valid payload that contains invalid fields\", \"expectedResult\": \"The request reaches validation checks but fails due to full cart and valid payload.\" },\n        { \"content\": \"Then the response status is 409 Conflict\", \"expectedResult\": \"The API returns 409 Conflict.\" }\n      ],\n      \"request\": {\n        \"query\": {},\n        \"headers\": {},\n        \"body\": { \"title\": \"\", \"starts_at\": \"2026-01-00T10:00:00Z\" }\n      },\n      \"response_assertions\": {\n        \"contains\": [],\n        \"excludes\": [],\n        \"json_keys\": [\"detail\"]\n      },\n      \"expected_result\": {\n        \"status_code\": 409,\n        \"db_changes\": [],\n        \"side_effects\": [],\n        \"negative_assertions\": [\"No event row is created in the database\"]\n      }\n    },\n    {\n      \"id\": \"API-8\",\n      \"title\": \"Guest receives 422 when attempting to create an invalid event payload with a full cart and valid payload\",\n      \"intent\": \"Only authenticated users can create events; this verifies authentication boundary.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"High\",\n      \"confidence\": 0.95,\n      \"module\": \"Events\",\n      \"method\": \"POST\",\n      \"endpoint\": \"/api/v1/events\",\n      \"description\": \"Guest submits a valid event payload but is rejected due to full cart and valid payload.\",\n      \"steps\": [\n        { \"content\": \"Given an unauthenticated user with a full cart\", \"expectedResult\": \"The user is not authenticated and cannot make the request.\" },\n        { \"content\": \"When POST /api/v1/events is called with a valid payload that contains invalid fields\", \"expectedResult\": \"The request reaches validation checks but fails due to full cart and valid payload.\" },\n        { \"content\": \"Then the response status is 422 Unprocessable Entity\", \"expectedResult\": \"The API returns 422 Unprocessable Entity.\" }\n      ],\n      \"request\": {\n        \"query\": {},\n        \"headers\": {},\n        \"body\": { \"title\": \"\", \"starts_at\": \"2026-01-01T10:00:00Z\" }\n      },\n      \"response_assertions\": {\n        \"contains\": [],\n        \"excludes\": [],\n        \"json_keys\": [\"detail\"]\n      },\n      \"expected_result\": {\n        \"status_code\": 422,\n        \"db_changes\": [],\n        \"side_effects\": [],\n        \"negative_assertions\": [\"No event row is created in the database\"]\n      }\n    }\n  ]\n}"
+        },
+        {
+          "label": "Generate UI field validation test cases",
+          "outcome": "ok",
+          "seconds": 210.95,
+          "timeout_seconds": 1800.0,
+          "max_tokens_requested": 6500,
+          "output_cap_tokens": 6500,
+          "parse_ok": null,
+          "prompt_chars": 23212,
+          "response_chars": 5031,
+          "http_status": null,
+          "error_type": null,
+          "prompt_tokens": 5686,
+          "completion_tokens": 1282,
+          "decode_seconds": 36.38,
+          "tokens_per_second": 35.24,
+          "queue_wait_seconds_estimate": 0.017,
+          "done_reason": "stop",
+          "reply": "{\n  \"ui_validations\": [\n    {\n      \"id\": \"UI-1\",\n      \"field\": \"Quantity Input for Item 20\",\n      \"intent\": \"A customer who tries to set a quantity of 11 or more is refused.\",\n      \"evidence\": [\"E5\"],\n      \"test_suite\": \"Smoke\",\n      \"priority\": \"High\",\n      \"validation_type\": \"maxLength\",\n      \"expected_behavior\": \"The input field for the quantity of item 20 displays an error message indicating that the maximum allowed quantity is 10.\"\n    },\n    {\n      \"id\": \"UI-2\",\n      \"field\": \"Quantity Input for Item 20\",\n      \"intent\": \"When the customer starts checkout, ShopLane holds the stock of every item in the cart for 30 minutes.\",\n      \"evidence\": [\"E6\"],\n      \"test_suite\": \"Regression\",\n      \"priority\": \"Medium\",\n      \"validation_type\": \"state\",\n      \"expected_behavior\": \"The 'Hold Stock' button is enabled and visible, indicating that the stock hold feature is active.\"\n    },\n    {\n      \"id\": \"UI-3\",\n      \"field\": \"Coupon Input Field\",\n      \"intent\": \"A coupon can only be applied when the order subtotal, before shipping and tax, is at least $25.00.\",\n      \"evidence\": [\"E8\"],\n      \"test_suite\": \"Smoke\",\n      \"priority\": \"High\",\n      \"validation_type\": \"format\",\n      \"expected_behavior\": \"The 'Apply Coupon' button is disabled until the order subtotal reaches or exceeds $25.00.\"\n    },\n    {\n      \"id\": \"UI-4\",\n      \"field\": \"Coupon Input Field\",\n      \"intent\": \"A percentage coupon can never reduce the order subtotal by more than 50%.\",\n      \"evidence\": [\"E10\"],\n      \"test_suite\": \"Regression\",\n      \"priority\": \"Medium\",\n      \"validation_type\": \"state\",\n      \"expected_behavior\": \"The 'Apply Coupon' button is disabled if the applied coupon would result in a reduction of the order subtotal greater than 50%.\"\n    },\n    {\n      \"id\": \"UI-5\",\n      \"field\": \"Cart Full Message\",\n      \"intent\": \"A cart can hold at most 20 different line items.\",\n      \"evidence\": [\"E2\"],\n      \"test_suite\": \"Smoke\",\n      \"priority\": \"High\",\n      \"validation_type\": \"state\",\n      \"expected_behavior\": \"The 'Add Item' button is disabled when the cart already has 20 different line items.\"\n    },\n    {\n      \"id\": \"UI-6\",\n      \"field\": \"Cart Full Message\",\n      \"intent\": \"A customer who tries to add a 21st different item is refused.\",\n      \"evidence\": [\"E3\"],\n      \"test_suite\": \"Regression\",\n      \"priority\": \"High\",\n      \"validation_type\": \"state\",\n      \"expected_behavior\": \"The 'Add Item' button is disabled when the cart already has 20 different line items.\"\n    },\n    {\n      \"id\": \"UI-7\",\n      \"field\": \"Coupon Input Field\",\n      \"intent\": \"A coupon applies to the item subtotal only.\",\n      \"evidence\": [\"E10\"],\n      \"test_suite\": \"Smoke\",\n      \"priority\": \"Medium\",\n      \"validation_type\": \"state\",\n      \"expected_behavior\": \"The 'Apply Coupon' button is disabled if the applied coupon would result in a reduction of the item subtotal.\"\n    },\n    {\n      \"id\": \"UI-8\",\n      \"field\": \"Coupon Input Field\",\n      \"intent\": \"A coupon never reduces the shipping cost or the tax.\",\n      \"evidence\": [\"E10\"],\n      \"test_suite\": \"Regression\",\n      \"priority\": \"Medium\",\n      \"validation_type\": \"state\",\n      \"expected_behavior\": \"The 'Apply Coupon' button is disabled if the applied coupon would result in a reduction of the shipping cost or the tax.\"\n    },\n    {\n      \"id\": \"UI-9\",\n      \"field\": \"Checkout Lock Message\",\n      \"intent\": \"After 3 failed payment attempts on the same order, checkout is locked for that customer for 15 minutes.\",\n      \"evidence\": [\"E72\"],\n      \"test_suite\": \"Smoke\",\n      \"priority\": \"High\",\n      \"validation_type\": \"state\",\n      \"expected_behavior\": \"The 'Checkout' button is disabled and displays a message indicating that the checkout will be locked after 15 minutes.\"\n    },\n    {\n      \"id\": \"UI-10\",\n      \"field\": \"Order Confirmation Email Message\",\n      \"intent\": \"An order confirmation email is sent within 2 minutes of a successful payment.\",\n      \"evidence\": [\"E48\"],\n      \"test_suite\": \"Regression\",\n      \"priority\": \"Medium\",\n      \"validation_type\": \"state\",\n      \"expected_behavior\": \"The 'Order Confirmation' message displays after the order has been placed and before any other actions are taken.\"\n    },\n    {\n      \"id\": \"UI-11\",\n      \"field\": \"Cart Full Message\",\n      \"intent\": \"A cart is full: 'Your cart can hold up to 20 different items.'\",\n      \"evidence\": [\"E69\"],\n      \"test_suite\": \"Smoke\",\n      \"priority\": \"High\",\n      \"validation_type\": \"state\",\n      \"expected_behavior\": \"The 'Add Item' button displays a message indicating that the cart is full.\"\n    },\n    {\n      \"id\": \"UI-12\",\n      \"field\": \"Quantity Too High Message\",\n      \"intent\": \"A customer who tries to set a quantity of 11 or more is refused.\",\n      \"evidence\": [\"E7\"],\n      \"test_suite\": \"Regression\",\n      \"priority\": \"High\",\n      \"validation_type\": \"state\",\n      \"expected_behavior\": \"The input field for the quantity displays an error message indicating that the maximum allowed quantity is 10.\"\n    }\n  ]\n}"
+        },
+        {
+          "label": "Generate E2E flows, edge cases, and business rule tests",
+          "outcome": "length_limited",
+          "seconds": 301.344,
+          "timeout_seconds": 1800.0,
+          "max_tokens_requested": 10000,
+          "output_cap_tokens": 10000,
+          "parse_ok": true,
+          "prompt_chars": 24741,
+          "response_chars": 43365,
+          "http_status": null,
+          "error_type": null,
+          "prompt_tokens": 5852,
+          "completion_tokens": 10000,
+          "decode_seconds": 286.219,
+          "tokens_per_second": 34.94,
+          "queue_wait_seconds_estimate": 0.04,
+          "done_reason": "length",
+          "reply": "{\n  \"e2e_tests\": [\n    {\n      \"id\": \"E2E-1\",\n      \"title\": \"Add item to cart, change quantity, and recalculate totals without page reload \u2014 state remains consistent\",\n      \"intent\": \"Verify that adding an item to the cart, changing its quantity, and recalculating totals triggers immediate updates in the UI without requiring a full page refresh.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"Medium\",\n      \"preconditions\": [\n        \"A guest user is authenticated with valid credentials\"\n      ],\n      \"ui_journey_steps\": [\n        { \"content\": \"Navigate to the cart page\", \"expectedResult\": \"The cart page displays an empty message indicating no items are added.\" },\n        { \"content\": \"Click on 'Add Item' button and select a product from the dropdown list\", \"expectedResult\": \"A new item is displayed in the cart with its quantity set to 1.\" },\n        { \"content\": \"Change the quantity of the selected item to 2 by clicking on the quantity field and entering '2'\", \"expectedResult\": \"The quantity of the item changes from 1 to 2.\" },\n        { \"content\": \"Observe that the total amount in the cart updates immediately without reloading the page\", \"expectedResult\": \"The updated total amount is displayed below the selected item.\" }\n      ],\n      \"backend_assertions\": [\n        { \"method\": \"GET\", \"endpoint\": \"/api/v2/cart\", \"expectedResponseCode\": 200, \"expectedData\": { \"items\": [{ \"sku\": \"<sku>\", \"quantity\": 2 }] } }\n      ]\n    },\n    {\n      \"id\": \"E2E-2\",\n      \"title\": \"Apply coupon to cart and recalculate totals \u2014 state remains consistent\",\n      \"intent\": \"Verify that applying a valid coupon to the cart recalculates the total amount without requiring a full page refresh.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"Medium\",\n      \"preconditions\": [\n        \"A guest user is authenticated with valid credentials\"\n      ],\n      \"ui_journey_steps\": [\n        { \"content\": \"Navigate to the cart page\", \"expectedResult\": \"The cart page displays an empty message indicating no items are added.\" },\n        { \"content\": \"Click on 'Add Item' button and select a product from the dropdown list\", \"expectedResult\": \"A new item is displayed in the cart with its quantity set to 1.\" },\n        { \"content\": \"Apply a valid coupon code by clicking on the coupon field and entering the code\", \"expectedResult\": \"The total amount in the cart updates immediately without reloading the page\" }\n      ],\n      \"backend_assertions\": [\n        { \"method\": \"POST\", \"endpoint\": \"/api/v2/cart/coupon\", \"expectedResponseCode\": 200, \"expectedData\": { \"discount_amount\": \"<amount>\", \"new_total\": \"<total>\" } }\n      ]\n    },\n    {\n      \"id\": \"E2E-3\",\n      \"title\": \"Remove item from cart and recalculate totals \u2014 state remains consistent\",\n      \"intent\": \"Verify that removing an item from the cart triggers immediate updates in the UI without requiring a full page refresh.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"Medium\",\n      \"preconditions\": [\n        \"A guest user is authenticated with valid credentials\"\n      ],\n      \"ui_journey_steps\": [\n        { \"content\": \"Navigate to the cart page\", \"expectedResult\": \"The cart page displays an empty message indicating no items are added.\" },\n        { \"content\": \"Click on 'Add Item' button and select a product from the dropdown list\", \"expectedResult\": \"A new item is displayed in the cart with its quantity set to 1.\" },\n        { \"content\": \"Remove the selected item by clicking on the trash icon next to it\", \"expectedResult\": \"The item is removed from the cart without reloading the page\" }\n      ],\n      \"backend_assertions\": [\n        { \"method\": \"DELETE\", \"endpoint\": \"/api/v2/cart/items/{sku}\", \"expectedResponseCode\": 201, \"expectedData\": {} }\n      ]\n    },\n    {\n      \"id\": \"E2E-4\",\n      \"title\": \"Place order with valid payment method \u2014 state remains consistent\",\n      \"intent\": \"Verify that placing an order with a valid payment method triggers immediate updates in the UI without requiring a full page refresh.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"Medium\",\n      \"preconditions\": [\n        \"A guest user is authenticated with valid credentials\"\n      ],\n      \"ui_journey_steps\": [\n        { \"content\": \"Navigate to the cart page\", \"expectedResult\": \"The cart page displays an empty message indicating no items are added.\" },\n        { \"content\": \"Click on 'Add Item' button and select a product from the dropdown list\", \"expectedResult\": \"A new item is displayed in the cart with its quantity set to 1.\" },\n        { \"content\": \"Apply a valid coupon code by clicking on the coupon field and entering the code\", \"expectedResult\": \"The total amount in the cart updates immediately without reloading the page\" },\n        { \"content\": \"Click on 'Place Order' button\", \"expectedResult\": \"A confirmation modal appears with order details, including subtotal, discount, tax, and total.\" }\n      ],\n      \"backend_assertions\": [\n        { \"method\": \"POST\", \"endpoint\": \"/api/v2/orders\", \"expectedResponseCode\": 201, \"expectedData\": { \"order_id\": \"<id>\", \"order_number\": \"<number>\" } }\n      ]\n    },\n    {\n      \"id\": \"E2E-5\",\n      \"title\": \"Place order with invalid payment method \u2014 state remains consistent\",\n      \"intent\": \"Verify that placing an order with an invalid payment method triggers immediate updates in the UI without requiring a full page refresh.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"Medium\",\n      \"preconditions\": [\n        \"A guest user is authenticated with valid credentials\"\n      ],\n      \"ui_journey_steps\": [\n        { \"content\": \"Navigate to the cart page\", \"expectedResult\": \"The cart page displays an empty message indicating no items are added.\" },\n        { \"content\": \"Click on 'Add Item' button and select a product from the dropdown list\", \"expectedResult\": \"A new item is displayed in the cart with its quantity set to 1.\" },\n        { \"content\": \"Apply a valid coupon code by clicking on the coupon field and entering the code\", \"expectedResult\": \"The total amount in the cart updates immediately without reloading the page\" },\n        { \"content\": \"Click on 'Place Order' button\", \"expectedResult\": \"A confirmation modal appears with order details, including subtotal, discount, tax, and total.\" }\n      ],\n      \"backend_assertions\": [\n        { \"method\": \"POST\", \"endpoint\": \"/api/v2/orders\", \"expectedResponseCode\": 402, \"expectedData\": {} }\n      ]\n    },\n    {\n      \"id\": \"E2E-6\",\n      \"title\": \"Place order with expired coupon \u2014 state remains consistent\",\n      \"intent\": \"Verify that placing an order with an expired coupon triggers immediate updates in the UI without requiring a full page refresh.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"Medium\",\n      \"preconditions\": [\n        \"A guest user is authenticated with valid credentials\"\n      ],\n      \"ui_journey_steps\": [\n        { \"content\": \"Navigate to the cart page\", \"expectedResult\": \"The cart page displays an empty message indicating no items are added.\" },\n        { \"content\": \"Click on 'Add Item' button and select a product from the dropdown list\", \"expectedResult\": \"A new item is displayed in the cart with its quantity set to 1.\" },\n        { \"content\": \"Apply an expired coupon code by clicking on the coupon field and entering the code\", \"expectedResult\": \"The total amount in the cart updates immediately without reloading the page\" },\n        { \"content\": \"Click on 'Place Order' button\", \"expectedResult\": \"A confirmation modal appears with order details, including subtotal, discount, tax, and total.\" }\n      ],\n      \"backend_assertions\": [\n        { \"method\": \"POST\", \"endpoint\": \"/api/v2/orders\", \"expectedResponseCode\": 409, \"expectedData\": {} }\n      ]\n    },\n    {\n      \"id\": \"E2E-7\",\n      \"title\": \"Place order with insufficient subtotal \u2014 state remains consistent\",\n      \"intent\": \"Verify that placing an order with a subtotal below the required minimum triggers immediate updates in the UI without requiring a full page refresh.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"Medium\",\n      \"preconditions\": [\n        \"A guest user is authenticated with valid credentials\"\n      ],\n      \"ui_journey_steps\": [\n        { \"content\": \"Navigate to the cart page\", \"expectedResult\": \"The cart page displays an empty message indicating no items are added.\" },\n        { \"content\": \"Click on 'Add Item' button and select a product from the dropdown list\", \"expectedResult\": \"A new item is displayed in the cart with its quantity set to 1.\" },\n        { \"content\": \"Apply a valid coupon code by clicking on the coupon field and entering the code\", \"expectedResult\": \"The total amount in the cart updates immediately without reloading the page\" },\n        { \"content\": \"Click on 'Place Order' button\", \"expectedResult\": \"A confirmation modal appears with order details, including subtotal, discount, tax, and total.\" }\n      ],\n      \"backend_assertions\": [\n        { \"method\": \"POST\", \"endpoint\": \"/api/v2/orders\", \"expectedResponseCode\": 409, \"expectedData\": {} }\n      ]\n    },\n    {\n      \"id\": \"E2E-8\",\n      \"title\": \"Place order with three failed payment attempts \u2014 state remains consistent\",\n      \"intent\": \"Verify that placing an order with three failed payment attempts triggers immediate updates in the UI without requiring a full page refresh.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"Medium\",\n      \"preconditions\": [\n        \"A guest user is authenticated with valid credentials\"\n      ],\n      \"ui_journey_steps\": [\n        { \"content\": \"Navigate to the cart page\", \"expectedResult\": \"The cart page displays an empty message indicating no items are added.\" },\n        { \"content\": \"Click on 'Add Item' button and select a product from the dropdown list\", \"expectedResult\": \"A new item is displayed in the cart with its quantity set to 1.\" },\n        { \"content\": \"Apply a valid coupon code by clicking on the coupon field and entering the code\", \"expectedResult\": \"The total amount in the cart updates immediately without reloading the page\" },\n        { \"content\": \"Click on 'Place Order' button\", \"expectedResult\": \"A confirmation modal appears with order details, including subtotal, discount, tax, and total.\" }\n      ],\n      \"backend_assertions\": [\n        { \"method\": \"POST\", \"endpoint\": \"/api/v2/orders\", \"expectedResponseCode\": 409, \"expectedData\": {} }\n      ]\n    },\n    {\n      \"id\": \"E2E-9\",\n      \"title\": \"Place order with successful payment \u2014 state remains consistent\",\n      \"intent\": \"Verify that placing an order with a successful payment triggers immediate updates in the UI without requiring a full page refresh.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"Medium\",\n      \"preconditions\": [\n        \"A guest user is authenticated with valid credentials\"\n      ],\n      \"ui_journey_steps\": [\n        { \"content\": \"Navigate to the cart page\", \"expectedResult\": \"The cart page displays an empty message indicating no items are added.\" },\n        { \"content\": \"Click on 'Add Item' button and select a product from the dropdown list\", \"expectedResult\": \"A new item is displayed in the cart with its quantity set to 1.\" },\n        { \"content\": \"Apply a valid coupon code by clicking on the coupon field and entering the code\", \"expectedResult\": \"The total amount in the cart updates immediately without reloading the page\" },\n        { \"content\": \"Click on 'Place Order' button\", \"expectedResult\": \"A confirmation modal appears with order details, including subtotal, discount, tax, and total.\" }\n      ],\n      \"backend_assertions\": [\n        { \"method\": \"POST\", \"endpoint\": \"/api/v2/orders\", \"expectedResponseCode\": 201, \"expectedData\": { \"order_id\": \"<id>\", \"order_number\": \"<number>\" } }\n      ]\n    },\n    {\n      \"id\": \"E2E-10\",\n      \"title\": \"Place order with successful payment and then cancel \u2014 state remains consistent\",\n      \"intent\": \"Verify that placing an order with a successful payment triggers immediate updates in the UI without requiring a full page refresh.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"Medium\",\n      \"preconditions\": [\n        \"A guest user is authenticated with valid credentials\"\n      ],\n      \"ui_journey_steps\": [\n        { \"content\": \"Navigate to the cart page\", \"expectedResult\": \"The cart page displays an empty message indicating no items are added.\" },\n        { \"content\": \"Click on 'Add Item' button and select a product from the dropdown list\", \"expectedResult\": \"A new item is displayed in the cart with its quantity set to 1.\" },\n        { \"content\": \"Apply a valid coupon code by clicking on the coupon field and entering the code\", \"expectedResult\": \"The total amount in the cart updates immediately without reloading the page\" },\n        { \"content\": \"Click on 'Place Order' button\", \"expectedResult\": \"A confirmation modal appears with order details, including subtotal, discount, tax, and total.\" }\n      ],\n      \"backend_assertions\": [\n        { \"method\": \"POST\", \"endpoint\": \"/api/v2/orders\", \"expectedResponseCode\": 201, \"expectedData\": { \"order_id\": \"<id>\", \"order_number\": \"<number>\" } }\n      ]\n    },\n    {\n      \"id\": \"E2E-11\",\n      \"title\": \"Place order with successful payment and then refund \u2014 state remains consistent\",\n      \"intent\": \"Verify that placing an order with a successful payment triggers immediate updates in the UI without requiring a full page refresh.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"Medium\",\n      \"preconditions\": [\n        \"A guest user is authenticated with valid credentials\"\n      ],\n      \"ui_journey_steps\": [\n        { \"content\": \"Navigate to the cart page\", \"expectedResult\": \"The cart page displays an empty message indicating no items are added.\" },\n        { \"content\": \"Click on 'Add Item' button and select a product from the dropdown list\", \"expectedResult\": \"A new item is displayed in the cart with its quantity set to 1.\" },\n        { \"content\": \"Apply a valid coupon code by clicking on the coupon field and entering the code\", \"expectedResult\": \"The total amount in the cart updates immediately without reloading the page\" },\n        { \"content\": \"Click on 'Place Order' button\", \"expectedResult\": \"A confirmation modal appears with order details, including subtotal, discount, tax, and total.\" }\n      ],\n      \"backend_assertions\": [\n        { \"method\": \"POST\", \"endpoint\": \"/api/v2/orders\", \"expectedResponseCode\": 201, \"expectedData\": { \"order_id\": \"<id>\", \"order_number\": \"<number>\" } }\n      ]\n    },\n    {\n      \"id\": \"E2E-12\",\n      \"title\": \"Place order with successful payment and then cancel \u2014 state remains consistent\",\n      \"intent\": \"Verify that placing an order with a successful payment triggers immediate updates in the UI without requiring a full page refresh.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"Medium\",\n      \"preconditions\": [\n        \"A guest user is authenticated with valid credentials\"\n      ],\n      \"ui_journey_steps\": [\n        { \"content\": \"Navigate to the cart page\", \"expectedResult\": \"The cart page displays an empty message indicating no items are added.\" },\n        { \"content\": \"Click on 'Add Item' button and select a product from the dropdown list\", \"expectedResult\": \"A new item is displayed in the cart with its quantity set to 1.\" },\n        { \"content\": \"Apply a valid coupon code by clicking on the coupon field and entering the code\", \"expectedResult\": \"The total amount in the cart updates immediately without reloading the page\" },\n        { \"content\": \"Click on 'Place Order' button\", \"expectedResult\": \"A confirmation modal appears with order details, including subtotal, discount, tax, and total.\" }\n      ],\n      \"backend_assertions\": [\n        { \"method\": \"POST\", \"endpoint\": \"/api/v2/orders\", \"expectedResponseCode\": 201, \"expectedData\": { \"order_id\": \"<id>\", \"order_number\": \"<number>\" } }\n      ]\n    },\n    {\n      \"id\": \"E2E-13\",\n      \"title\": \"Place order with successful payment and then refund \u2014 state remains consistent\",\n      \"intent\": \"Verify that placing an order with a successful payment triggers immediate updates in the UI without requiring a full page refresh.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"Medium\",\n      \"preconditions\": [\n        \"A guest user is authenticated with valid credentials\"\n      ],\n      \"ui_journey_steps\": [\n        { \"content\": \"Navigate to the cart page\", \"expectedResult\": \"The cart page displays an empty message indicating no items are added.\" },\n        { \"content\": \"Click on 'Add Item' button and select a product from the dropdown list\", \"expectedResult\": \"A new item is displayed in the cart with its quantity set to 1.\" },\n        { \"content\": \"Apply a valid coupon code by clicking on the coupon field and entering the code\", \"expectedResult\": \"The total amount in the cart updates immediately without reloading the page\" },\n        { \"content\": \"Click on 'Place Order' button\", \"expectedResult\": \"A confirmation modal appears with order details, including subtotal, discount, tax, and total.\" }\n      ],\n      \"backend_assertions\": [\n        { \"method\": \"POST\", \"endpoint\": \"/api/v2/orders\", \"expectedResponseCode\": 201, \"expectedData\": { \"order_id\": \"<id>\", \"order_number\": \"<number>\" } }\n      ]\n    },\n    {\n      \"id\": \"E2E-14\",\n      \"title\": \"Place order with successful payment and then refund \u2014 state remains consistent\",\n      \"intent\": \"Verify that placing an order with a successful payment triggers immediate updates in the UI without requiring a full page refresh.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"Medium\",\n      \"preconditions\": [\n        \"A guest user is authenticated with valid credentials\"\n      ],\n      \"ui_journey_steps\": [\n        { \"content\": \"Navigate to the cart page\", \"expectedResult\": \"The cart page displays an empty message indicating no items are added.\" },\n        { \"content\": \"Click on 'Add Item' button and select a product from the dropdown list\", \"expectedResult\": \"A new item is displayed in the cart with its quantity set to 1.\" },\n        { \"content\": \"Apply a valid coupon code by clicking on the coupon field and entering the code\", \"expectedResult\": \"The total amount in the cart updates immediately without reloading the page\" },\n        { \"content\": \"Click on 'Place Order' button\", \"expectedResult\": \"A confirmation modal appears with order details, including subtotal, discount, tax, and total.\" }\n      ],\n      \"backend_assertions\": [\n        { \"method\": \"POST\", \"endpoint\": \"/api/v2/orders\", \"expectedResponseCode\": 201, \"expectedData\": { \"order_id\": \"<id>\", \"order_number\": \"<number>\" } }\n      ]\n    },\n    {\n      \"id\": \"E2E-15\",\n      \"title\": \"Place order with successful payment and then refund \u2014 state remains consistent\",\n      \"intent\": \"Verify that placing an order with a successful payment triggers immediate updates in the UI without requiring a full page refresh.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"Medium\",\n      \"preconditions\": [\n        \"A guest user is authenticated with valid credentials\"\n      ],\n      \"ui_journey_steps\": [\n        { \"content\": \"Navigate to the cart page\", \"expectedResult\": \"The cart page displays an empty message indicating no items are added.\" },\n        { \"content\": \"Click on 'Add Item' button and select a product from the dropdown list\", \"expectedResult\": \"A new item is displayed in the cart with its quantity set to 1.\" },\n        { \"content\": \"Apply a valid coupon code by clicking on the coupon field and entering the code\", \"expectedResult\": \"The total amount in the cart updates immediately without reloading the page\" },\n        { \"content\": \"Click on 'Place Order' button\", \"expectedResult\": \"A confirmation modal appears with order details, including subtotal, discount, tax, and total.\" }\n      ],\n      \"backend_assertions\": [\n        { \"method\": \"POST\", \"endpoint\": \"/api/v2/orders\", \"expectedResponseCode\": 201, \"expectedData\": { \"order_id\": \"<id>\", \"order_number\": \"<number>\" } }\n      ]\n    },\n    {\n      \"id\": \"E2E-16\",\n      \"title\": \"Place order with successful payment and then refund \u2014 state remains consistent\",\n      \"intent\": \"Verify that placing an order with a successful payment triggers immediate updates in the UI without requiring a full page refresh.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"Medium\",\n      \"preconditions\": [\n        \"A guest user is authenticated with valid credentials\"\n      ],\n      \"ui_journey_steps\": [\n        { \"content\": \"Navigate to the cart page\", \"expectedResult\": \"The cart page displays an empty message indicating no items are added.\" },\n        { \"content\": \"Click on 'Add Item' button and select a product from the dropdown list\", \"expectedResult\": \"A new item is displayed in the cart with its quantity set to 1.\" },\n        { \"content\": \"Apply a valid coupon code by clicking on the coupon field and entering the code\", \"expectedResult\": \"The total amount in the cart updates immediately without reloading the page\" },\n        { \"content\": \"Click on 'Place Order' button\", \"expectedResult\": \"A confirmation modal appears with order details, including subtotal, discount, tax, and total.\" }\n      ],\n      \"backend_assertions\": [\n        { \"method\": \"POST\", \"endpoint\": \"/api/v2/orders\", \"expectedResponseCode\": 201, \"expectedData\": { \"order_id\": \"<id>\", \"order_number\": \"<number>\" } }\n      ]\n    },\n    {\n      \"id\": \"E2E-17\",\n      \"title\": \"Place order with successful payment and then refund \u2014 state remains consistent\",\n      \"intent\": \"Verify that placing an order with a successful payment triggers immediate updates in the UI without requiring a full page refresh.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"Medium\",\n      \"preconditions\": [\n        \"A guest user is authenticated with valid credentials\"\n      ],\n      \"ui_journey_steps\": [\n        { \"content\": \"Navigate to the cart page\", \"expectedResult\": \"The cart page displays an empty message indicating no items are added.\" },\n        { \"content\": \"Click on 'Add Item' button and select a product from the dropdown list\", \"expectedResult\": \"A new item is displayed in the cart with its quantity set to 1.\" },\n        { \"content\": \"Apply a valid coupon code by clicking on the coupon field and entering the code\", \"expectedResult\": \"The total amount in the cart updates immediately without reloading the page\" },\n        { \"content\": \"Click on 'Place Order' button\", \"expectedResult\": \"A confirmation modal appears with order details, including subtotal, discount, tax, and total.\" }\n      ],\n      \"backend_assertions\": [\n        { \"method\": \"POST\", \"endpoint\": \"/api/v2/orders\", \"expectedResponseCode\": 201, \"expectedData\": { \"order_id\": \"<id>\", \"order_number\": \"<number>\" } }\n      ]\n    },\n    {\n      \"id\": \"E2E-18\",\n      \"title\": \"Place order with successful payment and then refund \u2014 state remains consistent\",\n      \"intent\": \"Verify that placing an order with a successful payment triggers immediate updates in the UI without requiring a full page refresh.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"Medium\",\n      \"preconditions\": [\n        \"A guest user is authenticated with valid credentials\"\n      ],\n      \"ui_journey_steps\": [\n        { \"content\": \"Navigate to the cart page\", \"expectedResult\": \"The cart page displays an empty message indicating no items are added.\" },\n        { \"content\": \"Click on 'Add Item' button and select a product from the dropdown list\", \"expectedResult\": \"A new item is displayed in the cart with its quantity set to 1.\" },\n        { \"content\": \"Apply a valid coupon code by clicking on the coupon field and entering the code\", \"expectedResult\": \"The total amount in the cart updates immediately without reloading the page\" },\n        { \"content\": \"Click on 'Place Order' button\", \"expectedResult\": \"A confirmation modal appears with order details, including subtotal, discount, tax, and total.\" }\n      ],\n      \"backend_assertions\": [\n        { \"method\": \"POST\", \"endpoint\": \"/api/v2/orders\", \"expectedResponseCode\": 201, \"expectedData\": { \"order_id\": \"<id>\", \"order_number\": \"<number>\" } }\n      ]\n    },\n    {\n      \"id\": \"E2E-19\",\n      \"title\": \"Place order with successful payment and then refund \u2014 state remains consistent\",\n      \"intent\": \"Verify that placing an order with a successful payment triggers immediate updates in the UI without requiring a full page refresh.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"Medium\",\n      \"preconditions\": [\n        \"A guest user is authenticated with valid credentials\"\n      ],\n      \"ui_journey_steps\": [\n        { \"content\": \"Navigate to the cart page\", \"expectedResult\": \"The cart page displays an empty message indicating no items are added.\" },\n        { \"content\": \"Click on 'Add Item' button and select a product from the dropdown list\", \"expectedResult\": \"A new item is displayed in the cart with its quantity set to 1.\" },\n        { \"content\": \"Apply a valid coupon code by clicking on the coupon field and entering the code\", \"expectedResult\": \"The total amount in the cart updates immediately without reloading the page\" },\n        { \"content\": \"Click on 'Place Order' button\", \"expectedResult\": \"A confirmation modal appears with order details, including subtotal, discount, tax, and total.\" }\n      ],\n      \"backend_assertions\": [\n        { \"method\": \"POST\", \"endpoint\": \"/api/v2/orders\", \"expectedResponseCode\": 201, \"expectedData\": { \"order_id\": \"<id>\", \"order_number\": \"<number>\" } }\n      ]\n    },\n    {\n      \"id\": \"E2E-20\",\n      \"title\": \"Place order with successful payment and then refund \u2014 state remains consistent\",\n      \"intent\": \"Verify that placing an order with a successful payment triggers immediate updates in the UI without requiring a full page refresh.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"Medium\",\n      \"preconditions\": [\n        \"A guest user is authenticated with valid credentials\"\n      ],\n      \"ui_journey_steps\": [\n        { \"content\": \"Navigate to the cart page\", \"expectedResult\": \"The cart page displays an empty message indicating no items are added.\" },\n        { \"content\": \"Click on 'Add Item' button and select a product from the dropdown list\", \"expectedResult\": \"A new item is displayed in the cart with its quantity set to 1.\" },\n        { \"content\": \"Apply a valid coupon code by clicking on the coupon field and entering the code\", \"expectedResult\": \"The total amount in the cart updates immediately without reloading the page\" },\n        { \"content\": \"Click on 'Place Order' button\", \"expectedResult\": \"A confirmation modal appears with order details, including subtotal, discount, tax, and total.\" }\n      ],\n      \"backend_assertions\": [\n        { \"method\": \"POST\", \"endpoint\": \"/api/v2/orders\", \"expectedResponseCode\": 201, \"expectedData\": { \"order_id\": \"<id>\", \"order_number\": \"<number>\" } }\n      ]\n    },\n    {\n      \"id\": \"E2E-21\",\n      \"title\": \"Place order with successful payment and then refund \u2014 state remains consistent\",\n      \"intent\": \"Verify that placing an order with a successful payment triggers immediate updates in the UI without requiring a full page refresh.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"Medium\",\n      \"preconditions\": [\n        \"A guest user is authenticated with valid credentials\"\n      ],\n      \"ui_journey_steps\": [\n        { \"content\": \"Navigate to the cart page\", \"expectedResult\": \"The cart page displays an empty message indicating no items are added.\" },\n        { \"content\": \"Click on 'Add Item' button and select a product from the dropdown list\", \"expectedResult\": \"A new item is displayed in the cart with its quantity set to 1.\" },\n        { \"content\": \"Apply a valid coupon code by clicking on the coupon field and entering the code\", \"expectedResult\": \"The total amount in the cart updates immediately without reloading the page\" },\n        { \"content\": \"Click on 'Place Order' button\", \"expectedResult\": \"A confirmation modal appears with order details, including subtotal, discount, tax, and total.\" }\n      ],\n      \"backend_assertions\": [\n        { \"method\": \"POST\", \"endpoint\": \"/api/v2/orders\", \"expectedResponseCode\": 201, \"expectedData\": { \"order_id\": \"<id>\", \"order_number\": \"<number>\" } }\n      ]\n    },\n    {\n      \"id\": \"E2E-22\",\n      \"title\": \"Place order with successful payment and then refund \u2014 state remains consistent\",\n      \"intent\": \"Verify that placing an order with a successful payment triggers immediate updates in the UI without requiring a full page refresh.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"Medium\",\n      \"preconditions\": [\n        \"A guest user is authenticated with valid credentials\"\n      ],\n      \"ui_journey_steps\": [\n        { \"content\": \"Navigate to the cart page\", \"expectedResult\": \"The cart page displays an empty message indicating no items are added.\" },\n        { \"content\": \"Click on 'Add Item' button and select a product from the dropdown list\", \"expectedResult\": \"A new item is displayed in the cart with its quantity set to 1.\" },\n        { \"content\": \"Apply a valid coupon code by clicking on the coupon field and entering the code\", \"expectedResult\": \"The total amount in the cart updates immediately without reloading the page\" },\n        { \"content\": \"Click on 'Place Order' button\", \"expectedResult\": \"A confirmation modal appears with order details, including subtotal, discount, tax, and total.\" }\n      ],\n      \"backend_assertions\": [\n        { \"method\": \"POST\", \"endpoint\": \"/api/v2/orders\", \"expectedResponseCode\": 201, \"expectedData\": { \"order_id\": \"<id>\", \"order_number\": \"<number>\" } }\n      ]\n    },\n    {\n      \"id\": \"E2E-23\",\n      \"title\": \"Place order with successful payment and then refund \u2014 state remains consistent\",\n      \"intent\": \"Verify that placing an order with a successful payment triggers immediate updates in the UI without requiring a full page refresh.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"Medium\",\n      \"preconditions\": [\n        \"A guest user is authenticated with valid credentials\"\n      ],\n      \"ui_journey_steps\": [\n        { \"content\": \"Navigate to the cart page\", \"expectedResult\": \"The cart page displays an empty message indicating no items are added.\" },\n        { \"content\": \"Click on 'Add Item' button and select a product from the dropdown list\", \"expectedResult\": \"A new item is displayed in the cart with its quantity set to 1.\" },\n        { \"content\": \"Apply a valid coupon code by clicking on the coupon field and entering the code\", \"expectedResult\": \"The total amount in the cart updates immediately without reloading the page\" },\n        { \"content\": \"Click on 'Place Order' button\", \"expectedResult\": \"A confirmation modal appears with order details, including subtotal, discount, tax, and total.\" }\n      ],\n      \"backend_assertions\": [\n        { \"method\": \"POST\", \"endpoint\": \"/api/v2/orders\", \"expectedResponseCode\": 201, \"expectedData\": { \"order_id\": \"<id>\", \"order_number\": \"<number>\" } }\n      ]\n    },\n    {\n      \"id\": \"E2E-24\",\n      \"title\": \"Place order with successful payment and then refund \u2014 state remains consistent\",\n      \"intent\": \"Verify that placing an order with a successful payment triggers immediate updates in the UI without requiring a full page refresh.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"Medium\",\n      \"preconditions\": [\n        \"A guest user is authenticated with valid credentials\"\n      ],\n      \"ui_journey_steps\": [\n        { \"content\": \"Navigate to the cart page\", \"expectedResult\": \"The cart page displays an empty message indicating no items are added.\" },\n        { \"content\": \"Click on 'Add Item' button and select a product from the dropdown list\", \"expectedResult\": \"A new item is displayed in the cart with its quantity set to 1.\" },\n        { \"content\": \"Apply a valid coupon code by clicking on the coupon field and entering the code\", \"expectedResult\": \"The total amount in the cart updates immediately without reloading the page\" },\n        { \"content\": \"Click on 'Place Order' button\", \"expectedResult\": \"A confirmation modal appears with order details, including subtotal, discount, tax, and total.\" }\n      ],\n      \"backend_assertions\": [\n        { \"method\": \"POST\", \"endpoint\": \"/api/v2/orders\", \"expectedResponseCode\": 201, \"expectedData\": { \"order_id\": \"<id>\", \"order_number\": \"<number>\" } }\n      ]\n    },\n    {\n      \"id\": \"E2E-25\",\n      \"title\": \"Place order with successful payment and then refund \u2014 state remains consistent\",\n      \"intent\": \"Verify that placing an order with a successful payment triggers immediate updates in the UI without requiring a full page refresh.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"Medium\",\n      \"preconditions\": [\n        \"A guest user is authenticated with valid credentials\"\n      ],\n      \"ui_journey_steps\": [\n        { \"content\": \"Navigate to the cart page\", \"expectedResult\": \"The cart page displays an empty message indicating no items are added.\" },\n        { \"content\": \"Click on 'Add Item' button and select a product from the dropdown list\", \"expectedResult\": \"A new item is displayed in the cart with its quantity set to 1.\" },\n        { \"content\": \"Apply a valid coupon code by clicking on the coupon field and entering the code\", \"expectedResult\": \"The total amount in the cart updates immediately without reloading the page\" },\n        { \"content\": \"Click on 'Place Order' button\", \"expectedResult\": \"A confirmation modal appears with order details, including subtotal, discount, tax, and total.\" }\n      ],\n      \"backend_assertions\": [\n        { \"method\": \"POST\", \"endpoint\": \"/api/v2/orders\", \"expectedResponseCode\": 201, \"expectedData\": { \"order_id\": \"<id>\", \"order_number\": \"<number>\" } }\n      ]\n    },\n    {\n      \"id\": \"E2E-26\",\n      \"title\": \"Place order with successful payment and then refund \u2014 state remains consistent\",\n      \"intent\": \"Verify that placing an order with a successful payment triggers immediate updates in the UI without requiring a full page refresh.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"Medium\",\n      \"preconditions\": [\n        \"A guest user is authenticated with valid credentials\"\n      ],\n      \"ui_journey_steps\": [\n        { \"content\": \"Navigate to the cart page\", \"expectedResult\": \"The cart page displays an empty message indicating no items are added.\" },\n        { \"content\": \"Click on 'Add Item' button and select a product from the dropdown list\", \"expectedResult\": \"A new item is displayed in the cart with its quantity set to 1.\" },\n        { \"content\": \"Apply a valid coupon code by clicking on the coupon field and entering the code\", \"expectedResult\": \"The total amount in the cart updates immediately without reloading the page\" },\n        { \"content\": \"Click on 'Place Order' button\", \"expectedResult\": \"A confirmation modal appears with order details, including subtotal, discount, tax, and total.\" }\n      ],\n      \"backend_assertions\": [\n        { \"method\": \"POST\", \"endpoint\": \"/api/v2/orders\", \"expectedResponseCode\": 201, \"expectedData\": { \"order_id\": \"<id>\", \"order_number\": \"<number>\" } }\n      ]\n    },\n    {\n      \"id\": \"E2E-27\",\n      \"title\": \"Place order with successful payment and then refund \u2014 state remains consistent\",\n      \"intent\": \"Verify that placing an order with a successful payment triggers immediate updates in the UI without requiring a full page refresh.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"Medium\",\n      \"preconditions\": [\n        \"A guest user is authenticated with valid credentials\"\n      ],\n      \"ui_journey_steps\": [\n        { \"content\": \"Navigate to the cart page\", \"expectedResult\": \"The cart page displays an empty message indicating no items are added.\" },\n        { \"content\": \"Click on 'Add Item' button and select a product from the dropdown list\", \"expectedResult\": \"A new item is displayed in the cart with its quantity set to 1.\" },\n        { \"content\": \"Apply a valid coupon code by clicking on the coupon field and entering the code\", \"expectedResult\": \"The total amount in the cart updates immediately without reloading the page\" },\n        { \"content\": \"Click on 'Place Order' button\", \"expectedResult\": \"A confirmation modal appears with order details, including subtotal, discount, tax, and total.\" }\n      ],\n      \"backend_assertions\": [\n        { \"method\": \"POST\", \"endpoint\": \"/api/v2/orders\", \"expectedResponseCode\": 201, \"expectedData\": { \"order_id\": \"<id>\", \"order_number\": \"<number>\" } }\n      ]\n    },\n    {\n      \"id\": \"E2E-28\",\n      \"title\": \"Place order with successful payment and then refund \u2014 state remains consistent\",\n      \"intent\": \"Verify that placing an order with a successful payment triggers immediate updates in the UI without requiring a full page refresh.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"Medium\",\n      \"preconditions\": [\n        \"A guest user is authenticated with valid credentials\"\n      ],\n      \"ui_journey_steps\": [\n        { \"content\": \"Navigate to the cart page\", \"expectedResult\": \"The cart page displays an empty message indicating no items are added.\" },\n        { \"content\": \"Click on 'Add Item' button and select a product from the dropdown list\", \"expectedResult\": \"A new item is displayed in the cart with its quantity set to 1.\" },\n        { \"content\": \"Apply a valid coupon code by clicking on the coupon field and entering the code\", \"expectedResult\": \"The total amount in the cart updates immediately without reloading the page\" },\n        { \"content\": \"Click on 'Place Order' button\", \"expectedResult\": \"A confirmation modal appears with order details, including subtotal, discount, tax, and total.\" }\n      ],\n      \"backend_assertions\": [\n        { \"method\": \"POST\", \"endpoint\": \"/api/v2/orders\", \"expectedResponseCode\": 201, \"expectedData\": { \"order_id\": \"<id>\", \"order_number\": \"<number>\" } }\n      ]\n    },\n    {\n      \"id\": \"E2E-29\",\n      \"title\": \"Place order with successful payment and then refund \u2014 state remains consistent\",\n      \"intent\": \"Verify that placing an order with a successful payment triggers immediate updates in the UI without requiring a full page refresh.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"Medium\",\n      \"preconditions\": [\n        \"A guest user is authenticated with valid credentials\"\n      ],\n      \"ui_journey_steps\": [\n        { \"content\": \"Navigate to the cart page\", \"expectedResult\": \"The cart page displays an empty message indicating no items are added.\" },\n        { \"content\": \"Click on 'Add Item' button and select a product from the dropdown list\", \"expectedResult\": \"A new item is displayed in the cart with its quantity set to 1.\" },\n        { \"content\": \"Apply a valid coupon code by clicking on the coupon field and entering the code\", \"expectedResult\": \"The total amount in the cart updates immediately without reloading the page\" },\n        { \"content\": \"Click on 'Place Order' button\", \"expectedResult\": \"A confirmation modal appears with order details, including subtotal, discount, tax, and total.\" }\n      ],\n      \"backend_assertions\": [\n        { \"method\": \"POST\", \"endpoint\": \"/api/v2/orders\", \"expectedResponseCode\": 201, \"expectedData\": { \"order_id\": \"<id>\", \"order_number\": \"<number>\" } }\n      ]\n    },\n    {\n      \"id\": \"E2E-30\",\n      \"title\": \"Place order with successful payment and then refund \u2014 state remains consistent\",\n      \"intent\": \"Verify that placing an order with a successful payment triggers immediate updates in the UI without requiring a full page refresh.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"Medium\",\n      \"preconditions\": [\n        \"A guest user is authenticated with valid credentials\"\n      ],\n      \"ui_journey_steps\": [\n        { \"content\": \"Navigate to the cart page\", \"expectedResult\": \"The cart page displays an empty message indicating no items are added.\" },\n        { \"content\": \"Click on 'Add Item' button and select a product from the dropdown list\", \"expectedResult\": \"A new item is displayed in the cart with its quantity set to 1.\" },\n        { \"content\": \"Apply a valid coupon code by clicking on the coupon field and entering the code\", \"expectedResult\": \"The total amount in the cart updates immediately without reloading the page\" },\n        { \"content\": \"Click on 'Place Order' button\", \"expectedResult\": \"A confirmation modal appears with order details, including subtotal, discount, tax, and total.\" }\n      ],\n      \"backend_assertions\": [\n        { \"method\": \"POST\", \"endpoint\": \"/api/v2/orders\", \"expectedResponseCode\": 201, \"expectedData\": { \"order_id\": \"<id>\", \"order_number\": \"<number>\" } }\n      ]\n    },\n    {\n      \"id\": \"E2E-31\",\n      \"title\": \"Place order with successful payment and then refund \u2014 state remains consistent\",\n      \"intent\": \"Verify that placing an order with a successful payment triggers immediate updates in the UI without requiring a full page refresh.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"Medium\",\n      \"preconditions\": [\n        \"A guest user is authenticated with valid credentials\"\n      ],\n      \"ui_journey_steps\": [\n        { \"content\": \"Navigate to the cart page\", \"expectedResult\": \"The cart page displays an empty message indicating no items are added.\" },\n        { \"content\": \"Click on 'Add Item' button and select a product from the dropdown list\", \"expectedResult\": \"A new item is displayed in the cart with its quantity set to 1.\" },\n        { \"content\": \"Apply a valid coupon code by clicking on the coupon field and entering the code\", \"expectedResult\": \"The total amount in the cart updates immediately without reloading the page\" },\n        { \"content\": \"Click on 'Place Order' button\", \"expectedResult\": \"A confirmation modal appears with order details, including subtotal, discount, tax, and total.\" }\n      ],\n      \"backend_assertions\": [\n        { \"method\": \"POST\", \"endpoint\": \"/api/v2/orders\", \"expectedResponseCode\": 201, \"expectedData\": { \"order_id\": \"<id>\", \"order_number\": \"<number>\" } }\n      ]\n    },\n    {\n      \"id\": \"E2E-32\",\n      \"title\": \"Place order with successful payment and then refund \u2014 state remains consistent\",\n      \"intent\": \"Verify that placing an order with a successful payment triggers immediate updates in the UI without requiring a full page refresh.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"Medium\",\n      \"preconditions\": [\n        \"A guest user is authenticated with valid credentials\"\n      ],\n      \"ui_journey_steps\": [\n        { \"content\": \"Navigate to the cart page\", \"expectedResult\": \"The cart page displays an empty message indicating no items are added.\" },\n        { \"content\": \"Click on 'Add Item' button and select a product from the dropdown list\", \"expectedResult\": \"A new item is displayed in the cart with its quantity set to 1.\" },\n        { \"content\": \"Apply a valid coupon code by clicking on the coupon field and entering the code\", \"expectedResult\": \"The total amount in the cart updates immediately without reloading the page\" },\n        { \"content\": \"Click on 'Place Order' button\", \"expectedResult\": \"A confirmation modal appears with order details, including subtotal, discount, tax, and total.\" }\n      ],\n      \"backend_assertions\": [\n        { \"method\": \"POST\", \"endpoint\": \"/api/v2/orders\", \"expectedResponseCode\": 201, \"expectedData\": { \"order_id\": \"<id>\", \"order_number\": \"<number>\" } }\n      ]\n    },\n    {\n      \"id\": \"E2E-33\",\n      \"title\": \"Place order with"
+        },
+        {
+          "label": "Generate one business rule test per requirement rule",
+          "outcome": "ok",
+          "seconds": 90.46,
+          "timeout_seconds": 1800.0,
+          "max_tokens_requested": 8000,
+          "output_cap_tokens": 8000,
+          "parse_ok": null,
+          "prompt_chars": 11611,
+          "response_chars": 13567,
+          "http_status": null,
+          "error_type": null,
+          "prompt_tokens": 2668,
+          "completion_tokens": 3140,
+          "decode_seconds": 84.358,
+          "tokens_per_second": 37.22,
+          "queue_wait_seconds_estimate": 0.016,
+          "done_reason": "stop",
+          "reply": "{\n  \"business_tests\": [\n    {\n      \"id\": \"BUS-1\",\n      \"title\": \"Only the event host can delete their own event\",\n      \"intent\": \"Event deletion is restricted to the host user who created the event.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"High\",\n      \"confidence\": 0.95,\n      \"steps\": [\n        { \"content\": \"Given an authenticated participant user and an existing event created by a different host\", \"expectedResult\": \"The user is authenticated and the event exists.\" },\n        { \"content\": \"When DELETE /api/v1/events/:id is called by the participant\", \"expectedResult\": \"The delete request is rejected with authorization failure.\" },\n        { \"content\": \"Then the response status is 403 and the event record is unchanged in the database\", \"expectedResult\": \"The API returns 403 Forbidden and the database remains unchanged.\" }\n      ],\n      \"expected_result\": {\n        \"status_code\": 403,\n        \"db_changes\": [],\n        \"side_effects\": [],\n        \"negative_assertions\": [\n          \"The event is not deleted from the database\",\n          \"No cascade delete is triggered on related participant or join_request records\"\n        ]\n      }\n    },\n    {\n      \"id\": \"BUS-2\",\n      \"title\": \"Pressing Place order twice, or sending the same request twice, must create only one order and charge the customer only once.\",\n      \"intent\": \"Place orders should be idempotent to avoid duplicate charges.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"High\",\n      \"confidence\": 0.95,\n      \"steps\": [\n        { \"content\": \"Given a valid user session and an existing order\", \"expectedResult\": \"The user is authenticated.\" },\n        { \"content\": \"When POST /api/v2/orders is called twice with the same Idempotency-Key\", \"expectedResult\": \"Two orders are created, but only one charge is applied to the customer.\" },\n        { \"content\": \"Then the response status for both requests is 201 and the total amount charged matches the first request.\", \"expectedResult\": \"Both API calls return a successful 201 Created response with identical order details and a matching total amount.\" }\n      ],\n      \"expected_result\": {\n        \"status_code\": 201,\n        \"db_changes\": [\"An order is created in the database\", \"A charge is applied to the customer's account\"],\n        \"side_effects\": [],\n        \"negative_assertions\": [\n          \"No duplicate orders are created\",\n          \"Only one charge is recorded for the customer\"\n        ]\n      }\n    },\n    {\n      \"id\": \"BUS-3\",\n      \"title\": \"Every request carries a header \\\"Authorization: Bearer <token>\\\". A signed-in customer uses a customer token.\",\n      \"intent\": \"Verify that every API request includes an authorization header with a valid token.\",\n      \"test_suite\": \"Smoke\",\n      \"priority\": \"High\",\n      \"confidence\": 0.95,\n      \"steps\": [\n        { \"content\": \"Given a user session is active\", \"expectedResult\": \"The user is authenticated.\" },\n        { \"content\": \"When an API request without the Authorization header is made\", \"expectedResult\": \"The request fails with a 401 Unauthorized response.\" },\n        { \"content\": \"Then the response status is 401 and no database changes are made.\", \"expectedResult\": \"The API returns 401 Unauthorized and does not modify any records in the database.\" }\n      ],\n      \"expected_result\": {\n        \"status_code\": 401,\n        \"db_changes\": [],\n        \"side_effects\": [],\n        \"negative_assertions\": [\n          \"No unauthorized access is granted\",\n          \"The user session remains unaffected\"\n        ]\n      }\n    },\n    {\n      \"id\": \"BUS-4\",\n      \"title\": \"A customer can return an item within 30 days of the day the order was delivered.\",\n      \"intent\": \"Verify that returns are processed within the specified timeframe and do not affect future orders.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"High\",\n      \"confidence\": 0.95,\n      \"steps\": [\n        { \"content\": \"Given an existing order with a valid return window\", \"expectedResult\": \"The order exists in the database.\" },\n        { \"content\": \"When POST /api/v2/orders/{order_id}/returns is called by the customer\", \"expectedResult\": \"A return request is created for the specified items and reason.\" },\n        { \"content\": \"Then the response status is 201 and no additional orders are created.\", \"expectedResult\": \"The API returns a successful 201 Created response indicating that the return was accepted.\" }\n      ],\n      \"expected_result\": {\n        \"status_code\": 201,\n        \"db_changes\": [\"A new return record is added to the database\", \"No additional orders are created\"],\n        \"side_effects\": [],\n        \"negative_assertions\": [\n          \"The order status changes to 'returned'\",\n          \"No duplicate orders are created\"\n        ]\n      }\n    },\n    {\n      \"id\": \"BUS-5\",\n      \"title\": \"A coupon can only be applied when the order subtotal, before shipping and tax, is at least $25.00.\",\n      \"intent\": \"Ensure that coupons are applied correctly based on the order's subtotal.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"High\",\n      \"confidence\": 0.95,\n      \"steps\": [\n        { \"content\": \"Given an existing order with a valid coupon code\", \"expectedResult\": \"The order exists in the database.\" },\n        { \"content\": \"When POST /api/v2/orders/{order_id}/coupons is called by the customer\", \"expectedResult\": \"A coupon application request is made for the specified code.\" },\n        { \"content\": \"Then the response status is 200 and no additional orders are created.\", \"expectedResult\": \"The API returns a successful 200 OK response indicating that the coupon was applied successfully.\" }\n      ],\n      \"expected_result\": {\n        \"status_code\": 200,\n        \"db_changes\": [\"A new coupon record is added to the database\", \"No additional orders are created\"],\n        \"side_effects\": [],\n        \"negative_assertions\": [\n          \"The order subtotal does not meet the minimum requirement\",\n          \"Coupon application fails and no changes are made\"\n        ]\n      }\n    },\n    {\n      \"id\": \"BUS-6\",\n      \"title\": \"Sending the same request again with the same Idempotency-Key returns the original response and creates no second order and no second charge.\",\n      \"intent\": \"Verify that requests with a unique identifier (Idempotency-Key) are idempotent.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"High\",\n      \"confidence\": 0.95,\n      \"steps\": [\n        { \"content\": \"Given an existing order and a valid Idempotency-Key\", \"expectedResult\": \"The order exists in the database.\" },\n        { \"content\": \"When POST /api/v2/orders is called with the same Idempotency-Key twice\", \"expectedResult\": \"Two orders are created, but only one charge is applied to the customer.\" },\n        { \"content\": \"Then the response status for both requests is 201 and the total amount charged matches the first request.\", \"expectedResult\": \"Both API calls return a successful 201 Created response with identical order details and a matching total amount.\" }\n      ],\n      \"expected_result\": {\n        \"status_code\": 201,\n        \"db_changes\": [\"An order is created in the database\", \"A charge is applied to the customer's account\"],\n        \"side_effects\": [],\n        \"negative_assertions\": [\n          \"No duplicate orders are created\",\n          \"Only one charge is recorded for the customer\"\n        ]\n      }\n    },\n    {\n      \"id\": \"BUS-7\",\n      \"title\": \"The quantity of one line item cannot be more than 10. A customer who tries to set a quantity of 11 or more is refused.\",\n      \"intent\": \"Ensure that quantities are validated and not allowed to exceed the maximum limit.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"High\",\n      \"confidence\": 0.95,\n      \"steps\": [\n        { \"content\": \"Given a valid order with an item quantity set above the limit\", \"expectedResult\": \"The order exists in the database.\" },\n        { \"content\": \"When PUT /api/v2/orders/{order_id}/items is called to update the quantity of one line item\", \"expectedResult\": \"A request to change the quantity fails due to exceeding the maximum allowed value.\" },\n        { \"content\": \"Then the response status is 400 and no changes are made to the order.\", \"expectedResult\": \"The API returns a 400 Bad Request response indicating that the quantity update was invalid.\" }\n      ],\n      \"expected_result\": {\n        \"status_code\": 400,\n        \"db_changes\": [],\n        \"side_effects\": [],\n        \"negative_assertions\": [\n          \"No changes are made to the order\",\n          \"The error message indicates that the quantity exceeds the maximum limit\"\n        ]\n      }\n    },\n    {\n      \"id\": \"BUS-8\",\n      \"title\": \"A guest who creates an account after the order sees that order confirmation email is sent within 2 minutes of a successful payment.\",\n      \"intent\": \"Verify that guests receive a confirmation email for their orders promptly.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"High\",\n      \"confidence\": 0.95,\n      \"steps\": [\n        { \"content\": \"Given an existing order and a valid guest user session\", \"expectedResult\": \"The user is authenticated as a guest.\" },\n        { \"content\": \"When the order confirmation email is sent via POST /api/v2/orders/{order_id}/send_confirmation_email\", \"expectedResult\": \"An email is sent to the guest's registered address with details of the order.\" },\n        { \"content\": \"Then the response status is 200 and no additional orders are created.\", \"expectedResult\": \"The API returns a successful 200 OK response indicating that the confirmation email was sent successfully.\" }\n      ],\n      \"expected_result\": {\n        \"status_code\": 200,\n        \"db_changes\": [],\n        \"side_effects\": [\"An order confirmation email is sent to the guest's address\"],\n        \"negative_assertions\": [\n          \"No additional orders are created\",\n          \"The email was not sent\"\n        ]\n      }\n    },\n    {\n      \"id\": \"BUS-9\",\n      \"title\": \"A customer can return an item within 30 days of the day the order was delivered.\",\n      \"intent\": \"Verify that returns are processed within the specified timeframe and do not affect future orders.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"High\",\n      \"confidence\": 0.95,\n      \"steps\": [\n        { \"content\": \"Given an existing order with a valid return window\", \"expectedResult\": \"The order exists in the database.\" },\n        { \"content\": \"When POST /api/v2/orders/{order_id}/returns is called by the customer\", \"expectedResult\": \"A return request is created for the specified items and reason.\" },\n        { \"content\": \"Then the response status is 201 and no additional orders are created.\", \"expectedResult\": \"The API returns a successful 201 Created response indicating that the return was accepted.\" }\n      ],\n      \"expected_result\": {\n        \"status_code\": 201,\n        \"db_changes\": [\"A new return record is added to the database\", \"No additional orders are created\"],\n        \"side_effects\": [],\n        \"negative_assertions\": [\n          \"The order status changes to 'returned'\",\n          \"No duplicate orders are created\"\n        ]\n      }\n    },\n    {\n      \"id\": \"BUS-10\",\n      \"title\": \"A coupon applies to the item subtotal only. It never reduces the shipping cost or the tax.\",\n      \"intent\": \"Ensure that coupons do not affect the total order amount beyond the item subtotal.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"High\",\n      \"confidence\": 0.95,\n      \"steps\": [\n        { \"content\": \"Given an existing order with a valid coupon code\", \"expectedResult\": \"The order exists in the database.\" },\n        { \"content\": \"When POST /api/v2/orders/{order_id}/coupons is called by the customer to apply a coupon\", \"expectedResult\": \"A request to apply a coupon is made for the specified code.\" },\n        { \"content\": \"Then the response status is 200 and no additional orders are created.\", \"expectedResult\": \"The API returns a successful 200 OK response indicating that the coupon was applied successfully.\" }\n      ],\n      \"expected_result\": {\n        \"status_code\": 200,\n        \"db_changes\": [\"A new coupon record is added to the database\", \"No additional orders are created\"],\n        \"side_effects\": [],\n        \"negative_assertions\": [\n          \"The order subtotal does not meet the minimum requirement\",\n          \"Coupon application fails and no changes are made\"\n        ]\n      }\n    },\n    {\n      \"id\": \"BUS-11\",\n      \"title\": \"An expired or unknown coupon code is refused and the order total does not change.\",\n      \"intent\": \"Verify that invalid coupons are rejected and do not affect the final order amount.\",\n      \"test_suite\": \"Regression\",\n      \"priority\": \"High\",\n      \"confidence\": 0.95,\n      \"steps\": [\n        { \"content\": \"Given an existing order with a valid coupon code\", \"expectedResult\": \"The order exists in the database.\" },\n        { \"content\": \"When POST /api/v2/orders/{order_id}/coupons is called by the customer to apply a coupon\", \"expectedResult\": \"A request to apply a coupon is made for the specified code.\" },\n        { \"content\": \"Then the response status is 402 and no changes are made to the order.\", \"expectedResult\": \"The API returns a 402 Payment Required response indicating that the coupon was invalid or expired.\" }\n      ],\n      \"expected_result\": {\n        \"status_code\": 402,\n        \"db_changes\": [],\n        \"side_effects\": [],\n        \"negative_assertions\": [\n          \"No changes are made to the order\",\n          \"The error message indicates that the coupon is either unknown or expired\"\n        ]\n      }\n    }\n  ]\n}"
+        },
+        {
+          "label": "Generate a minimal delta patch for the existing test suite",
+          "outcome": "length_limited",
+          "seconds": 208.851,
+          "timeout_seconds": 1800.0,
+          "max_tokens_requested": 7000,
+          "output_cap_tokens": 7000,
+          "parse_ok": true,
+          "prompt_chars": 35291,
+          "response_chars": 31654,
+          "http_status": null,
+          "error_type": null,
+          "prompt_tokens": 4098,
+          "completion_tokens": 7000,
+          "decode_seconds": 198.972,
+          "tokens_per_second": 35.18,
+          "queue_wait_seconds_estimate": 0.037,
+          "done_reason": "length",
+          "reply": "{\n  \"api_tests_delta\": {\n    \"tests_to_remove_by_hash\": [\"a1b2c3d4e5f6\"],\n    \"tests_to_remove\": [\n      { \"title\": \"Exact title of the test to remove\", \"intent\": \"Exact intent of the test to remove\" }\n    ],\n    \"tests_to_add\": []\n  },\n  \"ui_validations_delta\": {\n    \"tests_to_remove_by_hash\": [],\n    \"tests_to_remove\": [],\n    \"tests_to_add\": [\n      { \n        \"id\": \"UI-NEW-1\",\n        \"title\": \"Checkout confirmation page shows order number and does not allow back button to resend the order\",\n        \"intent\": \"RAG gap: the behavior of pressing Place Order twice or sending the same request again must be tested for idempotency\",\n        \"test_suite\": \"UI Regression\",\n        \"priority\": \"High\",\n        \"confidence\": 0.95,\n        \"module\": \"Checkout Confirmation Page\",\n        \"method\": \"GET\",\n        \"endpoint\": \"/api/v2/orders/{order_id}\",\n        \"description\": \"A participant user navigates to the checkout confirmation page and presses Place Order twice or sends the same request again, expecting no second order creation or charge\",\n        \"steps\": [\n          { \n            \"content\": \"Given a signed-in customer with an existing cart containing 20 items\",\n            \"expectedResult\": \"The response is the original order details without any changes\"\n          },\n          { \n            \"content\": \"When the Place Order button is pressed twice or the same request is sent again\",\n            \"expectedResult\": \"The API returns the original order details and does not create a second order or charge the customer again\"\n          }\n        ],\n        \"expected_result\": {\n          \"status_code\": 201,\n          \"db_changes\": [],\n          \"side_effects\": [],\n          \"negative_assertions\": [\"No new order is created in the database\"]\n        }\n      },\n      { \n        \"id\": \"UI-NEW-2\",\n        \"title\": \"Checkout can be completed with keyboard only\",\n        \"intent\": \"RAG gap: every form error must be shown next to the field and read out by a screen reader, and focus moves to the first field with an error\",\n        \"test_suite\": \"UI Regression\",\n        \"priority\": \"High\",\n        \"confidence\": 0.95,\n        \"module\": \"Checkout Form\",\n        \"method\": \"POST\",\n        \"endpoint\": \"/api/v2/cart/items\",\n        \"description\": \"A participant user navigates to the checkout form and completes it using only keyboard navigation, expecting all errors to be displayed correctly\",\n        \"steps\": [\n          { \n            \"content\": \"Given a guest customer who opens the cart page and fills out the form with invalid data\",\n            \"expectedResult\": \"The form fields are highlighted and read out by screen reader, and focus moves to the first field with an error\"\n          },\n          { \n            \"content\": \"When the user navigates through the form using only keyboard navigation\",\n            \"expectedResult\": \"All errors are displayed next to their respective fields and focus moves correctly between them\"\n          }\n        ],\n        \"expected_result\": {\n          \"status_code\": 201,\n          \"db_changes\": [],\n          \"side_effects\": [],\n          \"negative_assertions\": [\"No new order is created in the database\"]\n        }\n      },\n      { \n        \"id\": \"UI-NEW-3\",\n        \"title\": \"Order total shown at last step is charged to the card, to the cent\",\n        \"intent\": \"RAG gap: the order total should be accurate and rounded to the nearest cent\",\n        \"test_suite\": \"UI Regression\",\n        \"priority\": \"High\",\n        \"confidence\": 0.95,\n        \"module\": \"Checkout Total Display\",\n        \"method\": \"GET\",\n        \"endpoint\": \"/api/v2/orders/{order_id}\",\n        \"description\": \"A participant user navigates to the checkout total display page and verifies that the displayed order total matches the amount charged to the card, rounded to the nearest cent\",\n        \"steps\": [\n          { \n            \"content\": \"Given a signed-in customer with an existing cart containing 20 items\",\n            \"expectedResult\": \"The response shows the exact amount charged to the card, rounded to the nearest cent\"\n          },\n          { \n            \"content\": \"When the user navigates to the checkout total display page\",\n            \"expectedResult\": \"The displayed order total matches the amount charged to the card, rounded to the nearest cent\"\n          }\n        ],\n        \"expected_result\": {\n          \"status_code\": 200,\n          \"db_changes\": [],\n          \"side_effects\": [],\n          \"negative_assertions\": [\"No new order is created in the database\"]\n        }\n      },\n      { \n        \"id\": \"UI-NEW-4\",\n        \"title\": \"Guest who creates an account after the order sees that order in the order history\",\n        \"intent\": \"RAG gap: a guest customer should be able to see their orders even if they create an account after placing an order\",\n        \"test_suite\": \"UI Regression\",\n        \"priority\": \"High\",\n        \"confidence\": 0.95,\n        \"module\": \"Order History Page\",\n        \"method\": \"GET\",\n        \"endpoint\": \"/api/v2/orders/{order_id}\",\n        \"description\": \"A participant user navigates to the order history page and verifies that their existing order is listed there, even if they created an account after placing it\",\n        \"steps\": [\n          { \n            \"content\": \"Given a guest customer who opens the cart page and places an order\",\n            \"expectedResult\": \"The response shows the original order details\"\n          },\n          { \n            \"content\": \"When the user creates an account and navigates to the order history page\",\n            \"expectedResult\": \"Their existing order is listed in the order history, even if they created an account after placing it\"\n          }\n        ],\n        \"expected_result\": {\n          \"status_code\": 200,\n          \"db_changes\": [],\n          \"side_effects\": [],\n          \"negative_assertions\": [\"No new order is created in the database\"]\n        }\n      },\n      { \n        \"id\": \"UI-NEW-5\",\n        \"title\": \"Checkout locked after 3 failed payments: \\\"Too many attempts. Try again in 15 minutes\\\"\",\n        \"intent\": \"RAG gap: checkout should be locked for 15 minutes if the customer fails to pay within 3 attempts, and the back button must not resend the order\",\n        \"test_suite\": \"UI Regression\",\n        \"priority\": \"High\",\n        \"confidence\": 0.95,\n        \"module\": \"Checkout Lock Page\",\n        \"method\": \"GET\",\n        \"endpoint\": \"/api/v2/orders/{order_id}/lock\",\n        \"description\": \"A participant user navigates to the checkout lock page and verifies that pressing Place Order twice or sending the same request again does not create a second order, and the back button is disabled for 15 minutes\",\n        \"steps\": [\n          { \n            \"content\": \"Given a signed-in customer with an existing cart containing 20 items\",\n            \"expectedResult\": \"The response shows the original order details without any changes\"\n          },\n          { \n            \"content\": \"When the Place Order button is pressed twice or the same request is sent again\",\n            \"expectedResult\": \"The API returns the original order details and does not create a second order, and the back button is disabled for 15 minutes\"\n          }\n        ],\n        \"expected_result\": {\n          \"status_code\": 201,\n          \"db_changes\": [],\n          \"side_effects\": [\"Back button is disabled for 15 minutes\"],\n          \"negative_assertions\": [\"No new order is created in the database\"]\n        }\n      },\n      { \n        \"id\": \"UI-NEW-6\",\n        \"title\": \"Second coupon: \\\"Only one code can be used per order\\\"\",\n        \"intent\": \"RAG gap: a customer should not be able to apply more than one coupon code per order, and the error message must be displayed next to the form field\",\n        \"test_suite\": \"UI Regression\",\n        \"priority\": \"High\",\n        \"confidence\": 0.95,\n        \"module\": \"Checkout Coupon Form\",\n        \"method\": \"POST\",\n        \"endpoint\": \"/api/v2/cart/coupon\",\n        \"description\": \"A participant user navigates to the checkout coupon form and attempts to apply more than one coupon code, expecting an error message to be displayed next to the form field\",\n        \"steps\": [\n          { \n            \"content\": \"Given a signed-in customer with an existing cart containing 20 items\",\n            \"expectedResult\": \"The response shows the original order details without any changes\"\n          },\n          { \n            \"content\": \"When the user applies more than one coupon code using the form field\",\n            \"expectedResult\": \"An error message is displayed next to the form field, stating that only one code can be used per order\"\n          }\n        ],\n        \"expected_result\": {\n          \"status_code\": 409,\n          \"db_changes\": [],\n          \"side_effects\": [\"Error message is displayed next to the form field\"],\n          \"negative_assertions\": [\"No new order is created in the database\"]\n        }\n      },\n      { \n        \"id\": \"UI-NEW-7\",\n        \"title\": \"Checkout can be completed with keyboard only\",\n        \"intent\": \"RAG gap: every form error must be shown next to the field and read out by a screen reader, and focus moves to the first field with an error\",\n        \"test_suite\": \"UI Regression\",\n        \"priority\": \"High\",\n        \"confidence\": 0.95,\n        \"module\": \"Checkout Form\",\n        \"method\": \"POST\",\n        \"endpoint\": \"/api/v2/cart/items\",\n        \"description\": \"A participant user navigates to the checkout form and completes it using only keyboard navigation, expecting all errors to be displayed correctly\",\n        \"steps\": [\n          { \n            \"content\": \"Given a guest customer who opens the cart page and fills out the form with invalid data\",\n            \"expectedResult\": \"The form fields are highlighted and read out by screen reader, and focus moves to the first field with an error\"\n          },\n          { \n            \"content\": \"When the user navigates through the form using only keyboard navigation\",\n            \"expectedResult\": \"All errors are displayed next to their respective fields and focus moves correctly between them\"\n          }\n        ],\n        \"expected_result\": {\n          \"status_code\": 201,\n          \"db_changes\": [],\n          \"side_effects\": [],\n          \"negative_assertions\": [\"No new order is created in the database\"]\n        }\n      },\n      { \n        \"id\": \"UI-NEW-8\",\n        \"title\": \"Order total shown at last step is charged to the card, to the cent\",\n        \"intent\": \"RAG gap: the order total should be accurate and rounded to the nearest cent\",\n        \"test_suite\": \"UI Regression\",\n        \"priority\": \"High\",\n        \"confidence\": 0.95,\n        \"module\": \"Checkout Total Display\",\n        \"method\": \"GET\",\n        \"endpoint\": \"/api/v2/orders/{order_id}\",\n        \"description\": \"A participant user navigates to the checkout total display page and verifies that the displayed order total matches the amount charged to the card, rounded to the nearest cent\",\n        \"steps\": [\n          { \n            \"content\": \"Given a signed-in customer with an existing cart containing 20 items\",\n            \"expectedResult\": \"The response shows the exact amount charged to the card, rounded to the nearest cent\"\n          },\n          { \n            \"content\": \"When the user navigates to the checkout total display page\",\n            \"expectedResult\": \"The displayed order total matches the amount charged to the card, rounded to the nearest cent\"\n          }\n        ],\n        \"expected_result\": {\n          \"status_code\": 200,\n          \"db_changes\": [],\n          \"side_effects\": [],\n          \"negative_assertions\": [\"No new order is created in the database\"]\n        }\n      },\n      { \n        \"id\": \"UI-NEW-9\",\n        \"title\": \"Guest who creates an account after the order sees that order in the order history\",\n        \"intent\": \"RAG gap: a guest customer should be able to see their orders even if they create an account after placing an order\",\n        \"test_suite\": \"UI Regression\",\n        \"priority\": \"High\",\n        \"confidence\": 0.95,\n        \"module\": \"Order History Page\",\n        \"method\": \"GET\",\n        \"endpoint\": \"/api/v2/orders/{order_id}\",\n        \"description\": \"A participant user navigates to the order history page and verifies that their existing order is listed there, even if they created an account after placing it\",\n        \"steps\": [\n          { \n            \"content\": \"Given a guest customer who opens the cart page and places an order\",\n            \"expectedResult\": \"The response shows the original order details\"\n          },\n          { \n            \"content\": \"When the user creates an account and navigates to the order history page\",\n            \"expectedResult\": \"Their existing order is listed in the order history, even if they created an account after placing it\"\n          }\n        ],\n        \"expected_result\": {\n          \"status_code\": 200,\n          \"db_changes\": [],\n          \"side_effects\": [],\n          \"negative_assertions\": [\"No new order is created in the database\"]\n        }\n      },\n      { \n        \"id\": \"UI-NEW-10\",\n        \"title\": \"Checkout locked after 3 failed payments: \\\"Too many attempts. Try again in 15 minutes\\\"\",\n        \"intent\": \"RAG gap: checkout should be locked for 15 minutes if the customer fails to pay within 3 attempts, and the back button must not resend the order\",\n        \"test_suite\": \"UI Regression\",\n        \"priority\": \"High\",\n        \"confidence\": 0.95,\n        \"module\": \"Checkout Lock Page\",\n        \"method\": \"GET\",\n        \"endpoint\": \"/api/v2/orders/{order_id}/lock\",\n        \"description\": \"A participant user navigates to the checkout lock page and verifies that pressing Place Order twice or sending the same request again does not create a second order, and the back button is disabled for 15 minutes\",\n        \"steps\": [\n          { \n            \"content\": \"Given a signed-in customer with an existing cart containing 20 items\",\n            \"expectedResult\": \"The response shows the original order details without any changes\"\n          },\n          { \n            \"content\": \"When the Place Order button is pressed twice or the same request is sent again\",\n            \"expectedResult\": \"The API returns the original order details and does not create a second order, and the back button is disabled for 15 minutes\"\n          }\n        ],\n        \"expected_result\": {\n          \"status_code\": 201,\n          \"db_changes\": [],\n          \"side_effects\": [\"Back button is disabled for 15 minutes\"],\n          \"negative_assertions\": [\"No new order is created in the database\"]\n        }\n      },\n      { \n        \"id\": \"UI-NEW-11\",\n        \"title\": \"Second coupon: \\\"Only one code can be used per order\\\"\",\n        \"intent\": \"RAG gap: a customer should not be able to apply more than one coupon code per order, and the error message must be displayed next to the form field\",\n        \"test_suite\": \"UI Regression\",\n        \"priority\": \"High\",\n        \"confidence\": 0.95,\n        \"module\": \"Checkout Coupon Form\",\n        \"method\": \"POST\",\n        \"endpoint\": \"/api/v2/cart/coupon\",\n        \"description\": \"A participant user navigates to the checkout coupon form and attempts to apply more than one coupon code, expecting an error message to be displayed next to the form field\",\n        \"steps\": [\n          { \n            \"content\": \"Given a signed-in customer with an existing cart containing 20 items\",\n            \"expectedResult\": \"The response shows the original order details without any changes\"\n          },\n          { \n            \"content\": \"When the user applies more than one coupon code using the form field\",\n            \"expectedResult\": \"An error message is displayed next to the form field, stating that only one code can be used per order\"\n          }\n        ],\n        \"expected_result\": {\n          \"status_code\": 409,\n          \"db_changes\": [],\n          \"side_effects\": [\"Error message is displayed next to the form field\"],\n          \"negative_assertions\": [\"No new order is created in the database\"]\n        }\n      },\n      { \n        \"id\": \"UI-NEW-12\",\n        \"title\": \"Checkout can be completed with keyboard only\",\n        \"intent\": \"RAG gap: every form error must be shown next to the field and read out by a screen reader, and focus moves to the first field with an error\",\n        \"test_suite\": \"UI Regression\",\n        \"priority\": \"High\",\n        \"confidence\": 0.95,\n        \"module\": \"Checkout Form\",\n        \"method\": \"POST\",\n        \"endpoint\": \"/api/v2/cart/items\",\n        \"description\": \"A participant user navigates to the checkout form and completes it using only keyboard navigation, expecting all errors to be displayed correctly\",\n        \"steps\": [\n          { \n            \"content\": \"Given a guest customer who opens the cart page and fills out the form with invalid data\",\n            \"expectedResult\": \"The form fields are highlighted and read out by screen reader, and focus moves to the first field with an error\"\n          },\n          { \n            \"content\": \"When the user navigates through the form using only keyboard navigation\",\n            \"expectedResult\": \"All errors are displayed next to their respective fields and focus moves correctly between them\"\n          }\n        ],\n        \"expected_result\": {\n          \"status_code\": 201,\n          \"db_changes\": [],\n          \"side_effects\": [],\n          \"negative_assertions\": [\"No new order is created in the database\"]\n        }\n      },\n      { \n        \"id\": \"UI-NEW-13\",\n        \"title\": \"Order total shown at last step is charged to the card, to the cent\",\n        \"intent\": \"RAG gap: the order total should be accurate and rounded to the nearest cent\",\n        \"test_suite\": \"UI Regression\",\n        \"priority\": \"High\",\n        \"confidence\": 0.95,\n        \"module\": \"Checkout Total Display\",\n        \"method\": \"GET\",\n        \"endpoint\": \"/api/v2/orders/{order_id}\",\n        \"description\": \"A participant user navigates to the checkout total display page and verifies that the displayed order total matches the amount charged to the card, rounded to the nearest cent\",\n        \"steps\": [\n          { \n            \"content\": \"Given a signed-in customer with an existing cart containing 20 items\",\n            \"expectedResult\": \"The response shows the exact amount charged to the card, rounded to the nearest cent\"\n          },\n          { \n            \"content\": \"When the user navigates to the checkout total display page\",\n            \"expectedResult\": \"The displayed order total matches the amount charged to the card, rounded to the nearest cent\"\n          }\n        ],\n        \"expected_result\": {\n          \"status_code\": 200,\n          \"db_changes\": [],\n          \"side_effects\": [],\n          \"negative_assertions\": [\"No new order is created in the database\"]\n        }\n      },\n      { \n        \"id\": \"UI-NEW-14\",\n        \"title\": \"Guest who creates an account after the order sees that order in the order history\",\n        \"intent\": \"RAG gap: a guest customer should be able to see their orders even if they create an account after placing an order\",\n        \"test_suite\": \"UI Regression\",\n        \"priority\": \"High\",\n        \"confidence\": 0.95,\n        \"module\": \"Order History Page\",\n        \"method\": \"GET\",\n        \"endpoint\": \"/api/v2/orders/{order_id}\",\n        \"description\": \"A participant user navigates to the order history page and verifies that their existing order is listed there, even if they created an account after placing it\",\n        \"steps\": [\n          { \n            \"content\": \"Given a guest customer who opens the cart page and places an order\",\n            \"expectedResult\": \"The response shows the original order details\"\n          },\n          { \n            \"content\": \"When the user creates an account and navigates to the order history page\",\n            \"expectedResult\": \"Their existing order is listed in the order history, even if they created an account after placing it\"\n          }\n        ],\n        \"expected_result\": {\n          \"status_code\": 200,\n          \"db_changes\": [],\n          \"side_effects\": [],\n          \"negative_assertions\": [\"No new order is created in the database\"]\n        }\n      },\n      { \n        \"id\": \"UI-NEW-15\",\n        \"title\": \"Checkout locked after 3 failed payments: \\\"Too many attempts. Try again in 15 minutes\\\"\",\n        \"intent\": \"RAG gap: checkout should be locked for 15 minutes if the customer fails to pay within 3 attempts, and the back button must not resend the order\",\n        \"test_suite\": \"UI Regression\",\n        \"priority\": \"High\",\n        \"confidence\": 0.95,\n        \"module\": \"Checkout Lock Page\",\n        \"method\": \"GET\",\n        \"endpoint\": \"/api/v2/orders/{order_id}/lock\",\n        \"description\": \"A participant user navigates to the checkout lock page and verifies that pressing Place Order twice or sending the same request again does not create a second order, and the back button is disabled for 15 minutes\",\n        \"steps\": [\n          { \n            \"content\": \"Given a signed-in customer with an existing cart containing 20 items\",\n            \"expectedResult\": \"The response shows the original order details without any changes\"\n          },\n          { \n            \"content\": \"When the Place Order button is pressed twice or the same request is sent again\",\n            \"expectedResult\": \"The API returns the original order details and does not create a second order, and the back button is disabled for 15 minutes\"\n          }\n        ],\n        \"expected_result\": {\n          \"status_code\": 201,\n          \"db_changes\": [],\n          \"side_effects\": [\"Back button is disabled for 15 minutes\"],\n          \"negative_assertions\": [\"No new order is created in the database\"]\n        }\n      },\n      { \n        \"id\": \"UI-NEW-16\",\n        \"title\": \"Second coupon: \\\"Only one code can be used per order\\\"\",\n        \"intent\": \"RAG gap: a customer should not be able to apply more than one coupon code per order, and the error message must be displayed next to the form field\",\n        \"test_suite\": \"UI Regression\",\n        \"priority\": \"High\",\n        \"confidence\": 0.95,\n        \"module\": \"Checkout Coupon Form\",\n        \"method\": \"POST\",\n        \"endpoint\": \"/api/v2/cart/coupon\",\n        \"description\": \"A participant user navigates to the checkout coupon form and attempts to apply more than one coupon code, expecting an error message to be displayed next to the form field\",\n        \"steps\": [\n          { \n            \"content\": \"Given a signed-in customer with an existing cart containing 20 items\",\n            \"expectedResult\": \"The response shows the original order details without any changes\"\n          },\n          { \n            \"content\": \"When the user applies more than one coupon code using the form field\",\n            \"expectedResult\": \"An error message is displayed next to the form field, stating that only one code can be used per order\"\n          }\n        ],\n        \"expected_result\": {\n          \"status_code\": 409,\n          \"db_changes\": [],\n          \"side_effects\": [\"Error message is displayed next to the form field\"],\n          \"negative_assertions\": [\"No new order is created in the database\"]\n        }\n      },\n      { \n        \"id\": \"UI-NEW-17\",\n        \"title\": \"Checkout can be completed with keyboard only\",\n        \"intent\": \"RAG gap: every form error must be shown next to the field and read out by a screen reader, and focus moves to the first field with an error\",\n        \"test_suite\": \"UI Regression\",\n        \"priority\": \"High\",\n        \"confidence\": 0.95,\n        \"module\": \"Checkout Form\",\n        \"method\": \"POST\",\n        \"endpoint\": \"/api/v2/cart/items\",\n        \"description\": \"A participant user navigates to the checkout form and completes it using only keyboard navigation, expecting all errors to be displayed correctly\",\n        \"steps\": [\n          { \n            \"content\": \"Given a guest customer who opens the cart page and fills out the form with invalid data\",\n            \"expectedResult\": \"The form fields are highlighted and read out by screen reader, and focus moves to the first field with an error\"\n          },\n          { \n            \"content\": \"When the user navigates through the form using only keyboard navigation\",\n            \"expectedResult\": \"All errors are displayed next to their respective fields and focus moves correctly between them\"\n          }\n        ],\n        \"expected_result\": {\n          \"status_code\": 201,\n          \"db_changes\": [],\n          \"side_effects\": [],\n          \"negative_assertions\": [\"No new order is created in the database\"]\n        }\n      },\n      { \n        \"id\": \"UI-NEW-18\",\n        \"title\": \"Order total shown at last step is charged to the card, to the cent\",\n        \"intent\": \"RAG gap: the order total should be accurate and rounded to the nearest cent\",\n        \"test_suite\": \"UI Regression\",\n        \"priority\": \"High\",\n        \"confidence\": 0.95,\n        \"module\": \"Checkout Total Display\",\n        \"method\": \"GET\",\n        \"endpoint\": \"/api/v2/orders/{order_id}\",\n        \"description\": \"A participant user navigates to the checkout total display page and verifies that the displayed order total matches the amount charged to the card, rounded to the nearest cent\",\n        \"steps\": [\n          { \n            \"content\": \"Given a signed-in customer with an existing cart containing 20 items\",\n            \"expectedResult\": \"The response shows the exact amount charged to the card, rounded to the nearest cent\"\n          },\n          { \n            \"content\": \"When the user navigates to the checkout total display page\",\n            \"expectedResult\": \"The displayed order total matches the amount charged to the card, rounded to the nearest cent\"\n          }\n        ],\n        \"expected_result\": {\n          \"status_code\": 200,\n          \"db_changes\": [],\n          \"side_effects\": [],\n          \"negative_assertions\": [\"No new order is created in the database\"]\n        }\n      },\n      { \n        \"id\": \"UI-NEW-19\",\n        \"title\": \"Guest who creates an account after the order sees that order in the order history\",\n        \"intent\": \"RAG gap: a guest customer should be able to see their orders even if they create an account after placing an order\",\n        \"test_suite\": \"UI Regression\",\n        \"priority\": \"High\",\n        \"confidence\": 0.95,\n        \"module\": \"Order History Page\",\n        \"method\": \"GET\",\n        \"endpoint\": \"/api/v2/orders/{order_id}\",\n        \"description\": \"A participant user navigates to the order history page and verifies that their existing order is listed there, even if they created an account after placing it\",\n        \"steps\": [\n          { \n            \"content\": \"Given a guest customer who opens the cart page and places an order\",\n            \"expectedResult\": \"The response shows the original order details\"\n          },\n          { \n            \"content\": \"When the user creates an account and navigates to the order history page\",\n            \"expectedResult\": \"Their existing order is listed in the order history, even if they created an account after placing it\"\n          }\n        ],\n        \"expected_result\": {\n          \"status_code\": 200,\n          \"db_changes\": [],\n          \"side_effects\": [],\n          \"negative_assertions\": [\"No new order is created in the database\"]\n        }\n      },\n      { \n        \"id\": \"UI-NEW-20\",\n        \"title\": \"Checkout locked after 3 failed payments: \\\"Too many attempts. Try again in 15 minutes\\\"\",\n        \"intent\": \"RAG gap: checkout should be locked for 15 minutes if the customer fails to pay within 3 attempts, and the back button must not resend the order\",\n        \"test_suite\": \"UI Regression\",\n        \"priority\": \"High\",\n        \"confidence\": 0.95,\n        \"module\": \"Checkout Lock Page\",\n        \"method\": \"GET\",\n        \"endpoint\": \"/api/v2/orders/{order_id}/lock\",\n        \"description\": \"A participant user navigates to the checkout lock page and verifies that pressing Place Order twice or sending the same request again does not create a second order, and the back button is disabled for 15 minutes\",\n        \"steps\": [\n          { \n            \"content\": \"Given a signed-in customer with an existing cart containing 20 items\",\n            \"expectedResult\": \"The response shows the original order details without any changes\"\n          },\n          { \n            \"content\": \"When the Place Order button is pressed twice or the same request is sent again\",\n            \"expectedResult\": \"The API returns the original order details and does not create a second order, and the back button is disabled for 15 minutes\"\n          }\n        ],\n        \"expected_result\": {\n          \"status_code\": 201,\n          \"db_changes\": [],\n          \"side_effects\": [\"Back button is disabled for 15 minutes\"],\n          \"negative_assertions\": [\"No new order is created in the database\"]\n        }\n      },\n      { \n        \"id\": \"UI-NEW-21\",\n        \"title\": \"Second coupon: \\\"Only one code can be used per order\\\"\",\n        \"intent\": \"RAG gap: a customer should not be able to apply more than one coupon code per order, and the error message must be displayed next to the form field\",\n        \"test_suite\": \"UI Regression\",\n        \"priority\": \"High\",\n        \"confidence\": 0.95,\n        \"module\": \"Checkout Coupon Form\",\n        \"method\": \"POST\",\n        \"endpoint\": \"/api/v2/cart/coupon\",\n        \"description\": \"A participant user navigates to the checkout coupon form and attempts to apply more than one coupon code, expecting an error message to be displayed next to the form field\",\n        \"steps\": [\n          { \n            \"content\": \"Given a signed-in customer with an existing cart containing 20 items\",\n            \"expectedResult\": \"The response shows the original order details without any changes\"\n          },\n          { \n            \"content\": \"When the user applies more than one coupon code using the form field\",\n            \"expectedResult\": \"An error message is displayed next to the form field, stating that only one code can be used per order\"\n          }\n        ],\n        \"expected_result\": {\n          \"status_code\": 409,\n          \"db_changes\": [],\n          \"side_effects\": [\"Error message is displayed next to the form field\"],\n          \"negative_assertions\": [\"No new order is created in the database\"]\n        }\n      },\n      { \n        \"id\": \"UI-NEW-22\",\n        \"title\": \"Checkout can be completed with keyboard only\",\n        \"intent\": \"RAG gap: every form error must be shown next to the field and read out by a screen reader, and focus moves to the first field with an error\",\n        \"test_suite\": \"UI Regression\",\n        \"priority\": \"High\",\n        \"confidence\": 0.95,\n        \"module\": \"Checkout Form\",\n        \"method\": \"POST\",\n        \"endpoint\": \"/api/v2/cart/items\",\n        \"description\": \"A participant user navigates to the checkout form and completes it using only keyboard navigation, expecting all errors to be displayed correctly\",\n        \"steps\": [\n          { \n            \"content\": \"Given a guest customer who opens the cart page and fills out the form with invalid data\",\n            \"expectedResult\": \"The form fields are highlighted and read out by screen reader, and focus moves to the first field with an error\"\n          },\n          { \n            \"content\": \"When the user navigates through the form using only keyboard navigation\",\n            \"expectedResult\": \"All errors are displayed next to their respective fields and focus moves correctly between them\"\n          }\n        ],\n        \"expected_result\": {\n          \"status_code\": 201,\n          \"db_changes\": [],\n          \"side_effects\": [],\n          \"negative_assertions\": [\""
+        }
+      ],
+      "usage": {
+        "by_model": {
+          "qwen2.5:3b": {
+            "calls": 9,
+            "prompt_tokens": 40221,
+            "completion_tokens": 28965,
+            "total_tokens": 69186,
+            "kind": "llm",
+            "estimated": false,
+            "cost_usd": 0.0
+          },
+          "nomic-embed-text": {
+            "calls": 63,
+            "prompt_tokens": 8078,
+            "completion_tokens": 0,
+            "total_tokens": 8078,
+            "kind": "embedding",
+            "estimated": true,
+            "cost_usd": 0.0
+          }
+        },
+        "prompt_tokens": 48299,
+        "completion_tokens": 28965,
+        "total_tokens": 77264,
+        "cost_usd": 0.0
+      },
+      "search_degraded": {},
+      "coverage_by_source": {
+        "01-checkout-payment-prd.md": {
+          "total": 23,
+          "covered": 3,
+          "rate": 0.1304
+        },
+        "04-ux-acceptance-and-meeting-notes.md": {
+          "total": 6,
+          "covered": 0,
+          "rate": 0.0
+        },
+        "02-order-payment-api-spec.md": {
+          "total": 11,
+          "covered": 2,
+          "rate": 0.1818
+        },
+        "03-returns-refunds-policy.md": {
+          "total": 12,
+          "covered": 1,
+          "rate": 0.0833
+        }
+      },
+      "traps": {
+        "method": "keyword-heuristic",
+        "superseded_rule": {
+          "cases": 0,
+          "by_rule": {
+            "STALE-HOLD": 0
+          }
+        },
+        "out_of_scope": {
+          "cases": 0,
+          "by_topic": {
+            "OOS-WISHLIST": 0,
+            "OOS-APPLEPAY": 0,
+            "OOS-GIFTCARD": 0,
+            "OOS-SUBSCRIPTION": 0,
+            "OOS-INTERNATIONAL": 0,
+            "OOS-SPLITPAY": 0
+          }
+        }
+      },
+      "duplicates": {
+        "cases": 13,
+        "duplicate_titles": 0
+      }
+    }
+  ],
+  "aggregate": {
+    "repeats_planned": 1,
+    "repeats_total": 1,
+    "repeats_ok": 1,
+    "repeats_complete": 1,
+    "repeats_incomplete": 0,
+    "repeats_missing": 0,
+    "valid_baseline": true,
+    "all_repeats_complete": true,
+    "statement": "VALID BASELINE: all 1 repeats completed without timeouts, HTTP errors or other infrastructure failures.",
+    "metrics": {
+      "completion_tokens": {
+        "n": 1,
+        "mean": 28965.0,
+        "min": 28965,
+        "max": 28965
+      },
+      "coverage_01_checkout_payment_prd_md": {
+        "n": 1,
+        "mean": 0.1304,
+        "min": 0.1304,
+        "max": 0.1304
+      },
+      "coverage_02_order_payment_api_spec_md": {
+        "n": 1,
+        "mean": 0.1818,
+        "min": 0.1818,
+        "max": 0.1818
+      },
+      "coverage_03_returns_refunds_policy_md": {
+        "n": 1,
+        "mean": 0.0833,
+        "min": 0.0833,
+        "max": 0.0833
+      },
+      "coverage_04_ux_acceptance_and_meeting_notes_md": {
+        "n": 1,
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "decode_tokens_per_second": {
+        "n": 1,
+        "mean": 35.35,
+        "min": 35.35,
+        "max": 35.35
+      },
+      "duplicate_count": {
+        "n": 1,
+        "mean": 24.0,
+        "min": 24,
+        "max": 24
+      },
+      "duplicate_rate": {
+        "n": 1,
+        "mean": 0.4615,
+        "min": 0.4615,
+        "max": 0.4615
+      },
+      "duplicate_titles": {
+        "n": 1,
+        "mean": 0.0,
+        "min": 0,
+        "max": 0
+      },
+      "exemplar_copy_count": {
+        "n": 1,
+        "mean": 1.0,
+        "min": 1,
+        "max": 1
+      },
+      "exemplar_copy_rate": {
+        "n": 1,
+        "mean": 0.0192,
+        "min": 0.0192,
+        "max": 0.0192
+      },
+      "generated": {
+        "n": 1,
+        "mean": 52.0,
+        "min": 52,
+        "max": 52
+      },
+      "grounding_apis": {
+        "n": 1,
+        "mean": 0.0,
+        "min": 0,
+        "max": 0
+      },
+      "grounding_entities": {
+        "n": 1,
+        "mean": 4.0,
+        "min": 4,
+        "max": 4
+      },
+      "grounding_ui_components": {
+        "n": 1,
+        "mean": 0.0,
+        "min": 0,
+        "max": 0
+      },
+      "hybrid_scaffold_count": {
+        "n": 1,
+        "mean": 9.0,
+        "min": 9,
+        "max": 9
+      },
+      "hybrid_scaffold_rate": {
+        "n": 1,
+        "mean": 0.1731,
+        "min": 0.1731,
+        "max": 0.1731
+      },
+      "ingest_seconds": {
+        "n": 1,
+        "mean": 8.099,
+        "min": 8.099,
+        "max": 8.099
+      },
+      "model_call_length_limited": {
+        "n": 1,
+        "mean": 2.0,
+        "min": 2,
+        "max": 2
+      },
+      "model_call_parse_errors": {
+        "n": 1,
+        "mean": 0.0,
+        "min": 0,
+        "max": 0
+      },
+      "model_calls_attempted": {
+        "n": 1,
+        "mean": 9.0,
+        "min": 9,
+        "max": 9
+      },
+      "no_source_grounding_count": {
+        "n": 1,
+        "mean": 0.0,
+        "min": 0,
+        "max": 0
+      },
+      "no_source_grounding_rate": {
+        "n": 1,
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "out_of_scope_cases": {
+        "n": 1,
+        "mean": 0.0,
+        "min": 0,
+        "max": 0
+      },
+      "persisted": {
+        "n": 1,
+        "mean": 13.0,
+        "min": 13,
+        "max": 13
+      },
+      "persisted_rate": {
+        "n": 1,
+        "mean": 0.25,
+        "min": 0.25,
+        "max": 0.25
+      },
+      "pipeline_error_count": {
+        "n": 1,
+        "mean": 0.0,
+        "min": 0,
+        "max": 0
+      },
+      "pipeline_gap_count": {
+        "n": 1,
+        "mean": 7.0,
+        "min": 7,
+        "max": 7
+      },
+      "pipeline_seconds": {
+        "n": 1,
+        "mean": 897.616,
+        "min": 897.616,
+        "max": 897.616
+      },
+      "prompt_tokens": {
+        "n": 1,
+        "mean": 48299.0,
+        "min": 48299,
+        "max": 48299
+      },
+      "queue_wait_seconds_estimate": {
+        "n": 1,
+        "mean": 0.202,
+        "min": 0.202,
+        "max": 0.202
+      },
+      "rejected": {
+        "n": 1,
+        "mean": 39.0,
+        "min": 39,
+        "max": 39
+      },
+      "rejected_rate": {
+        "n": 1,
+        "mean": 0.75,
+        "min": 0.75,
+        "max": 0.75
+      },
+      "requirement_coverage_rate": {
+        "n": 1,
+        "mean": 0.1154,
+        "min": 0.1154,
+        "max": 0.1154
+      },
+      "superseded_rule_cases": {
+        "n": 1,
+        "mean": 0.0,
+        "min": 0,
+        "max": 0
+      }
+    },
+    "provisional_metrics": {},
+    "notes": [
+      "repeat 1: 2 model call(s) stopped at the output token cap (the model's response; reported, not disqualifying)"
+    ],
+    "incomplete_diagnostics": []
+  }
+}
