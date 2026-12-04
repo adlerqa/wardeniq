@@ -188,6 +188,25 @@ the diff hard to review.
 
 ---
 
+## Releasing
+
+1. Rename `## Unreleased` in `CHANGELOG.md` to the new version and open a fresh
+   `## Unreleased` above it.
+2. Create the annotated tag and push it:
+   `git tag -a vX.Y.Z -m "Release vX.Y.Z" && git push origin vX.Y.Z`.
+   Pushing the tag is what starts `.github/workflows/docker-publish.yml` — never
+   create the tag only through the release form.
+3. Confirm the `docker-publish` run started (Actions tab) before announcing the
+   release. If no run appears, check first whether GitHub is having an incident
+   (the v0.3.0 tag push was swallowed by one — see issue #269); publish the
+   GitHub release, which triggers the same workflow as a safety net, or run it
+   manually with `workflow_dispatch` and the version as the tag input.
+4. After publishing the release, verify on Docker Hub that both `X.Y.Z` and
+   `latest` exist for `linux/amd64` and `linux/arm64`, e.g.
+   `docker buildx imagetools inspect adlerqa/wardeniq:X.Y.Z`.
+
+---
+
 ## Commit messages
 
 Short, imperative, and specific. `fix: reject empty ADMIN_EMAIL` is better

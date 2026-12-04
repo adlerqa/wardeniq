@@ -8,6 +8,15 @@ name: Publish Docker image
 #   - Manual run  : pick any tag (defaults to "beta") -> adlerqa/wardeniq:<tag>
 #   - Version tag : pushing a git tag like v1.2.0      -> adlerqa/wardeniq:1.2.0
 #                                                       -> adlerqa/wardeniq:latest
+#   - Release     : publishing a GitHub release        -> adlerqa/wardeniq:<version>
+#                                                       -> adlerqa/wardeniq:latest
+#
+# The release trigger is a safety net, not a second path: the tag push normally
+# fires this workflow first, and publishing the release rebuilds the same image
+# tags. It exists because the v0.3.0 tag push (2026-11-04 09:43 UTC) landed inside
+# a GitHub incident (09:35-11:43 UTC) and its push event never started a run —
+# see issue #269. Publishing the release still builds the images when the
+# tag-push event is ever lost again.
 #
 # Requires two repo secrets (Settings -> Secrets and variables -> Actions):
 #   DOCKERHUB_USERNAME  - your Docker Hub username (e.g. adlerqa)
@@ -17,6 +26,8 @@ name: Publish Docker image
 on:
   push:
     tags: ["v*.*.*"]
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       tag:
