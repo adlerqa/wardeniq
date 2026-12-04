@@ -49,6 +49,7 @@ function harness(repos) {
     history: [],
     storage: {},
     breadcrumbs: 0,
+    loadedViews: [],
     loadCycles: 0,
     toasts: [],
   };
@@ -80,6 +81,10 @@ function harness(repos) {
     currentFeature: null,
     renderBreadcrumbs: () => {
       calls.breadcrumbs += 1;
+    },
+    loadViewRuntime: async (view) => {
+      calls.loadedViews.push(view);
+      return true;
     },
     loadProjects: async () => {},
     loadCycleRepos: async () => {},
@@ -125,6 +130,7 @@ test("test-type repos get a disabled Analyze button, app and legacy repos keep a
 test("gotoAnalyze updates the view name, URL hash, and saved nav state", async () => {
   const h = harness(REPOS);
   await h.gotoAnalyze("repo-app", "proj-1");
+  assert.deepEqual(h.calls.loadedViews, ["cycles"]);
   assert.equal(h.context.currentViewName, "cycles");
   assert.equal(h.calls.breadcrumbs, 1);
   assert.deepEqual(h.calls.history, [[null, "", "#cycles"]]);

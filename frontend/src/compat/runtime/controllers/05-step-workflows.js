@@ -320,8 +320,9 @@ window.showStepDetails = async (id) => {
 };
 
 window.openAndGoToCase = async (caseId, featureId) => {
+  if (!(await loadViewRuntime("features"))) return;
   await openFeature(featureId);
-  navigateTo("features");
+  if (!(await navigateTo("features"))) return;
   setTimeout(() => {
     viewCase(caseId);
     const el = document.querySelector(`[data-case-item="${caseId}"]`);

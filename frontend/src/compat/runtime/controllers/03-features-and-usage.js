@@ -975,7 +975,9 @@ window.openFeature = async (fid) => {
     if ($("#d-export-csv"))
       $("#d-export-csv").onclick = () => bulkExportSelected("csv");
     $("#d-jira").style.display = f.key ? "" : "none";
-    $("#d-jira").onclick = () => syncJira(fid);
+    $("#d-jira").onclick = async () => {
+      if (await loadViewRuntime("mindmap")) syncJira(fid);
+    };
     // version switcher
     const vers = f.versions || [];
     $("#d-version").innerHTML = vers
@@ -1174,7 +1176,7 @@ window.openFeature = async (fid) => {
   }
 };
 async function openFeatureTestCases(fid, pid) {
-  navigateTo("cases");
+  if (!(await navigateTo("cases"))) return;
   await initCases();
   $("#tc-proj").value = pid || currentProject || "";
   await fillFeatFilter();
