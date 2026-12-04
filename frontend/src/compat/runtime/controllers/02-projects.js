@@ -1005,7 +1005,7 @@ async function loadRepos() {
 window.gotoAnalyze = async (rid, pid) => {
   currentProject = pid;
 
-  if (!(await navigateTo("cycles"))) return;
+  if (!(await loadViewRuntime("cycles"))) return;
 
   document
     .querySelectorAll("nav button")
