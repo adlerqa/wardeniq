@@ -20,6 +20,45 @@ log = get_logger("llm")
 # source code shown to the reviewer from this same number).
 OLLAMA_MAX_NUM_CTX = int(os.getenv("OLLAMA_MAX_NUM_CTX", "8192"))
 
+# A call whose prompt does not fit in the window above is given a larger one, up to this
+# limit, instead of being sent anyway. Ollama refuses a prompt longer than the window it
+# loaded the model with ("request exceeds the available context size"), so without this the
+# call fails twice and its part of the output is lost (a real run lost its edge cases this
+# way). Only such an oversized call is affected: everything that fits keeps the window it
+# had. Set it to 0, or to OLLAMA_MAX_NUM_CTX or less, to switch the growth off.
+OLLAMA_AUTO_NUM_CTX_MAX = int(os.getenv("OLLAMA_AUTO_NUM_CTX_MAX", "16384"))
+
+# Rough characters per token, used to estimate a prompt's size before it is sent. Measured on
+# qwen3: a 37,646-character prompt was 9,597 tokens (3.9 characters per token); 3.5 leans toward
+# overestimating, so a prompt that barely fits is not refused, at the cost of sometimes asking
+# for a larger window than strictly needed.
+_CHARS_PER_TOKEN = 3.5
+# Tokens added for the chat template and the JSON-format instruction around the two messages.
+_PROMPT_OVERHEAD_TOKENS = 200
+# Window sizes are rounded up to a multiple of this, so the window changes in a few steps
+# rather than at every size (Ollama reloads the model whenever the window it is asked for
+# changes).
+_CTX_STEP = 4096
+
+
+def ollama_window(system: str, user: str, requested: int | None) -> int:
+    """The context window to ask a local Ollama model for.
+
+    `requested` is what the caller wants (default 8192), held to OLLAMA_MAX_NUM_CTX as before.
+    When the estimated prompt does not fit in that, the window is raised to the next multiple
+    of 4096 that does, but never above OLLAMA_AUTO_NUM_CTX_MAX. A prompt that fits, or one that
+    cannot be made to fit, gets the plain capped window, so existing behaviour is unchanged.
+    """
+    window = min(requested or 8192, OLLAMA_MAX_NUM_CTX)
+    limit = OLLAMA_AUTO_NUM_CTX_MAX
+    if limit <= window:
+        return window
+    needed = int(len(system or "") + len(user or "")) / _CHARS_PER_TOKEN + _PROMPT_OVERHEAD_TOKENS
+    if needed <= window:
+        return window
+    stepped = -(-int(needed) // _CTX_STEP) * _CTX_STEP
+    return min(stepped, limit)
+
 # The output limit sent to a provider that cannot run without one (Anthropic, Bedrock) when
 # the caller did not choose one. It used to be chat_json's own default; that default is now
 # None, so a caller that never chose a limit does not get one imposed on a local Ollama model
@@ -227,8 +266,13 @@ class LLM:
             # Configurable because the cap also bounds how much source code the Mind Map
             # reviewer can be shown (see coverage.excerpt_total_chars): on a machine with
             # RAM to spare, raising OLLAMA_MAX_NUM_CTX widens the code window and directly
-            # improves coverage accuracy. Default is unchanged at 8192.
-            ollama_ctx = min(num_ctx or 8192, OLLAMA_MAX_NUM_CTX)
+            # improves coverage accuracy. Default is unchanged at 8192. A prompt that does not
+            # fit in that gets a larger window (see ollama_window) rather than a refusal.
+            ollama_ctx = ollama_window(system, user, num_ctx)
+            if ollama_ctx > min(num_ctx or 8192, OLLAMA_MAX_NUM_CTX):
+                log.info("ollama prompt of about %d characters needs more than the %d-token "
+                         "window; asking for %d tokens", len(system or "") + len(user or ""),
+                         min(num_ctx or 8192, OLLAMA_MAX_NUM_CTX), ollama_ctx)
             options = {"temperature": temperature, "num_ctx": ollama_ctx}
             # An output limit the caller chose is sent as num_predict. Ollama otherwise lets a
             # reply run until the client's timeout, and a small model that falls into a
