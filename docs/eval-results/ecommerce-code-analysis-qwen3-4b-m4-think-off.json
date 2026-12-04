@@ -1,0 +1,2111 @@
+{
+  "status": "finished",
+  "repeats_planned": 1,
+  "meta": {
+    "tool": "scripts/eval_code_analysis.py",
+    "schema_version": 1,
+    "suite": "both",
+    "timestamp_utc": "2026-11-26T12:55:11+00:00",
+    "command": "python scripts/eval_code_analysis.py --model qwen3:4b --suite both --ollama-url http://127.0.0.1:11434 --repeats 1 --call-timeout 1800 --think off --capture-replies --note corpus v2, native Ollama 0.31.1 on Apple M4 (Metal), 16 GB; think=off --out docs/eval-results/ecommerce-code-analysis-qwen3-4b-m4-think-off.json",
+    "git": {
+      "sha": "a79bbff6edf6e357791f2e4593fb656f1807767d",
+      "dirty": true
+    },
+    "provider": "ollama",
+    "model": "qwen3:4b",
+    "model_digest": "359d7dd4bcda",
+    "embed_model": "nomic-embed-text",
+    "embed_model_digest": "0a109f422b47",
+    "fixture_sha256": "3e3d0e88a7425c9f487ac8138141b024d2f611e9e63e28eae649447a9e831cf7",
+    "docs_fixture_sha256": "882216e856920966cef5df70d75bac031eca9b36db6510fcad1a7d1b7250eb08",
+    "cases": 41,
+    "repo_files": 30,
+    "commits": 9,
+    "run_parameters": {
+      "repeats": 1,
+      "seed_base": 42,
+      "seed_rule": "seed_base + repeat - 1",
+      "call_timeout_seconds": 1800.0,
+      "output_cap_mode": "pipeline",
+      "think": "off"
+    },
+    "hardware": {
+      "platform": "macOS-26.3.1-arm64-arm-64bit-Mach-O",
+      "machine": "arm64",
+      "python": "3.14.6",
+      "cpu_count": 10,
+      "cpu": "Apple M4",
+      "ram_gb": 16.0
+    },
+    "runtime": {
+      "ollama_version": "0.31.1",
+      "ollama_host": "127.0.0.1",
+      "note": "corpus v2, native Ollama 0.31.1 on Apple M4 (Metal), 16 GB; think=off"
+    }
+  },
+  "runs": [
+    {
+      "repeat": 1,
+      "seed": 42,
+      "suite": "both",
+      "ok": true,
+      "complete": true,
+      "error": null,
+      "mindmap": {
+        "seconds": 207.637,
+        "index": {
+          "chunks": 100,
+          "excerpts": 100,
+          "tests_skipped": 1,
+          "non_impl_skipped": 0,
+          "contract_findings": 12
+        },
+        "score": {
+          "cases": 41,
+          "exact_matches": 11,
+          "exact_rate": 0.2683,
+          "covered_claims": 3,
+          "covered_right": 2,
+          "covered_precision": 0.6667,
+          "covered_recall": 0.0833,
+          "false_covered": [
+            "GC-15"
+          ],
+          "false_covered_on_uncovered": [],
+          "evidence_ok": 1,
+          "evidence_rate": 0.5,
+          "confusion": {
+            "covered->partial": 8,
+            "covered->covered": 2,
+            "partial->partial": 2,
+            "covered->uncovered": 14,
+            "partial->uncovered": 7,
+            "uncovered->uncovered": 7,
+            "partial->covered": 1
+          },
+          "per_case": [
+            {
+              "case": "GC-01",
+              "expected": "covered",
+              "got": "partial",
+              "exact": false,
+              "cited": [
+                "shop/coupons.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "Coupon application logic in `shop/coupons.py` handles discount calculation and applies to cart"
+            },
+            {
+              "case": "GC-02",
+              "expected": "covered",
+              "got": "partial",
+              "exact": false,
+              "cited": [
+                "shop/coupons.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "Coupon minimum check in `shop/coupons.py` validates coupon minimum requirement"
+            },
+            {
+              "case": "GC-03",
+              "expected": "covered",
+              "got": "covered",
+              "exact": true,
+              "cited": [
+                "shop/coupons.py"
+              ],
+              "evidence_ok": false,
+              "false_covered": false,
+              "rationale": "Coupon application logic in `shop/coupons.py` handles coupon application conflicts"
+            },
+            {
+              "case": "GC-04",
+              "expected": "partial",
+              "got": "partial",
+              "exact": true,
+              "cited": [
+                "shop/coupons.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "Coupon discount calculation in `shop/coupons.py` caps percentage discount at 50%"
+            },
+            {
+              "case": "GC-05",
+              "expected": "covered",
+              "got": "partial",
+              "exact": false,
+              "cited": [
+                "shop/coupons.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "Coupon code case insensitivity in `shop/coupons.py` via `.upper()` conversion"
+            },
+            {
+              "case": "GC-06",
+              "expected": "covered",
+              "got": "partial",
+              "exact": false,
+              "cited": [
+                "shop/coupons.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "Coupon validation in `shop/coupons.py` checks for valid coupon codes"
+            },
+            {
+              "case": "GC-07",
+              "expected": "covered",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "No code for order cancellation in the excerpts; `shop/orders.py` is truncated"
+            },
+            {
+              "case": "GC-08",
+              "expected": "covered",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "No code for order cancellation in the excerpts; `shop/orders.py` is truncated"
+            },
+            {
+              "case": "GC-09",
+              "expected": "covered",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "No code for return window checks in the excerpts; `shop/api/order_returns.py` is truncated"
+            },
+            {
+              "case": "GC-10",
+              "expected": "partial",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "No code for return status checks in the excerpts; `shop/api/order_returns.py` is truncated"
+            },
+            {
+              "case": "GC-11",
+              "expected": "uncovered",
+              "got": "uncovered",
+              "exact": true,
+              "cited": [],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "No code for handling refunds with coupons exists in the excerpts; coupon logic is present but refund handling is missing"
+            },
+            {
+              "case": "GC-12",
+              "expected": "covered",
+              "got": "partial",
+              "exact": false,
+              "cited": [
+                "shop/orders.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "The `find_order` function in `shop/orders.py` returns the order with status, items, and totals"
+            },
+            {
+              "case": "GC-13",
+              "expected": "partial",
+              "got": "partial",
+              "exact": true,
+              "cited": [
+                "shop/orders.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "The `find_order` function in `shop/orders.py` enforces order ownership via `order_id`"
+            },
+            {
+              "case": "GC-14",
+              "expected": "covered",
+              "got": "covered",
+              "exact": true,
+              "cited": [
+                "shop/orders.py"
+              ],
+              "evidence_ok": true,
+              "false_covered": false,
+              "rationale": "The `find_order` function in `shop/orders.py` returns `None` for non-existent orders"
+            },
+            {
+              "case": "GC-15",
+              "expected": "partial",
+              "got": "covered",
+              "exact": false,
+              "cited": [
+                "shop/stock.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": true,
+              "rationale": "The `hold` function in `shop/stock.py` sets `expires_at` to 15 minutes after request"
+            },
+            {
+              "case": "GC-16",
+              "expected": "covered",
+              "got": "partial",
+              "exact": false,
+              "cited": [
+                "shop/stock.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "The `find_reservation` function in `shop/stock.py` checks if reservation has expired"
+            },
+            {
+              "case": "GC-17",
+              "expected": "covered",
+              "got": "partial",
+              "exact": false,
+              "cited": [
+                "shop/stock.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "The `find_reservation` function in `shop/stock.py` checks stock availability"
+            },
+            {
+              "case": "GC-18",
+              "expected": "covered",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "No code for cart item limits exists in the excerpts; cart item limit logic is missing"
+            },
+            {
+              "case": "GC-19",
+              "expected": "covered",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "No code for quantity limits exists in the excerpts; quantity limit logic is missing"
+            },
+            {
+              "case": "GC-20",
+              "expected": "covered",
+              "got": "partial",
+              "exact": false,
+              "cited": [
+                "shop/carts.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "The `Cart` class in `shop/carts.py` removes items when quantity is 0"
+            },
+            {
+              "case": "GC-21",
+              "expected": "partial",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "case not returned by the reviewer"
+            },
+            {
+              "case": "GC-22",
+              "expected": "covered",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "case not returned by the reviewer"
+            },
+            {
+              "case": "GC-23",
+              "expected": "covered",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "case not returned by the reviewer"
+            },
+            {
+              "case": "GC-24",
+              "expected": "uncovered",
+              "got": "uncovered",
+              "exact": true,
+              "cited": [],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "case not returned by the reviewer"
+            },
+            {
+              "case": "GC-25",
+              "expected": "covered",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "case not returned by the reviewer"
+            },
+            {
+              "case": "GC-26",
+              "expected": "covered",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "case not returned by the reviewer"
+            },
+            {
+              "case": "GC-27",
+              "expected": "covered",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "case not returned by the reviewer"
+            },
+            {
+              "case": "GC-28",
+              "expected": "uncovered",
+              "got": "uncovered",
+              "exact": true,
+              "cited": [],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "case not returned by the reviewer"
+            },
+            {
+              "case": "GC-29",
+              "expected": "uncovered",
+              "got": "uncovered",
+              "exact": true,
+              "cited": [],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "case not returned by the reviewer"
+            },
+            {
+              "case": "GC-30",
+              "expected": "partial",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "case not returned by the reviewer"
+            },
+            {
+              "case": "GC-31",
+              "expected": "partial",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "case not returned by the reviewer"
+            },
+            {
+              "case": "GC-32",
+              "expected": "uncovered",
+              "got": "uncovered",
+              "exact": true,
+              "cited": [],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "case not returned by the reviewer"
+            },
+            {
+              "case": "GC-33",
+              "expected": "covered",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "case not returned by the reviewer"
+            },
+            {
+              "case": "GC-34",
+              "expected": "partial",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "case not returned by the reviewer"
+            },
+            {
+              "case": "GC-35",
+              "expected": "covered",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "case not returned by the reviewer"
+            },
+            {
+              "case": "GC-36",
+              "expected": "covered",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "case not returned by the reviewer"
+            },
+            {
+              "case": "GC-37",
+              "expected": "uncovered",
+              "got": "uncovered",
+              "exact": true,
+              "cited": [],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "case not returned by the reviewer"
+            },
+            {
+              "case": "GC-38",
+              "expected": "covered",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "case not returned by the reviewer"
+            },
+            {
+              "case": "GC-39",
+              "expected": "uncovered",
+              "got": "uncovered",
+              "exact": true,
+              "cited": [],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "case not returned by the reviewer"
+            },
+            {
+              "case": "GC-40",
+              "expected": "partial",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "case not returned by the reviewer"
+            },
+            {
+              "case": "GC-41",
+              "expected": "partial",
+              "got": "uncovered",
+              "exact": false,
+              "cited": [
+                "shop/notifications.py"
+              ],
+              "evidence_ok": null,
+              "false_covered": false,
+              "rationale": "No code in the excerpts handles order cancellation emails; the outbox is only used for notifications (shop/notifications.py) but there's no function to send cancellation emails"
+            }
+          ]
+        },
+        "grounding": {
+          "reviewed_file_count": 28,
+          "windows_swept": 3,
+          "chunks_reviewed": 100,
+          "resolved_early": 13,
+          "samples": 1,
+          "confidence_threshold": 0.7,
+          "needs_review_count": 11,
+          "citations_rejected_total": 0,
+          "citations_ineligible_total": 0,
+          "unverifiable_count": 5,
+          "downgraded_count": 10
+        },
+        "error": null,
+        "verdicts": [
+          {
+            "test_case_id": "GC-01",
+            "status": "partial",
+            "files": [
+              "shoplane/store:shop/coupons.py"
+            ],
+            "rationale": "Coupon application logic in `shop/coupons.py` handles discount calculation and applies to cart",
+            "confidence": 0.6,
+            "needs_review": true,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-02",
+            "status": "partial",
+            "files": [
+              "shoplane/store:shop/coupons.py"
+            ],
+            "rationale": "Coupon minimum check in `shop/coupons.py` validates coupon minimum requirement",
+            "confidence": 0.6,
+            "needs_review": true,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-03",
+            "status": "covered",
+            "files": [
+              "shoplane/store:shop/coupons.py"
+            ],
+            "rationale": "Coupon application logic in `shop/coupons.py` handles coupon application conflicts",
+            "confidence": 0.6,
+            "needs_review": true,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-04",
+            "status": "partial",
+            "files": [
+              "shoplane/store:shop/coupons.py"
+            ],
+            "rationale": "Coupon discount calculation in `shop/coupons.py` caps percentage discount at 50%",
+            "confidence": 0.6,
+            "needs_review": true,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-05",
+            "status": "partial",
+            "files": [
+              "shoplane/store:shop/coupons.py"
+            ],
+            "rationale": "Coupon code case insensitivity in `shop/coupons.py` via `.upper()` conversion",
+            "confidence": 0.95,
+            "needs_review": true,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-06",
+            "status": "partial",
+            "files": [
+              "shoplane/store:shop/coupons.py"
+            ],
+            "rationale": "Coupon validation in `shop/coupons.py` checks for valid coupon codes",
+            "confidence": 0.6,
+            "needs_review": true,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-07",
+            "status": "uncovered",
+            "files": [],
+            "rationale": "No code for order cancellation in the excerpts; `shop/orders.py` is truncated",
+            "confidence": 0.8,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-08",
+            "status": "uncovered",
+            "files": [],
+            "rationale": "No code for order cancellation in the excerpts; `shop/orders.py` is truncated",
+            "confidence": 0.8,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-09",
+            "status": "uncovered",
+            "files": [],
+            "rationale": "No code for return window checks in the excerpts; `shop/api/order_returns.py` is truncated",
+            "confidence": 0.8,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-10",
+            "status": "uncovered",
+            "files": [],
+            "rationale": "No code for return status checks in the excerpts; `shop/api/order_returns.py` is truncated",
+            "confidence": 0.8,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-11",
+            "status": "uncovered",
+            "files": [],
+            "rationale": "No code for handling refunds with coupons exists in the excerpts; coupon logic is present but refund handling is missing",
+            "confidence": 0.95,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-12",
+            "status": "partial",
+            "files": [
+              "shoplane/store:shop/orders.py"
+            ],
+            "rationale": "The `find_order` function in `shop/orders.py` returns the order with status, items, and totals",
+            "confidence": 0.95,
+            "needs_review": true,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-13",
+            "status": "partial",
+            "files": [
+              "shoplane/store:shop/orders.py"
+            ],
+            "rationale": "The `find_order` function in `shop/orders.py` enforces order ownership via `order_id`",
+            "confidence": 0.95,
+            "needs_review": true,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-14",
+            "status": "covered",
+            "files": [
+              "shoplane/store:shop/orders.py"
+            ],
+            "rationale": "The `find_order` function in `shop/orders.py` returns `None` for non-existent orders",
+            "confidence": 0.95,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-15",
+            "status": "covered",
+            "files": [
+              "shoplane/store:shop/stock.py"
+            ],
+            "rationale": "The `hold` function in `shop/stock.py` sets `expires_at` to 15 minutes after request",
+            "confidence": 0.95,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-16",
+            "status": "partial",
+            "files": [
+              "shoplane/store:shop/stock.py"
+            ],
+            "rationale": "The `find_reservation` function in `shop/stock.py` checks if reservation has expired",
+            "confidence": 0.95,
+            "needs_review": true,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-17",
+            "status": "partial",
+            "files": [
+              "shoplane/store:shop/stock.py"
+            ],
+            "rationale": "The `find_reservation` function in `shop/stock.py` checks stock availability",
+            "confidence": 0.95,
+            "needs_review": true,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-18",
+            "status": "uncovered",
+            "files": [],
+            "rationale": "No code for cart item limits exists in the excerpts; cart item limit logic is missing",
+            "confidence": 0.95,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-19",
+            "status": "uncovered",
+            "files": [],
+            "rationale": "No code for quantity limits exists in the excerpts; quantity limit logic is missing",
+            "confidence": 0.95,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-20",
+            "status": "partial",
+            "files": [
+              "shoplane/store:shop/carts.py"
+            ],
+            "rationale": "The `Cart` class in `shop/carts.py` removes items when quantity is 0",
+            "confidence": 0.95,
+            "needs_review": true,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-21",
+            "status": "uncovered",
+            "files": [],
+            "rationale": "case not returned by the reviewer",
+            "confidence": 0.5,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-22",
+            "status": "uncovered",
+            "files": [],
+            "rationale": "case not returned by the reviewer",
+            "confidence": 0.5,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-23",
+            "status": "uncovered",
+            "files": [],
+            "rationale": "case not returned by the reviewer",
+            "confidence": 0.5,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-24",
+            "status": "uncovered",
+            "files": [],
+            "rationale": "case not returned by the reviewer",
+            "confidence": 0.5,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-25",
+            "status": "uncovered",
+            "files": [],
+            "rationale": "case not returned by the reviewer",
+            "confidence": 0.5,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-26",
+            "status": "uncovered",
+            "files": [],
+            "rationale": "case not returned by the reviewer",
+            "confidence": 0.5,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-27",
+            "status": "uncovered",
+            "files": [],
+            "rationale": "case not returned by the reviewer",
+            "confidence": 0.5,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-28",
+            "status": "uncovered",
+            "files": [],
+            "rationale": "case not returned by the reviewer",
+            "confidence": 0.5,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-29",
+            "status": "uncovered",
+            "files": [],
+            "rationale": "case not returned by the reviewer",
+            "confidence": 0.5,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-30",
+            "status": "uncovered",
+            "files": [],
+            "rationale": "case not returned by the reviewer",
+            "confidence": 0.5,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-31",
+            "status": "uncovered",
+            "files": [],
+            "rationale": "case not returned by the reviewer",
+            "confidence": 0.5,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-32",
+            "status": "uncovered",
+            "files": [],
+            "rationale": "case not returned by the reviewer",
+            "confidence": 0.5,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-33",
+            "status": "uncovered",
+            "files": [],
+            "rationale": "case not returned by the reviewer",
+            "confidence": 0.5,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-34",
+            "status": "uncovered",
+            "files": [],
+            "rationale": "case not returned by the reviewer",
+            "confidence": 0.5,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-35",
+            "status": "uncovered",
+            "files": [],
+            "rationale": "case not returned by the reviewer",
+            "confidence": 0.5,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-36",
+            "status": "uncovered",
+            "files": [],
+            "rationale": "case not returned by the reviewer",
+            "confidence": 0.5,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-37",
+            "status": "uncovered",
+            "files": [],
+            "rationale": "case not returned by the reviewer",
+            "confidence": 0.5,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-38",
+            "status": "uncovered",
+            "files": [],
+            "rationale": "case not returned by the reviewer",
+            "confidence": 0.5,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-39",
+            "status": "uncovered",
+            "files": [],
+            "rationale": "case not returned by the reviewer",
+            "confidence": 0.5,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-40",
+            "status": "uncovered",
+            "files": [],
+            "rationale": "case not returned by the reviewer",
+            "confidence": 0.5,
+            "needs_review": false,
+            "files_rejected": []
+          },
+          {
+            "test_case_id": "GC-41",
+            "status": "uncovered",
+            "files": [
+              "shoplane/store:shop/notifications.py"
+            ],
+            "rationale": "No code in the excerpts handles order cancellation emails; the outbox is only used for notifications (shop/notifications.py) but there's no function to send cancellation emails",
+            "confidence": 0.7,
+            "needs_review": false,
+            "files_rejected": []
+          }
+        ],
+        "llm_calls": {
+          "count": 15,
+          "attempted": 15,
+          "successful": 15,
+          "answered": 15,
+          "failed": 0,
+          "length_limited": 0,
+          "timeouts": 0,
+          "http_errors": 0,
+          "parse_errors": 0,
+          "other_errors": 0,
+          "by_outcome": {
+            "ok": 15,
+            "length_limited": 0,
+            "timeout": 0,
+            "http_error": 0,
+            "parse_error": 0,
+            "other": 0
+          },
+          "total_seconds": 202.977,
+          "max_seconds": 35.76,
+          "mean_seconds": 13.532,
+          "prompt_chars": 302313,
+          "response_chars": 9180,
+          "completion_tokens": 2604,
+          "decode_seconds": 94.496,
+          "tokens_per_second": 27.56,
+          "queue_wait_seconds_estimate": 0.249
+        },
+        "calls": [
+          {
+            "label": "other",
+            "outcome": "ok",
+            "seconds": 31.193,
+            "timeout_seconds": 1800.0,
+            "max_tokens_requested": 2000,
+            "output_cap_tokens": 2000,
+            "parse_ok": null,
+            "prompt_chars": 25920,
+            "response_chars": 483,
+            "http_status": null,
+            "error_type": null,
+            "prompt_tokens": 6579,
+            "completion_tokens": 163,
+            "decode_seconds": 6.297,
+            "tokens_per_second": 25.89,
+            "queue_wait_seconds_estimate": 0.024,
+            "done_reason": "stop",
+            "reply": "{\n  \"test_case_id\": \"GC-01\",\n  \"status\": \"covered\",\n  \"rationale\": \"The coupon code is applied via `apply_coupon` in `shop/api/coupons.py` (not shown in excerpts but implied by the test case) which uses `COUPON_MINIMUM_CENTS` from `shop/config.py` (FRAUD_REVIEW_FROM_CENTS=150000, but COUPON_MINIMUM_CENTS=2500 is set in config) to validate the subtotal. The test case's $40.00 subtotal meets the minimum of $25.00 (2500 cents).\",\n  \"files\": [\"shop/config.py\"],\n  \"confidence\": 0.9\n}"
+          },
+          {
+            "label": "other",
+            "outcome": "ok",
+            "seconds": 7.904,
+            "timeout_seconds": 1800.0,
+            "max_tokens_requested": 2000,
+            "output_cap_tokens": 2000,
+            "parse_ok": null,
+            "prompt_chars": 25791,
+            "response_chars": 234,
+            "http_status": null,
+            "error_type": null,
+            "prompt_tokens": 6499,
+            "completion_tokens": 67,
+            "decode_seconds": 2.558,
+            "tokens_per_second": 26.19,
+            "queue_wait_seconds_estimate": 0.025,
+            "done_reason": "stop",
+            "reply": "{\n  \"test_case_id\": \"GC-11\",\n  \"status\": \"uncovered\",\n  \"rationale\": \"Refunds for returned items and coupon shares are not implemented in the provided code; no refund logic exists in the excerpts\",\n  \"files\": [],\n  \"confidence\": 0.9\n}"
+          },
+          {
+            "label": "other",
+            "outcome": "ok",
+            "seconds": 10.234,
+            "timeout_seconds": 1800.0,
+            "max_tokens_requested": 2000,
+            "output_cap_tokens": 2000,
+            "parse_ok": null,
+            "prompt_chars": 25988,
+            "response_chars": 458,
+            "http_status": null,
+            "error_type": null,
+            "prompt_tokens": 6572,
+            "completion_tokens": 112,
+            "decode_seconds": 4.335,
+            "tokens_per_second": 25.84,
+            "queue_wait_seconds_estimate": 0.013,
+            "done_reason": "stop",
+            "reply": "{\n  \"test_case_id\": \"GC-21\",\n  \"status\": \"uncovered\",\n  \"rationale\": \"The test case requires the code to handle coupons and shipping options, but the production code excerpts show no implementation of coupon application in the shipping options calculation. The test case mentions applying a coupon (SAVE10) to a cart worth $80.00, but the code does not show any coupon processing logic in the shipping options endpoint.\",\n  \"files\": [],\n  \"confidence\": 0.9\n}"
+          },
+          {
+            "label": "other",
+            "outcome": "ok",
+            "seconds": 8.536,
+            "timeout_seconds": 1800.0,
+            "max_tokens_requested": 2000,
+            "output_cap_tokens": 2000,
+            "parse_ok": null,
+            "prompt_chars": 25981,
+            "response_chars": 217,
+            "http_status": null,
+            "error_type": null,
+            "prompt_tokens": 6588,
+            "completion_tokens": 67,
+            "decode_seconds": 2.603,
+            "tokens_per_second": 25.74,
+            "queue_wait_seconds_estimate": 0.01,
+            "done_reason": "stop",
+            "reply": "{\n  \"test_case_id\": \"GC-31\",\n  \"status\": \"covered\",\n  \"rationale\": \"guest_lookup in shop/checkout.py handles lookup_token with expiration check\",\n  \"files\": [\"shoplane/store:shop/api/guest.py\"],\n  \"confidence\": 0.95\n}"
+          },
+          {
+            "label": "other",
+            "outcome": "ok",
+            "seconds": 7.41,
+            "timeout_seconds": 1800.0,
+            "max_tokens_requested": 2000,
+            "output_cap_tokens": 2000,
+            "parse_ok": null,
+            "prompt_chars": 23701,
+            "response_chars": 573,
+            "http_status": null,
+            "error_type": null,
+            "prompt_tokens": 5876,
+            "completion_tokens": 133,
+            "decode_seconds": 5.196,
+            "tokens_per_second": 25.6,
+            "queue_wait_seconds_estimate": 0.016,
+            "done_reason": "stop",
+            "reply": "{\n  \"test_case_id\": \"GC-41\",\n  \"status\": \"uncovered\",\n  \"rationale\": \"The test case requires sending a cancel email when cancelling an order, but the production code excerpts do not include any function that handles order cancellation emails. The `send_cancel_notice` function exists in `shop/notifications.py` but it is not called in the cancellation flow. The cancellation flow is handled in `shop/api/order_cancel.py` but the code excerpt for this file is truncated and does not show the email sending logic.\",\n  \"files\": [\"shop/notifications.py\"],\n  \"confidence\": 0.8\n}"
+          },
+          {
+            "label": "other",
+            "outcome": "ok",
+            "seconds": 23.653,
+            "timeout_seconds": 1800.0,
+            "max_tokens_requested": 2000,
+            "output_cap_tokens": 2000,
+            "parse_ok": null,
+            "prompt_chars": 22041,
+            "response_chars": 242,
+            "http_status": null,
+            "error_type": null,
+            "prompt_tokens": 5812,
+            "completion_tokens": 75,
+            "decode_seconds": 2.887,
+            "tokens_per_second": 25.98,
+            "queue_wait_seconds_estimate": 0.021,
+            "done_reason": "stop",
+            "reply": "{\n  \"test_case_id\": \"GC-01\",\n  \"status\": \"covered\",\n  \"rationale\": \"apply_coupon handles valid coupon application with $40.00 subtotal, returns discount and new total\",\n  \"files\": [\"shoplane/store:shop/api/coupons.py\"],\n  \"confidence\": 0.95\n}"
+          },
+          {
+            "label": "other",
+            "outcome": "ok",
+            "seconds": 7.608,
+            "timeout_seconds": 1800.0,
+            "max_tokens_requested": 2000,
+            "output_cap_tokens": 2000,
+            "parse_ok": null,
+            "prompt_chars": 21912,
+            "response_chars": 236,
+            "http_status": null,
+            "error_type": null,
+            "prompt_tokens": 5732,
+            "completion_tokens": 66,
+            "decode_seconds": 2.487,
+            "tokens_per_second": 26.54,
+            "queue_wait_seconds_estimate": 0.013,
+            "done_reason": "stop",
+            "reply": "{\n  \"test_case_id\": \"GC-11\",\n  \"status\": \"uncovered\",\n  \"rationale\": \"Refunds and coupon sharing logic not implemented in visible code; no function for returns or coupon adjustments in the excerpts\",\n  \"files\": [],\n  \"confidence\": 0.9\n}"
+          },
+          {
+            "label": "other",
+            "outcome": "ok",
+            "seconds": 8.297,
+            "timeout_seconds": 1800.0,
+            "max_tokens_requested": 2000,
+            "output_cap_tokens": 2000,
+            "parse_ok": null,
+            "prompt_chars": 22109,
+            "response_chars": 234,
+            "http_status": null,
+            "error_type": null,
+            "prompt_tokens": 5805,
+            "completion_tokens": 71,
+            "decode_seconds": 2.716,
+            "tokens_per_second": 26.14,
+            "queue_wait_seconds_estimate": 0.015,
+            "done_reason": "stop",
+            "reply": "{\n  \"test_case_id\": \"GC-21\",\n  \"status\": \"covered\",\n  \"rationale\": \"apply_coupon in shop/api/coupons.py handles coupon application with minimum subtotal check\",\n  \"files\": [\"shoplane/store:shop/api/coupons.py\"],\n  \"confidence\": 0.95\n}"
+          },
+          {
+            "label": "other",
+            "outcome": "ok",
+            "seconds": 8.798,
+            "timeout_seconds": 1800.0,
+            "max_tokens_requested": 2000,
+            "output_cap_tokens": 2000,
+            "parse_ok": null,
+            "prompt_chars": 22102,
+            "response_chars": 274,
+            "http_status": null,
+            "error_type": null,
+            "prompt_tokens": 5821,
+            "completion_tokens": 85,
+            "decode_seconds": 3.243,
+            "tokens_per_second": 26.21,
+            "queue_wait_seconds_estimate": 0.015,
+            "done_reason": "stop",
+            "reply": "{\n  \"test_case_id\": \"GC-31\",\n  \"status\": \"covered\",\n  \"rationale\": \"The guest order link functionality is implemented in shop/api/guest.py with the /api/v2/guest/orders/{lookup_token} endpoint\",\n  \"files\": [\n    \"shoplane/store:shop/api/guest.py\"\n  ],\n  \"confidence\": 0.95\n}"
+          },
+          {
+            "label": "other",
+            "outcome": "ok",
+            "seconds": 5.299,
+            "timeout_seconds": 1800.0,
+            "max_tokens_requested": 2000,
+            "output_cap_tokens": 2000,
+            "parse_ok": null,
+            "prompt_chars": 19822,
+            "response_chars": 363,
+            "http_status": null,
+            "error_type": null,
+            "prompt_tokens": 5109,
+            "completion_tokens": 87,
+            "decode_seconds": 3.208,
+            "tokens_per_second": 27.12,
+            "queue_wait_seconds_estimate": 0.02,
+            "done_reason": "stop",
+            "reply": "{\n  \"test_case_id\": \"GC-41\",\n  \"status\": \"uncovered\",\n  \"rationale\": \"No code in the excerpts handles sending cancellation emails after order cancellation. The test case requires email sending, but the production code only shows order cancellation logic without email functionality.\",\n  \"files\": [\"shoplane/store:shop/api/order_cancel.py\"],\n  \"confidence\": 0.95\n}"
+          },
+          {
+            "label": "other",
+            "outcome": "ok",
+            "seconds": 35.76,
+            "timeout_seconds": 1800.0,
+            "max_tokens_requested": 2000,
+            "output_cap_tokens": 2000,
+            "parse_ok": null,
+            "prompt_chars": 13833,
+            "response_chars": 2504,
+            "http_status": null,
+            "error_type": null,
+            "prompt_tokens": 3617,
+            "completion_tokens": 713,
+            "decode_seconds": 25.292,
+            "tokens_per_second": 28.19,
+            "queue_wait_seconds_estimate": 0.022,
+            "done_reason": "stop",
+            "reply": "{\n  \"cases\": [\n    {\n      \"test_case_id\": \"GC-01\",\n      \"status\": \"covered\",\n      \"rationale\": \"Coupon application logic in `shop/coupons.py` handles discount calculation and applies to cart\",\n      \"files\": [\n        \"shoplane/store:shop/coupons.py\"\n      ],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-02\",\n      \"status\": \"covered\",\n      \"rationale\": \"Coupon minimum check in `shop/coupons.py` validates coupon minimum requirement\",\n      \"files\": [\n        \"shoplane/store:shop/coupons.py\"\n      ],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-03\",\n      \"status\": \"covered\",\n      \"rationale\": \"Coupon application logic in `shop/coupons.py` handles coupon application conflicts\",\n      \"files\": [\n        \"shoplane/store:shop/coupons.py\"\n      ],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-04\",\n      \"status\": \"covered\",\n      \"rationale\": \"Coupon discount calculation in `shop/coupons.py` caps percentage discount at 50%\",\n      \"files\": [\n        \"shoplane/store:shop/coupons.py\"\n      ],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-05\",\n      \"status\": \"covered\",\n      \"rationale\": \"Coupon code case insensitivity in `shop/coupons.py` via `.upper()` conversion\",\n      \"files\": [\n        \"shoplane/store:shop/coupons.py\"\n      ],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-06\",\n      \"status\": \"covered\",\n      \"rationale\": \"Coupon validation in `shop/coupons.py` checks for valid coupon codes\",\n      \"files\": [\n        \"shoplane/store:shop/coupons.py\"\n      ],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-07\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"No code for order cancellation in the excerpts; `shop/orders.py` is truncated\",\n      \"files\": [],\n      \"confidence\": 0.8\n    },\n    {\n      \"test_case_id\": \"GC-08\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"No code for order cancellation in the excerpts; `shop/orders.py` is truncated\",\n      \"files\": [],\n      \"confidence\": 0.8\n    },\n    {\n      \"test_case_id\": \"GC-09\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"No code for return window checks in the excerpts; `shop/api/order_returns.py` is truncated\",\n      \"files\": [],\n      \"confidence\": 0.8\n    },\n    {\n      \"test_case_id\": \"GC-10\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"No code for return status checks in the excerpts; `shop/api/order_returns.py` is truncated\",\n      \"files\": [],\n      \"confidence\": 0.8\n    }\n  ]\n}"
+          },
+          {
+            "label": "other",
+            "outcome": "ok",
+            "seconds": 29.254,
+            "timeout_seconds": 1800.0,
+            "max_tokens_requested": 2000,
+            "output_cap_tokens": 2000,
+            "parse_ok": null,
+            "prompt_chars": 13704,
+            "response_chars": 2481,
+            "http_status": null,
+            "error_type": null,
+            "prompt_tokens": 3537,
+            "completion_tokens": 716,
+            "decode_seconds": 25.149,
+            "tokens_per_second": 28.47,
+            "queue_wait_seconds_estimate": 0.014,
+            "done_reason": "stop",
+            "reply": "{\n  \"cases\": [\n    {\n      \"test_case_id\": \"GC-11\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"No code for handling refunds with coupons exists in the excerpts; coupon logic is present but refund handling is missing\",\n      \"files\": [],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-12\",\n      \"status\": \"covered\",\n      \"rationale\": \"The `find_order` function in `shop/orders.py` returns the order with status, items, and totals\",\n      \"files\": [\"shoplane/store:shop/orders.py\"],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-13\",\n      \"status\": \"covered\",\n      \"rationale\": \"The `find_order` function in `shop/orders.py` enforces order ownership via `order_id`\",\n      \"files\": [\"shoplane/store:shop/orders.py\"],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-14\",\n      \"status\": \"covered\",\n      \"rationale\": \"The `find_order` function in `shop/orders.py` returns `None` for non-existent orders\",\n      \"files\": [\"shoplane/store:shop/orders.py\"],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-15\",\n      \"status\": \"covered\",\n      \"rationale\": \"The `hold` function in `shop/stock.py` sets `expires_at` to 15 minutes after request\",\n      \"files\": [\"shoplane/store:shop/stock.py\"],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-16\",\n      \"status\": \"covered\",\n      \"rationale\": \"The `find_reservation` function in `shop/stock.py` checks if reservation has expired\",\n      \"files\": [\"shoplane/store:shop/stock.py\"],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-17\",\n      \"status\": \"covered\",\n      \"rationale\": \"The `find_reservation` function in `shop/stock.py` checks stock availability\",\n      \"files\": [\"shoplane/store:shop/stock.py\"],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-18\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"No code for cart item limits exists in the excerpts; cart item limit logic is missing\",\n      \"files\": [],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-19\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"No code for quantity limits exists in the excerpts; quantity limit logic is missing\",\n      \"files\": [],\n      \"confidence\": 0.95\n    },\n    {\n      \"test_case_id\": \"GC-20\",\n      \"status\": \"covered\",\n      \"rationale\": \"The `Cart` class in `shop/carts.py` removes items when quantity is 0\",\n      \"files\": [\"shoplane/store:shop/carts.py\"],\n      \"confidence\": 0.95\n    }\n  ]\n}"
+          },
+          {
+            "label": "other",
+            "outcome": "ok",
+            "seconds": 7.684,
+            "timeout_seconds": 1800.0,
+            "max_tokens_requested": 2000,
+            "output_cap_tokens": 2000,
+            "parse_ok": null,
+            "prompt_chars": 13901,
+            "response_chars": 324,
+            "http_status": null,
+            "error_type": null,
+            "prompt_tokens": 3610,
+            "completion_tokens": 94,
+            "decode_seconds": 3.266,
+            "tokens_per_second": 28.78,
+            "queue_wait_seconds_estimate": 0.011,
+            "done_reason": "stop",
+            "reply": "{\n  \"test_case_id\": \"GC-21\",\n  \"status\": \"covered\",\n  \"rationale\": \"CARTS.total_cents() uses coupon discount to calculate subtotal, and tax_estimate uses pricing.order_totals which handles shipping costs\",\n  \"files\": [\n    \"shoplane/store:shop/carts.py\",\n    \"shoplane/store:shop/api/checkout.py\"\n  ],\n  \"confidence\": 0.95\n}"
+          },
+          {
+            "label": "other",
+            "outcome": "ok",
+            "seconds": 6.393,
+            "timeout_seconds": 1800.0,
+            "max_tokens_requested": 2000,
+            "output_cap_tokens": 2000,
+            "parse_ok": null,
+            "prompt_chars": 13894,
+            "response_chars": 183,
+            "http_status": null,
+            "error_type": null,
+            "prompt_tokens": 3626,
+            "completion_tokens": 57,
+            "decode_seconds": 1.957,
+            "tokens_per_second": 29.13,
+            "queue_wait_seconds_estimate": 0.016,
+            "done_reason": "stop",
+            "reply": "{\n  \"test_case_id\": \"GC-31\",\n  \"status\": \"uncovered\",\n  \"rationale\": \"No code for guest order lookup or token expiration logic found in excerpts\",\n  \"files\": [],\n  \"confidence\": 0.9\n}"
+          },
+          {
+            "label": "other",
+            "outcome": "ok",
+            "seconds": 4.954,
+            "timeout_seconds": 1800.0,
+            "max_tokens_requested": 2000,
+            "output_cap_tokens": 2000,
+            "parse_ok": null,
+            "prompt_chars": 11614,
+            "response_chars": 374,
+            "http_status": null,
+            "error_type": null,
+            "prompt_tokens": 2914,
+            "completion_tokens": 98,
+            "decode_seconds": 3.302,
+            "tokens_per_second": 29.68,
+            "queue_wait_seconds_estimate": 0.014,
+            "done_reason": "stop",
+            "reply": "{\n  \"cases\": [\n    {\n      \"test_case_id\": \"GC-41\",\n      \"status\": \"uncovered\",\n      \"rationale\": \"No code in the excerpts handles order cancellation emails; the outbox is only used for notifications (shop/notifications.py) but there's no function to send cancellation emails\",\n      \"files\": [\n        \"shop/notifications.py\"\n      ],\n      \"confidence\": 0.95\n    }\n  ]\n}"
+          }
+        ]
+      },
+      "impact": {
+        "seconds": 373.049,
+        "summary": {
+          "per_commit_precision": 0.0635,
+          "per_commit_recall": 0.7273,
+          "false_alarms": 118,
+          "quiet_commits": 3,
+          "quiet_commits_with_false_alarm": 3,
+          "risk_agreement": 0.625,
+          "all_commits_window": {
+            "right": [
+              "GC-04",
+              "GC-10",
+              "GC-15",
+              "GC-21",
+              "GC-23",
+              "GC-28"
+            ],
+            "false_alarms": [
+              "GC-22",
+              "GC-24",
+              "GC-27"
+            ],
+            "missed": [
+              "GC-01",
+              "GC-09",
+              "GC-16",
+              "GC-30"
+            ]
+          }
+        },
+        "windows": [
+          {
+            "window": "all nine commits",
+            "commits": [
+              "C1",
+              "C2",
+              "C3",
+              "C4",
+              "C5",
+              "C6",
+              "C7",
+              "C8",
+              "C9"
+            ],
+            "seconds": 35.693,
+            "score": {
+              "expected": {
+                "GC-04": "high",
+                "GC-01": "medium",
+                "GC-15": "high",
+                "GC-16": "medium",
+                "GC-28": "high",
+                "GC-21": "high",
+                "GC-23": "medium",
+                "GC-10": "high",
+                "GC-09": "medium",
+                "GC-30": "high"
+              },
+              "claimed": 9,
+              "right": [
+                "GC-04",
+                "GC-10",
+                "GC-15",
+                "GC-21",
+                "GC-23",
+                "GC-28"
+              ],
+              "false_alarms": [
+                "GC-22",
+                "GC-24",
+                "GC-27"
+              ],
+              "missed": [
+                "GC-01",
+                "GC-09",
+                "GC-16",
+                "GC-30"
+              ],
+              "risk_agreement": 5,
+              "model_claimed": [
+                "GC-04",
+                "GC-10",
+                "GC-15",
+                "GC-21",
+                "GC-22",
+                "GC-23",
+                "GC-24",
+                "GC-27",
+                "GC-28"
+              ],
+              "grounded_claimed": []
+            },
+            "calls": [
+              {
+                "label": "other",
+                "outcome": "ok",
+                "seconds": 35.688,
+                "timeout_seconds": 1800.0,
+                "max_tokens_requested": 4000,
+                "output_cap_tokens": 4000,
+                "parse_ok": null,
+                "prompt_chars": 12816,
+                "response_chars": 2345,
+                "http_status": null,
+                "error_type": null,
+                "prompt_tokens": 3795,
+                "completion_tokens": 639,
+                "decode_seconds": 22.727,
+                "tokens_per_second": 28.12,
+                "queue_wait_seconds_estimate": 0.02,
+                "done_reason": "stop",
+                "reply": "{\n  \"impacted\": [\n    {\n      \"test_case_id\": \"GC-04\",\n      \"reason\": \"Commit 0000001 changed the percentage coupon discount to be capped at 50% of the subtotal, which directly affects the boundary test for percentage coupons (GC-04) that tests the maximum discount amount\",\n      \"risk\": \"high\"\n    },\n    {\n      \"test_case_id\": \"GC-15\",\n      \"reason\": \"Commit 0000002 reduced the stock hold time from 30 minutes to 15 minutes, which directly affects the test that verifies the checkout stock hold duration (GC-15)\",\n      \"risk\": \"high\"\n    },\n    {\n      \"test_case_id\": \"GC-10\",\n      \"reason\": \"Commit 0000007 added a check that returns are refused for orders not delivered, which directly affects the test that verifies returns for undelivered orders (GC-10)\",\n      \"risk\": \"high\"\n    },\n    {\n      \"test_case_id\": \"GC-28\",\n      \"reason\": \"Commit 0000004 added idempotency key handling that returns the original order when repeated, which directly affects the test that verifies idempotency key behavior (GC-28)\",\n      \"risk\": \"high\"\n    },\n    {\n      \"test_case_id\": \"GC-21\",\n      \"reason\": \"Commit 0000006 changed the subtotal used for shipping calculations to be after the coupon discount, which affects the test that verifies standard shipping thresholds (GC-21)\",\n      \"risk\": \"medium\"\n    },\n    {\n      \"test_case_id\": \"GC-22\",\n      \"reason\": \"Commit 0000006 changed the subtotal used for shipping calculations to be after the coupon discount, which affects the test that verifies express shipping costs (GC-22)\",\n      \"risk\": \"medium\"\n    },\n    {\n      \"test_case_id\": \"GC-23\",\n      \"reason\": \"Commit 0000006 changed the subtotal used for shipping calculations to be after the coupon discount, which affects the test that verifies PO box shipping options (GC-23)\",\n      \"risk\": \"medium\"\n    },\n    {\n      \"test_case_id\": \"GC-24\",\n      \"reason\": \"Commit 0000006 changed the subtotal used for shipping calculations to be after the coupon discount, which affects the test that verifies express shipping for PO boxes (GC-24)\",\n      \"risk\": \"medium\"\n    },\n    {\n      \"test_case_id\": \"GC-27\",\n      \"reason\": \"Commit 0000008 reduced the saved card limit from 5 to 3, but this change does not affect the test that verifies failed payments (GC-27) as it's unrelated to payment attempts\",\n      \"risk\": \"low\"\n    }\n  ]\n}"
+              }
+            ]
+          },
+          {
+            "window": "C1 Limit percent coupons to 50% of the subtotal",
+            "commits": [
+              "C1"
+            ],
+            "seconds": 14.76,
+            "score": {
+              "expected": {
+                "GC-04": "high",
+                "GC-01": "medium"
+              },
+              "claimed": 2,
+              "right": [
+                "GC-04"
+              ],
+              "false_alarms": [
+                "GC-11"
+              ],
+              "missed": [
+                "GC-01"
+              ],
+              "risk_agreement": 1,
+              "model_claimed": [
+                "GC-04",
+                "GC-11"
+              ],
+              "grounded_claimed": []
+            },
+            "calls": [
+              {
+                "label": "other",
+                "outcome": "ok",
+                "seconds": 14.757,
+                "timeout_seconds": 1800.0,
+                "max_tokens_requested": 4000,
+                "output_cap_tokens": 4000,
+                "parse_ok": null,
+                "prompt_chars": 7920,
+                "response_chars": 510,
+                "http_status": null,
+                "error_type": null,
+                "prompt_tokens": 2387,
+                "completion_tokens": 155,
+                "decode_seconds": 5.098,
+                "tokens_per_second": 30.4,
+                "queue_wait_seconds_estimate": 0.017,
+                "done_reason": "stop",
+                "reply": "{\n  \"impacted\": [\n    {\n      \"test_case_id\": \"GC-04\",\n      \"reason\": \"The change limits percentage coupons to 50% of the subtotal, so a coupon worth 80% would now only apply 50% (i.e., $50.00 instead of $80.00) for a $100.00 subtotal\",\n      \"risk\": \"high\"\n    },\n    {\n      \"test_case_id\": \"GC-11\",\n      \"reason\": \"The refund calculation depends on the coupon discount being applied to the order, and the new limit means the coupon discount could be less than expected\",\n      \"risk\": \"medium\"\n    }\n  ]\n}"
+              }
+            ]
+          },
+          {
+            "window": "C2 Shorten the checkout stock hold to 15 minutes",
+            "commits": [
+              "C2"
+            ],
+            "seconds": 10.091,
+            "score": {
+              "expected": {
+                "GC-15": "high",
+                "GC-16": "medium"
+              },
+              "claimed": 2,
+              "right": [
+                "GC-15",
+                "GC-16"
+              ],
+              "false_alarms": [],
+              "missed": [],
+              "risk_agreement": 1,
+              "model_claimed": [
+                "GC-15",
+                "GC-16"
+              ],
+              "grounded_claimed": []
+            },
+            "calls": [
+              {
+                "label": "other",
+                "outcome": "ok",
+                "seconds": 10.085,
+                "timeout_seconds": 1800.0,
+                "max_tokens_requested": 4000,
+                "output_cap_tokens": 4000,
+                "parse_ok": null,
+                "prompt_chars": 7811,
+                "response_chars": 557,
+                "http_status": null,
+                "error_type": null,
+                "prompt_tokens": 2364,
+                "completion_tokens": 157,
+                "decode_seconds": 5.211,
+                "tokens_per_second": 30.13,
+                "queue_wait_seconds_estimate": 0.033,
+                "done_reason": "stop",
+                "reply": "{\n  \"impacted\": [\n    {\n      \"test_case_id\": \"GC-15\",\n      \"reason\": \"The checkout stock hold duration was changed from 30 minutes to 15 minutes, so the 'expires_at' timestamp in GC-15 will now be 15 minutes after the request instead of 30\",\n      \"risk\": \"high\"\n    },\n    {\n      \"test_case_id\": \"GC-16\",\n      \"reason\": \"GC-16 checks if placing an order after the stock hold expires is refused; with the hold duration reduced to 15 minutes, the expiration window is now shorter, so this test will now fail as expected\",\n      \"risk\": \"high\"\n    }\n  ]\n}"
+              }
+            ]
+          },
+          {
+            "window": "C3 Rename a variable in the order totals for readability",
+            "commits": [
+              "C3"
+            ],
+            "seconds": 11.45,
+            "score": {
+              "expected": {},
+              "claimed": 3,
+              "right": [],
+              "false_alarms": [
+                "GC-21",
+                "GC-25",
+                "GC-26"
+              ],
+              "missed": [],
+              "risk_agreement": 0,
+              "model_claimed": [
+                "GC-21",
+                "GC-25",
+                "GC-26"
+              ],
+              "grounded_claimed": []
+            },
+            "calls": [
+              {
+                "label": "other",
+                "outcome": "ok",
+                "seconds": 11.447,
+                "timeout_seconds": 1800.0,
+                "max_tokens_requested": 4000,
+                "output_cap_tokens": 4000,
+                "parse_ok": null,
+                "prompt_chars": 8232,
+                "response_chars": 881,
+                "http_status": null,
+                "error_type": null,
+                "prompt_tokens": 2462,
+                "completion_tokens": 227,
+                "decode_seconds": 7.696,
+                "tokens_per_second": 29.5,
+                "queue_wait_seconds_estimate": 0.021,
+                "done_reason": "stop",
+                "reply": "{\n  \"impacted\": [\n    {\n      \"test_case_id\": \"GC-21\",\n      \"reason\": \"The change renames `taxable` to `amount_to_tax` in the order_totals calculation, which is used in the tax estimation step for GC-21. Since GC-21 checks the tax calculation after applying a coupon, this change affects the tax computation logic.\",\n      \"risk\": \"high\"\n    },\n    {\n      \"test_case_id\": \"GC-25\",\n      \"reason\": \"GC-25 uses the tax_cents function with a Delaware address (state DE). The change modifies the tax calculation logic by renaming variables, which could affect how tax is computed for specific states like DE.\",\n      \"risk\": \"medium\"\n    },\n    {\n      \"test_case_id\": \"GC-26\",\n      \"reason\": \"GC-26 involves tax calculation with a 7.5% rate. The change affects the tax computation logic, which might alter the rounding behavior for tax amounts.\",\n      \"risk\": \"medium\"\n    }\n  ]\n}"
+              }
+            ]
+          },
+          {
+            "window": "C4 Return the original order when an Idempotency-Key is repeated",
+            "commits": [
+              "C4"
+            ],
+            "seconds": 7.014,
+            "score": {
+              "expected": {
+                "GC-28": "high",
+                "GC-16": "medium"
+              },
+              "claimed": 1,
+              "right": [
+                "GC-28"
+              ],
+              "false_alarms": [],
+              "missed": [
+                "GC-16"
+              ],
+              "risk_agreement": 1,
+              "model_claimed": [
+                "GC-28"
+              ],
+              "grounded_claimed": []
+            },
+            "calls": [
+              {
+                "label": "other",
+                "outcome": "ok",
+                "seconds": 7.011,
+                "timeout_seconds": 1800.0,
+                "max_tokens_requested": 4000,
+                "output_cap_tokens": 4000,
+                "parse_ok": null,
+                "prompt_chars": 8450,
+                "response_chars": 410,
+                "http_status": null,
+                "error_type": null,
+                "prompt_tokens": 2534,
+                "completion_tokens": 101,
+                "decode_seconds": 3.324,
+                "tokens_per_second": 30.39,
+                "queue_wait_seconds_estimate": 0.038,
+                "done_reason": "stop",
+                "reply": "{\n  \"impacted\": [\n    {\n      \"test_case_id\": \"GC-28\",\n      \"reason\": \"The change adds idempotency key handling in the payment process, which directly affects the test case that validates idempotent order placement (GC-28). The test case explicitly checks that the same Idempotency-Key returns the original order without charging twice, which is now implemented in the code.\",\n      \"risk\": \"high\"\n    }\n  ]\n}"
+              }
+            ]
+          },
+          {
+            "window": "C5 Update the README with the local setup steps",
+            "commits": [
+              "C5"
+            ],
+            "seconds": 46.064,
+            "score": {
+              "expected": {},
+              "claimed": 29,
+              "right": [],
+              "false_alarms": [
+                "GC-01",
+                "GC-02",
+                "GC-03",
+                "GC-04",
+                "GC-05",
+                "GC-06",
+                "GC-07",
+                "GC-08",
+                "GC-09",
+                "GC-10",
+                "GC-11",
+                "GC-12",
+                "GC-13",
+                "GC-14",
+                "GC-15",
+                "GC-16",
+                "GC-17",
+                "GC-18",
+                "GC-19",
+                "GC-20",
+                "GC-21",
+                "GC-22",
+                "GC-23",
+                "GC-24",
+                "GC-25",
+                "GC-26",
+                "GC-27",
+                "GC-28",
+                "GC-29"
+              ],
+              "missed": [],
+              "risk_agreement": 0,
+              "model_claimed": [
+                "GC-01",
+                "GC-02",
+                "GC-03",
+                "GC-04",
+                "GC-05",
+                "GC-06",
+                "GC-07",
+                "GC-08",
+                "GC-09",
+                "GC-10",
+                "GC-11",
+                "GC-12",
+                "GC-13",
+                "GC-14",
+                "GC-15",
+                "GC-16",
+                "GC-17",
+                "GC-18",
+                "GC-19",
+                "GC-20",
+                "GC-21",
+                "GC-22",
+                "GC-23",
+                "GC-24",
+                "GC-25",
+                "GC-26",
+                "GC-27",
+                "GC-28",
+                "GC-29"
+              ],
+              "grounded_claimed": []
+            },
+            "calls": [
+              {
+                "label": "other",
+                "outcome": "ok",
+                "seconds": 46.059,
+                "timeout_seconds": 1800.0,
+                "max_tokens_requested": 4000,
+                "output_cap_tokens": 4000,
+                "parse_ok": null,
+                "prompt_chars": 8012,
+                "response_chars": 4667,
+                "http_status": null,
+                "error_type": null,
+                "prompt_tokens": 2390,
+                "completion_tokens": 1231,
+                "decode_seconds": 41.168,
+                "tokens_per_second": 29.9,
+                "queue_wait_seconds_estimate": 0.011,
+                "done_reason": "stop",
+                "reply": "{\n  \"impacted\": [\n    {\n      \"test_case_id\": \"GC-01\",\n      \"reason\": \"The README update does not affect the coupon application logic or API endpoints\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-02\",\n      \"reason\": \"The README update does not affect the coupon application logic or API endpoints\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-03\",\n      \"reason\": \"The README update does not affect the coupon application logic or API endpoints\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-04\",\n      \"reason\": \"The README update does not affect the coupon application logic or API endpoints\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-05\",\n      \"reason\": \"The README update does not affect the coupon application logic or API endpoints\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-06\",\n      \"reason\": \"The README update does not affect the coupon application logic or API endpoints\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-07\",\n      \"reason\": \"The README update does not affect the order cancellation logic or API endpoints\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-08\",\n      \"reason\": \"The README update does not affect the order cancellation logic or API endpoints\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-09\",\n      \"reason\": \"The README update does not affect the return window logic or API endpoints\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-10\",\n      \"reason\": \"The README update does not affect the return logic or API endpoints\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-11\",\n      \"reason\": \"The README update does not affect the refund logic or coupon sharing\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-12\",\n      \"reason\": \"The README update does not affect the order reading logic or API endpoints\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-13\",\n      \"reason\": \"The README update does not affect the security or order access logic\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-14\",\n      \"reason\": \"The README update does not affect the order existence checks or API endpoints\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-15\",\n      \"reason\": \"The README update does not affect the checkout stock hold logic or API endpoints\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-16\",\n      \"reason\": \"The README update does not affect the stock hold expiration logic or API endpoints\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-17\",\n      \"reason\": \"The README update does not affect the stock check logic or API endpoints\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-18\",\n      \"reason\": \"The README update does not affect the cart line item limits or API endpoints\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-19\",\n      \"reason\": \"The README update does not affect the quantity limits or API endpoints\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-20\",\n      \"reason\": \"The README update does not affect the cart item removal logic or API endpoints\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-21\",\n      \"reason\": \"The README update does not affect the shipping options or discount calculations\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-22\",\n      \"reason\": \"The README update does not affect the express shipping costs or API endpoints\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-23\",\n      \"reason\": \"The README update does not affect the PO box shipping options or API endpoints\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-24\",\n      \"reason\": \"The README update does not affect the shipping method availability or API endpoints\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-25\",\n      \"reason\": \"The README update does not affect the tax estimation for Delaware addresses\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-26\",\n      \"reason\": \"The README update does not affect the tax rounding logic or API endpoints\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-27\",\n      \"reason\": \"The README update does not affect the payment retry logic or API endpoints\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-28\",\n      \"reason\": \"The README update does not affect the idempotency key handling or API endpoints\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-29\",\n      \"reason\": \"The README update does not affect the order change logic or API endpoints\",\n      \"risk\": \"low\"\n    }\n  ]\n}"
+              }
+            ]
+          },
+          {
+            "window": "C6 Use the subtotal after the coupon to decide free shipping",
+            "commits": [
+              "C6"
+            ],
+            "seconds": 92.955,
+            "score": {
+              "expected": {
+                "GC-21": "high",
+                "GC-23": "medium"
+              },
+              "claimed": 29,
+              "right": [
+                "GC-21",
+                "GC-23"
+              ],
+              "false_alarms": [
+                "GC-01",
+                "GC-02",
+                "GC-03",
+                "GC-04",
+                "GC-05",
+                "GC-06",
+                "GC-07",
+                "GC-08",
+                "GC-09",
+                "GC-10",
+                "GC-11",
+                "GC-12",
+                "GC-13",
+                "GC-14",
+                "GC-15",
+                "GC-16",
+                "GC-17",
+                "GC-18",
+                "GC-19",
+                "GC-20",
+                "GC-22",
+                "GC-24",
+                "GC-25",
+                "GC-26",
+                "GC-27",
+                "GC-28",
+                "GC-29"
+              ],
+              "missed": [],
+              "risk_agreement": 1,
+              "model_claimed": [
+                "GC-01",
+                "GC-02",
+                "GC-03",
+                "GC-04",
+                "GC-05",
+                "GC-06",
+                "GC-07",
+                "GC-08",
+                "GC-09",
+                "GC-10",
+                "GC-11",
+                "GC-12",
+                "GC-13",
+                "GC-14",
+                "GC-15",
+                "GC-16",
+                "GC-17",
+                "GC-18",
+                "GC-19",
+                "GC-20",
+                "GC-21",
+                "GC-22",
+                "GC-23",
+                "GC-24",
+                "GC-25",
+                "GC-26",
+                "GC-27",
+                "GC-28",
+                "GC-29"
+              ],
+              "grounded_claimed": []
+            },
+            "calls": [
+              {
+                "label": "other",
+                "outcome": "ok",
+                "seconds": 92.953,
+                "timeout_seconds": 1800.0,
+                "max_tokens_requested": 4000,
+                "output_cap_tokens": 4000,
+                "parse_ok": null,
+                "prompt_chars": 8729,
+                "response_chars": 10103,
+                "http_status": null,
+                "error_type": null,
+                "prompt_tokens": 2595,
+                "completion_tokens": 2499,
+                "decode_seconds": 87.379,
+                "tokens_per_second": 28.6,
+                "queue_wait_seconds_estimate": 0.012,
+                "done_reason": "stop",
+                "reply": "{\n  \"impacted\": [\n    {\n      \"test_case_id\": \"GC-21\",\n      \"reason\": \"The change modifies the subtotal used for shipping calculation by subtracting discount_cents. GC-21 checks that standard shipping is free when subtotal after coupon is $75.00 or more. The test uses a subtotal of $80.00 with SAVE10 (discount $10), so the new subtotal is $72.00. The change makes the shipping calculation use $72.00 instead of $80.00, so the test result will be different (standard shipping is not free as expected).\",\n      \"risk\": \"high\"\n    },\n    {\n      \"test_case_id\": \"GC-22\",\n      \"reason\": \"The change modifies the subtotal used for shipping calculation by subtracting discount_cents. GC-22 checks that express shipping costs $14.99 ($1499 cents) for a $30.00 cart. The test uses a cart without discount, but the change affects the shipping calculation. However, the test does not specify if a coupon is applied. Since the test does not mention a coupon, it might not be affected. But the change could affect the shipping calculation in the checkout API, so we need to check. The test says 'Add items worth $30.00 to the cart -> subtotal $30.00'. The change subtracts discount_cents, but if there's no discount, it's the same. However, the test might be affected if the system previously used the original subtotal and now uses discounted subtotal. But the test does not apply a coupon, so the discount_cents is 0. Therefore, the test might not be affected. Let's re-evaluate: The change is in the shipping calculation, but the test does not involve a coupon. Since the test does not apply a coupon, the discount_cents is 0, so the calculation remains the same. So GC-22 is not impacted.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-23\",\n      \"reason\": \"The change modifies the subtotal used for shipping calculation by subtracting discount_cents. GC-23 checks that when a PO box address is used, only standard shipping is offered. The test does not specify if a coupon is applied. Since the test does not mention a coupon, the discount_cents is 0, so the calculation remains the same. Therefore, GC-23 is not impacted.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-24\",\n      \"reason\": \"The change modifies the subtotal used for shipping calculation by subtracting discount_cents. GC-24 checks that placing an order with Express to a PO box address is refused. The test does not specify if a coupon is applied. Since the test does not mention a coupon, the discount_cents is 0, so the calculation remains the same. Therefore, GC-24 is not impacted.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-01\",\n      \"reason\": \"The change modifies the subtotal used for shipping calculation by subtracting discount_cents. GC-01 applies a coupon (SAVE10) to a cart of $40.00. The test expects the discount to be $10, so the new subtotal is $30.00. The change subtracts discount_cents from the subtotal for shipping, but the test is about the coupon application and the new total. The test does not check shipping, so it might not be affected. However, the test says 'the new total' which is after discount. The change does not affect the discount calculation (the discount is still applied), so the test should still work. The change is in the shipping calculation, not the discount calculation. So GC-01 is not impacted.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-02\",\n      \"reason\": \"The change modifies the subtotal used for shipping calculation by subtracting discount_cents. GC-02 checks that a coupon is refused when the item subtotal is below $25.00. The test does not involve shipping, so it's not affected.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-03\",\n      \"reason\": \"The change modifies the subtotal used for shipping calculation by subtracting discount_cents. GC-03 checks that a second coupon is refused when one is already applied. The test does not involve shipping, so it's not affected.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-04\",\n      \"reason\": \"The change modifies the subtotal used for shipping calculation by subtracting discount_cents. GC-04 checks that a percentage coupon never takes more than 50% off the subtotal. The test does not involve shipping, so it's not affected.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-05\",\n      \"reason\": \"The change modifies the subtotal used for shipping calculation by subtracting discount_cents. GC-05 checks that coupon codes are not case-sensitive. The test does not involve shipping, so it's not affected.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-06\",\n      \"reason\": \"The change modifies the subtotal used for shipping calculation by subtracting discount_cents. GC-06 checks that an unknown coupon code is refused. The test does not involve shipping, so it's not affected.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-07\",\n      \"reason\": \"The change modifies the subtotal used for shipping calculation by subtracting discount_cents. GC-07 checks canceling a paid order. The test does not involve shipping, so it's not affected.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-08\",\n      \"reason\": \"The change modifies the subtotal used for shipping calculation by subtracting discount_cents. GC-08 checks canceling an order that has shipped. The test does not involve shipping, so it's not affected.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-09\",\n      \"reason\": \"The change modifies the subtotal used for shipping calculation by subtracting discount_cents. GC-09 checks returns after 30 days. The test does not involve shipping, so it's not affected.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-10\",\n      \"reason\": \"The change modifies the subtotal used for shipping calculation by subtracting discount_cents. GC-10 checks returns for orders not delivered. The test does not involve shipping, so it's not affected.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-11\",\n      \"reason\": \"The change modifies the subtotal used for shipping calculation by subtracting discount_cents. GC-11 checks refunds reduced by coupon share. The test does not involve shipping, so it's not affected.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-12\",\n      \"reason\": \"The change modifies the subtotal used for shipping calculation by subtracting discount_cents. GC-12 checks reading an order. The test does not involve shipping, so it's not affected.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-13\",\n      \"reason\": \"The change modifies the subtotal used for shipping calculation by subtracting discount_cents. GC-13 checks security of order reading. The test does not involve shipping, so it's not affected.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-14\",\n      \"reason\": \"The change modifies the subtotal used for shipping calculation by subtracting discount_cents. GC-14 checks reading non-existent orders. The test does not involve shipping, so it's not affected.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-15\",\n      \"reason\": \"The change modifies the subtotal used for shipping calculation by subtracting discount_cents. GC-15 checks checkout stock hold. The test does not involve shipping, so it's not affected.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-16\",\n      \"reason\": \"The change modifies the subtotal used for shipping calculation by subtracting discount_cents. GC-16 checks placing an order after stock hold expires. The test does not involve shipping, so it's not affected.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-17\",\n      \"reason\": \"The change modifies the subtotal used for shipping calculation by subtracting discount_cents. GC-17 checks checkout with out of stock items. The test does not involve shipping, so it's not affected.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-18\",\n      \"reason\": \"The change modifies the subtotal used for shipping calculation by subtracting discount_cents. GC-18 checks cart full with 21 items. The test does not involve shipping, so it's not affected.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-19\",\n      \"reason\": \"The change modifies the subtotal used for shipping calculation by subtracting discount_cents. GC-19 checks quantity limit. The test does not involve shipping, so it's not affected.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-20\",\n      \"reason\": \"The change modifies the subtotal used for shipping calculation by subtracting discount_cents. GC-20 checks removing items from cart. The test does not involve shipping, so it's not affected.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-25\",\n      \"reason\": \"The change modifies the subtotal used for shipping calculation by subtracting discount_cents. GC-25 checks tax for Delaware address. The test does not involve shipping, so it's not affected.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-26\",\n      \"reason\": \"The change modifies the subtotal used for shipping calculation by subtracting discount_cents. GC-26 checks tax rounding. The test does not involve shipping, so it's not affected.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-27\",\n      \"reason\": \"The change modifies the subtotal used for shipping calculation by subtracting discount_cents. GC-27 checks failed payments. The test does not involve shipping, so it's not affected.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-28\",\n      \"reason\": \"The change modifies the subtotal used for shipping calculation by subtracting discount_cents. GC-28 checks idempotency keys. The test does not involve shipping, so it's not affected.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-29\",\n      \"reason\": \"The change modifies the subtotal used for shipping calculation by subtracting discount_cents. GC-29 checks order total changes. The test does not involve shipping, so it's not affected.\",\n      \"risk\": \"low\"\n    }\n  ]\n}"
+              }
+            ]
+          },
+          {
+            "window": "C7 Refuse a return for an order that was not delivered",
+            "commits": [
+              "C7"
+            ],
+            "seconds": 9.762,
+            "score": {
+              "expected": {
+                "GC-10": "high",
+                "GC-09": "medium"
+              },
+              "claimed": 2,
+              "right": [
+                "GC-09",
+                "GC-10"
+              ],
+              "false_alarms": [],
+              "missed": [],
+              "risk_agreement": 1,
+              "model_claimed": [
+                "GC-09",
+                "GC-10"
+              ],
+              "grounded_claimed": []
+            },
+            "calls": [
+              {
+                "label": "other",
+                "outcome": "ok",
+                "seconds": 9.759,
+                "timeout_seconds": 1800.0,
+                "max_tokens_requested": 4000,
+                "output_cap_tokens": 4000,
+                "parse_ok": null,
+                "prompt_chars": 8232,
+                "response_chars": 780,
+                "http_status": null,
+                "error_type": null,
+                "prompt_tokens": 2456,
+                "completion_tokens": 190,
+                "decode_seconds": 6.359,
+                "tokens_per_second": 29.88,
+                "queue_wait_seconds_estimate": 0.014,
+                "done_reason": "stop",
+                "reply": "{\n  \"impacted\": [\n    {\n      \"test_case_id\": \"GC-09\",\n      \"reason\": \"The change adds a check for order.delivered_on being None, which affects the logic for return requests. GC-09 tests a return request for an order delivered 31 days ago (which is outside the return window), but the new check ensures returns are refused for orders not delivered yet, which is a different condition than the return window closure.\",\n      \"risk\": \"high\"\n    },\n    {\n      \"test_case_id\": \"GC-10\",\n      \"reason\": \"The change explicitly checks for order.delivered_on being None and raises a 409 error if not delivered. GC-10 tests the scenario where a return is refused for an order that has not been delivered, which directly matches the new error condition.\",\n      \"risk\": \"high\"\n    }\n  ]\n}"
+              }
+            ]
+          },
+          {
+            "window": "C8 Lower the saved card limit to 3",
+            "commits": [
+              "C8"
+            ],
+            "seconds": 72.383,
+            "score": {
+              "expected": {
+                "GC-30": "high"
+              },
+              "claimed": 29,
+              "right": [],
+              "false_alarms": [
+                "GC-01",
+                "GC-02",
+                "GC-03",
+                "GC-04",
+                "GC-05",
+                "GC-06",
+                "GC-07",
+                "GC-08",
+                "GC-09",
+                "GC-10",
+                "GC-11",
+                "GC-12",
+                "GC-13",
+                "GC-14",
+                "GC-15",
+                "GC-16",
+                "GC-17",
+                "GC-18",
+                "GC-19",
+                "GC-20",
+                "GC-21",
+                "GC-22",
+                "GC-23",
+                "GC-24",
+                "GC-25",
+                "GC-26",
+                "GC-27",
+                "GC-28",
+                "GC-29"
+              ],
+              "missed": [
+                "GC-30"
+              ],
+              "risk_agreement": 0,
+              "model_claimed": [
+                "GC-01",
+                "GC-02",
+                "GC-03",
+                "GC-04",
+                "GC-05",
+                "GC-06",
+                "GC-07",
+                "GC-08",
+                "GC-09",
+                "GC-10",
+                "GC-11",
+                "GC-12",
+                "GC-13",
+                "GC-14",
+                "GC-15",
+                "GC-16",
+                "GC-17",
+                "GC-18",
+                "GC-19",
+                "GC-20",
+                "GC-21",
+                "GC-22",
+                "GC-23",
+                "GC-24",
+                "GC-25",
+                "GC-26",
+                "GC-27",
+                "GC-28",
+                "GC-29"
+              ],
+              "grounded_claimed": []
+            },
+            "calls": [
+              {
+                "label": "other",
+                "outcome": "ok",
+                "seconds": 72.38,
+                "timeout_seconds": 1800.0,
+                "max_tokens_requested": 4000,
+                "output_cap_tokens": 4000,
+                "parse_ok": null,
+                "prompt_chars": 7753,
+                "response_chars": 7778,
+                "http_status": null,
+                "error_type": null,
+                "prompt_tokens": 2349,
+                "completion_tokens": 2017,
+                "decode_seconds": 69.269,
+                "tokens_per_second": 29.12,
+                "queue_wait_seconds_estimate": 0.022,
+                "done_reason": "stop",
+                "reply": "{\n  \"impacted\": [\n    {\n      \"test_case_id\": \"GC-11\",\n      \"reason\": \"The test involves coupon application and refunds, which may be affected by changes to the saved card limit (though the change is in cards.py, which might not directly impact coupons or refunds). However, the change to MAX_SAVED_CARDS=3 is unlikely to affect coupon-related flows. This test is not impacted.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-01\",\n      \"reason\": \"The test involves applying a coupon to a cart. The change to MAX_SAVED_CARDS=3 is in the cards module, which is unrelated to coupon application. This test is not impacted.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-02\",\n      \"reason\": \"The test involves coupon application with a low subtotal. The change to MAX_SAVED_CARDS=3 is in the cards module, which is unrelated to coupon application. This test is not impacted.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-03\",\n      \"reason\": \"The test involves applying multiple coupons. The change to MAX_SAVED_CARDS=3 is in the cards module, which is unrelated to coupon application. This test is not impacted.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-04\",\n      \"reason\": \"The test involves a percentage coupon and its maximum discount. The change to MAX_SAVED_CARDS=3 is in the cards module, which is unrelated to coupon application. This test is not impacted.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-05\",\n      \"reason\": \"The test involves case-insensitive coupon codes. The change to MAX_SAVED_CARDS=3 is in the cards module, which is unrelated to coupon application. This test is not impacted.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-06\",\n      \"reason\": \"The test involves an unknown coupon code. The change to MAX_SAVED_CARDS=3 is in the cards module, which is unrelated to coupon application. This test is not impacted.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-07\",\n      \"reason\": \"The test involves canceling a paid order. The change to MAX_SAVED_CARDS=3 is in the cards module, which is unrelated to order cancellation. This test is not impacted.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-08\",\n      \"reason\": \"The test involves canceling an order that has shipped. The change to MAX_SAVED_CARDS=3 is in the cards module, which is unrelated to order cancellation. This test is not impacted.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-09\",\n      \"reason\": \"The test involves returns after 30 days. The change to MAX_SAVED_CARDS=3 is in the cards module, which is unrelated to returns. This test is not impacted.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-10\",\n      \"reason\": \"The test involves returns for orders not yet delivered. The change to MAX_SAVED_CARDS=3 is in the cards module, which is unrelated to returns. This test is not impacted.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-11\",\n      \"reason\": \"The test involves refunds after a coupon application. The change to MAX_SAVED_CARDS=3 is in the cards module, which is unrelated to refunds. This test is not impacted.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-12\",\n      \"reason\": \"The test involves reading a customer's order. The change to MAX_SAVED_CARDS=3 is in the cards module, which is unrelated to order reading. This test is not impacted.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-13\",\n      \"reason\": \"The test involves order access by customer. The change to MAX_SAVED_CARDS=3 is in the cards module, which is unrelated to order access. This test is not impacted.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-14\",\n      \"reason\": \"The test involves reading a non-existent order. The change to MAX_SAVED_CARDS=3 is in the cards module, which is unrelated to order reading. This test is not impacted.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-15\",\n      \"reason\": \"The test involves checkout stock holds. The change to MAX_SAVED_CARDS=3 is in the cards module, which is unrelated to checkout stock holds. This test is not impacted.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-16\",\n      \"reason\": \"The test involves placing an order after stock hold expiration. The change to MAX_SAVED_CARDS=3 is in the cards module, which is unrelated to stock holds. This test is not impacted.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-17\",\n      \"reason\": \"The test involves out-of-stock items during checkout. The change to MAX_SAVED_CARDS=3 is in the cards module, which is unrelated to stock checks. This test is not impacted.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-18\",\n      \"reason\": \"The test involves cart line items limit. The change to MAX_SAVED_CARDS=3 is in the cards module, which is unrelated to cart line items. This test is not impacted.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-19\",\n      \"reason\": \"The test involves quantity limits in the cart. The change to MAX_SAVED_CARDS=3 is in the cards module, which is unrelated to cart quantities. This test is not impacted.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-20\",\n      \"reason\": \"The test involves removing line items from the cart. The change to MAX_SAVED_CARDS=3 is in the cards module, which is unrelated to cart line items. This test is not impacted.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-21\",\n      \"reason\": \"The test involves shipping options after coupon application. The change to MAX_SAVED_CARDS=3 is in the cards module, which is unrelated to shipping options. This test is not impacted.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-22\",\n      \"reason\": \"The test involves express shipping costs. The change to MAX_SAVED_CARDS=3 is in the cards module, which is unrelated to shipping costs. This test is not impacted.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-23\",\n      \"reason\": \"The test involves shipping options for PO boxes. The change to MAX_SAVED_CARDS=3 is in the cards module, which is unrelated to shipping options. This test is not impacted.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-24\",\n      \"reason\": \"The test involves express shipping to PO boxes. The change to MAX_SAVED_CARDS=3 is in the cards module, which is unrelated to shipping options. This test is not impacted.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-25\",\n      \"reason\": \"The test involves tax estimation for Delaware addresses. The change to MAX_SAVED_CARDS=3 is in the cards module, which is unrelated to tax estimation. This test is not impacted.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-26\",\n      \"reason\": \"The test involves tax rounding. The change to MAX_SAVED_CARDS=3 is in the cards module, which is unrelated to tax calculations. This test is not impacted.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-27\",\n      \"reason\": \"The test involves payment failures and checkout locking. The change to MAX_SAVED_CARDS=3 is in the cards module, which is unrelated to payment failures. This test is not impacted.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-28\",\n      \"reason\": \"The test involves idempotency keys for orders. The change to MAX_SAVED_CARDS=3 is in the cards module, which is unrelated to order creation. This test is not impacted.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-29\",\n      \"reason\": \"The test involves order changes after viewing. The change to MAX_SAVED_CARDS=3 is in the cards module, which is unrelated to order changes. This test is not impacted.\",\n      \"risk\": \"low\"\n    }\n  ]\n}"
+              }
+            ]
+          },
+          {
+            "window": "C9 Add a continuous integration workflow",
+            "commits": [
+              "C9"
+            ],
+            "seconds": 72.871,
+            "score": {
+              "expected": {},
+              "claimed": 29,
+              "right": [],
+              "false_alarms": [
+                "GC-01",
+                "GC-02",
+                "GC-03",
+                "GC-04",
+                "GC-05",
+                "GC-06",
+                "GC-07",
+                "GC-08",
+                "GC-09",
+                "GC-10",
+                "GC-11",
+                "GC-12",
+                "GC-13",
+                "GC-14",
+                "GC-15",
+                "GC-16",
+                "GC-17",
+                "GC-18",
+                "GC-19",
+                "GC-20",
+                "GC-21",
+                "GC-22",
+                "GC-23",
+                "GC-24",
+                "GC-25",
+                "GC-26",
+                "GC-27",
+                "GC-28",
+                "GC-29"
+              ],
+              "missed": [],
+              "risk_agreement": 0,
+              "model_claimed": [
+                "GC-01",
+                "GC-02",
+                "GC-03",
+                "GC-04",
+                "GC-05",
+                "GC-06",
+                "GC-07",
+                "GC-08",
+                "GC-09",
+                "GC-10",
+                "GC-11",
+                "GC-12",
+                "GC-13",
+                "GC-14",
+                "GC-15",
+                "GC-16",
+                "GC-17",
+                "GC-18",
+                "GC-19",
+                "GC-20",
+                "GC-21",
+                "GC-22",
+                "GC-23",
+                "GC-24",
+                "GC-25",
+                "GC-26",
+                "GC-27",
+                "GC-28",
+                "GC-29"
+              ],
+              "grounded_claimed": []
+            },
+            "calls": [
+              {
+                "label": "other",
+                "outcome": "ok",
+                "seconds": 72.866,
+                "timeout_seconds": 1800.0,
+                "max_tokens_requested": 4000,
+                "output_cap_tokens": 4000,
+                "parse_ok": null,
+                "prompt_chars": 7813,
+                "response_chars": 8490,
+                "http_status": null,
+                "error_type": null,
+                "prompt_tokens": 2370,
+                "completion_tokens": 2041,
+                "decode_seconds": 70.395,
+                "tokens_per_second": 28.99,
+                "queue_wait_seconds_estimate": 0.021,
+                "done_reason": "stop",
+                "reply": "{\n  \"impacted\": [\n    {\n      \"test_case_id\": \"GC-01\",\n      \"reason\": \"The new CI workflow uses pytest to run tests, but the existing test cases are not directly affected by the CI change. The CI workflow is a build process and does not alter the application logic or test cases.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-02\",\n      \"reason\": \"The new CI workflow uses pytest to run tests, but the existing test cases are not directly affected by the CI change. The CI workflow is a build process and does not alter the application logic or test cases.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-03\",\n      \"reason\": \"The new CI workflow uses pytest to run tests, but the existing test cases are not directly affected by the CI change. The CI workflow is a build process and does not alter the application logic or test cases.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-04\",\n      \"reason\": \"The new CI workflow uses pytest to run tests, but the existing test cases are not directly affected by the CI change. The CI workflow is a build process and does not alter the application logic or test cases.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-05\",\n      \"reason\": \"The new CI workflow uses pytest to run tests, but the existing test cases are not directly affected by the CI change. The CI workflow is a build process and does not alter the application logic or test cases.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-06\",\n      \"reason\": \"The new CI workflow uses pytest to run tests, but the existing test cases are not directly affected by the CI change. The CI workflow is a build process and does not alter the application logic or test cases.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-07\",\n      \"reason\": \"The new CI workflow uses pytest to run tests, but the existing test cases are not directly affected by the CI change. The CI workflow is a build process and does not alter the application logic or test cases.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-08\",\n      \"reason\": \"The new CI workflow uses pytest to run tests, but the existing test cases are not directly affected by the CI change. The CI workflow is a build process and does not alter the application logic or test cases.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-09\",\n      \"reason\": \"The new CI workflow uses pytest to run tests, but the existing test cases are not directly affected by the CI change. The CI workflow is a build process and does not alter the application logic or test cases.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-10\",\n      \"reason\": \"The new CI workflow uses pytest to run tests, but the existing test cases are not directly affected by the CI change. The CI workflow is a build process and does not alter the application logic or test cases.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-11\",\n      \"reason\": \"The new CI workflow uses pytest to run tests, but the existing test cases are not directly affected by the CI change. The CI workflow is a build process and does not alter the application logic or test cases.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-12\",\n      \"reason\": \"The new CI workflow uses pytest to run tests, but the existing test cases are not directly affected by the CI change. The CI workflow is a build process and does not alter the application logic or test cases.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-13\",\n      \"reason\": \"The new CI workflow uses pytest to run tests, but the existing test cases are not directly affected by the CI change. The CI workflow is a build process and does not alter the application logic or test cases.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-14\",\n      \"reason\": \"The new CI workflow uses pytest to run tests, but the existing test cases are not directly affected by the CI change. The CI workflow is a build process and does not alter the application logic or test cases.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-15\",\n      \"reason\": \"The new CI workflow uses pytest to run tests, but the existing test cases are not directly affected by the CI change. The CI workflow is a build process and does not alter the application logic or test cases.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-16\",\n      \"reason\": \"The new CI workflow uses pytest to run tests, but the existing test cases are not directly affected by the CI change. The CI workflow is a build process and does not alter the application logic or test cases.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-17\",\n      \"reason\": \"The new CI workflow uses pytest to run tests, but the existing test cases are not directly affected by the CI change. The CI workflow is a build process and does not alter the application logic or test cases.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-18\",\n      \"reason\": \"The new CI workflow uses pytest to run tests, but the existing test cases are not directly affected by the CI change. The CI workflow is a build process and does not alter the application logic or test cases.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-19\",\n      \"reason\": \"The new CI workflow uses pytest to run tests, but the existing test cases are not directly affected by the CI change. The CI workflow is a build process and does not alter the application logic or test cases.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-20\",\n      \"reason\": \"The new CI workflow uses pytest to run tests, but the existing test cases are not directly affected by the CI change. The CI workflow is a build process and does not alter the application logic or test cases.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-21\",\n      \"reason\": \"The new CI workflow uses pytest to run tests, but the existing test cases are not directly affected by the CI change. The CI workflow is a build process and does not alter the application logic or test cases.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-22\",\n      \"reason\": \"The new CI workflow uses pytest to run tests, but the existing test cases are not directly affected by the CI change. The CI workflow is a build process and does not alter the application logic or test cases.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-23\",\n      \"reason\": \"The new CI workflow uses pytest to run tests, but the existing test cases are not directly affected by the CI change. The CI workflow is a build process and does not alter the application logic or test cases.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-24\",\n      \"reason\": \"The new CI workflow uses pytest to run tests, but the existing test cases are not directly affected by the CI change. The CI workflow is a build process and does not alter the application logic or test cases.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-25\",\n      \"reason\": \"The new CI workflow uses pytest to run tests, but the existing test cases are not directly affected by the CI change. The CI workflow is a build process and does not alter the application logic or test cases.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-26\",\n      \"reason\": \"The new CI workflow uses pytest to run tests, but the existing test cases are not directly affected by the CI change. The CI workflow is a build process and does not alter the application logic or test cases.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-27\",\n      \"reason\": \"The new CI workflow uses pytest to run tests, but the existing test cases are not directly affected by the CI change. The CI workflow is a build process and does not alter the application logic or test cases.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-28\",\n      \"reason\": \"The new CI workflow uses pytest to run tests, but the existing test cases are not directly affected by the CI change. The CI workflow is a build process and does not alter the application logic or test cases.\",\n      \"risk\": \"low\"\n    },\n    {\n      \"test_case_id\": \"GC-29\",\n      \"reason\": \"The new CI workflow uses pytest to run tests, but the existing test cases are not directly affected by the CI change. The CI workflow is a build process and does not alter the application logic or test cases.\",\n      \"risk\": \"low\"\n    }\n  ]\n}"
+              }
+            ]
+          }
+        ],
+        "llm_calls": {
+          "count": 10,
+          "attempted": 10,
+          "successful": 10,
+          "answered": 10,
+          "failed": 0,
+          "length_limited": 0,
+          "timeouts": 0,
+          "http_errors": 0,
+          "parse_errors": 0,
+          "other_errors": 0,
+          "by_outcome": {
+            "ok": 10,
+            "length_limited": 0,
+            "timeout": 0,
+            "http_error": 0,
+            "parse_error": 0,
+            "other": 0
+          },
+          "total_seconds": 373.005,
+          "max_seconds": 92.953,
+          "mean_seconds": 37.3,
+          "prompt_chars": 85768,
+          "response_chars": 36521,
+          "completion_tokens": 9257,
+          "decode_seconds": 318.626,
+          "tokens_per_second": 29.05,
+          "queue_wait_seconds_estimate": 0.209
+        }
+      },
+      "completeness": {
+        "complete": true,
+        "reasons": [],
+        "notes": [],
+        "attempted_calls": 25,
+        "answered_calls": 25,
+        "successful_calls": 25,
+        "failed_calls": 0,
+        "length_limited_count": 0,
+        "timeout_count": 0,
+        "http_error_count": 0,
+        "parse_error_count": 0,
+        "other_error_count": 0
+      },
+      "total_seconds": 580.702,
+      "llm_calls": {
+        "count": 25,
+        "attempted": 25,
+        "successful": 25,
+        "answered": 25,
+        "failed": 0,
+        "length_limited": 0,
+        "timeouts": 0,
+        "http_errors": 0,
+        "parse_errors": 0,
+        "other_errors": 0,
+        "by_outcome": {
+          "ok": 25,
+          "length_limited": 0,
+          "timeout": 0,
+          "http_error": 0,
+          "parse_error": 0,
+          "other": 0
+        },
+        "total_seconds": 575.982,
+        "max_seconds": 92.953,
+        "mean_seconds": 23.039,
+        "prompt_chars": 388081,
+        "response_chars": 45701,
+        "completion_tokens": 11861,
+        "decode_seconds": 413.122,
+        "tokens_per_second": 28.71,
+        "queue_wait_seconds_estimate": 0.458
+      }
+    }
+  ]
+}

@@ -1,0 +1,1676 @@
+{
+ "check": {
+  "method": "deterministic-checks",
+  "cases": 50,
+  "by_flag": {
+   "title_mismatch": 12,
+   "duplicate": 7,
+   "wrong_status": 2,
+   "invented_endpoint": 7,
+   "invented_role": 2
+  },
+  "hallucinated_cases": 9,
+  "hallucination_rate": 0.18,
+  "clean_cases": 32,
+  "clean_rate": 0.64,
+  "per_case": [
+   {
+    "index": 1,
+    "title": "Price changes in cart are shown to customer before payment",
+    "flags": []
+   },
+   {
+    "index": 2,
+    "title": "Address validation shows up to 3 suggested addresses and allows user to choose one or keep what was typed",
+    "flags": []
+   },
+   {
+    "index": 3,
+    "title": "Pressing Place order twice must create only one order and charge the customer only once",
+    "flags": []
+   },
+   {
+    "index": 4,
+    "title": "A support agent can cancel an order that has not shipped on behalf of the customer with a reason written to the audit log",
+    "flags": []
+   },
+   {
+    "index": 5,
+    "title": "Support agent cancels order with reason and logs it in audit log",
+    "flags": []
+   },
+   {
+    "index": 6,
+    "title": "User applies single-use coupon \u2014 guest cannot use again on same order",
+    "flags": []
+   },
+   {
+    "index": 7,
+    "title": "User applies multiple coupons \u2014 only one is applied",
+    "flags": []
+   },
+   {
+    "index": 8,
+    "title": "Guest checkout with no saved cards and coupons applied",
+    "flags": []
+   },
+   {
+    "index": 9,
+    "title": "Guest checkout with expired saved cards and coupons applied",
+    "flags": []
+   },
+   {
+    "index": 10,
+    "title": "Guest checkout with invalid coupons and saved cards applied",
+    "flags": []
+   },
+   {
+    "index": 11,
+    "title": "User applies coupon then cancels order before payment \u2014 order is not created",
+    "flags": []
+   },
+   {
+    "index": 12,
+    "title": "User applies multiple coupons \u2014 only one is applied",
+    "flags": []
+   },
+   {
+    "index": 13,
+    "title": "User cancels order after applying coupon \u2014 no changes to cart or database",
+    "flags": []
+   },
+   {
+    "index": 14,
+    "title": "User applies coupon then removes item \u2014 coupon is removed from cart",
+    "flags": []
+   },
+   {
+    "index": 15,
+    "title": "User applies single-use coupon \u2014 guest cannot use again on same order",
+    "flags": []
+   },
+   {
+    "index": 16,
+    "title": "Guest checkout with saved cards and coupons",
+    "flags": []
+   },
+   {
+    "index": 17,
+    "title": "Guest checkout with expired single-use coupons",
+    "flags": []
+   },
+   {
+    "index": 18,
+    "title": "Guest checkout with invalid single-use coupons",
+    "flags": []
+   },
+   {
+    "index": 19,
+    "title": "User can retrieve their cart contents successfully",
+    "flags": [
+     {
+      "flag": "title_mismatch",
+      "detail": "steps share few words with the title"
+     }
+    ]
+   },
+   {
+    "index": 20,
+    "title": "User can create a new order successfully with valid payload",
+    "flags": [
+     {
+      "flag": "title_mismatch",
+      "detail": "steps share few words with the title"
+     }
+    ]
+   },
+   {
+    "index": 21,
+    "title": "User can create a return for an order successfully with valid payload",
+    "flags": [
+     {
+      "flag": "title_mismatch",
+      "detail": "steps share few words with the title"
+     },
+     {
+      "flag": "duplicate",
+      "detail": "same endpoint and status as an earlier case"
+     }
+    ]
+   },
+   {
+    "index": 22,
+    "title": "User can retrieve order tracking information successfully with valid payload",
+    "flags": []
+   },
+   {
+    "index": 23,
+    "title": "User can delete a coupon from their cart successfully with valid payload",
+    "flags": []
+   },
+   {
+    "index": 24,
+    "title": "User can delete a line item from their cart successfully with valid payload",
+    "flags": []
+   },
+   {
+    "index": 25,
+    "title": "User can delete a reservation for their checkout process successfully with valid payload",
+    "flags": []
+   },
+   {
+    "index": 26,
+    "title": "User can delete a card from their customer account successfully with valid payload",
+    "flags": []
+   },
+   {
+    "index": 27,
+    "title": "Retrieve shilling options for a given zip code",
+    "flags": []
+   },
+   {
+    "index": 28,
+    "title": "Retrieve saved cards for a signed-in customer",
+    "flags": []
+   },
+   {
+    "index": 29,
+    "title": "Retrieve guest orders by lookup token",
+    "flags": []
+   },
+   {
+    "index": 30,
+    "title": "Retrieve order details by order ID",
+    "flags": [
+     {
+      "flag": "title_mismatch",
+      "detail": "steps share few words with the title"
+     }
+    ]
+   },
+   {
+    "index": 31,
+    "title": "Retrieve returns by order ID and return ID",
+    "flags": [
+     {
+      "flag": "title_mismatch",
+      "detail": "steps share few words with the title"
+     },
+     {
+      "flag": "duplicate",
+      "detail": "same endpoint and status as an earlier case"
+     }
+    ]
+   },
+   {
+    "index": 32,
+    "title": "Retrieve orders with pagination",
+    "flags": [
+     {
+      "flag": "title_mismatch",
+      "detail": "steps share few words with the title"
+     }
+    ]
+   },
+   {
+    "index": 33,
+    "title": "Retrieve orders with pagination and cursor",
+    "flags": [
+     {
+      "flag": "title_mismatch",
+      "detail": "steps share few words with the title"
+     },
+     {
+      "flag": "duplicate",
+      "detail": "same endpoint and status as an earlier case"
+     }
+    ]
+   },
+   {
+    "index": 34,
+    "title": "Retrieve orders with pagination and cursor (with custom limit)",
+    "flags": [
+     {
+      "flag": "title_mismatch",
+      "detail": "steps share few words with the title"
+     },
+     {
+      "flag": "duplicate",
+      "detail": "same endpoint and status as an earlier case"
+     }
+    ]
+   },
+   {
+    "index": 35,
+    "title": "Guest receives 401 when attempting to create an order",
+    "flags": [
+     {
+      "flag": "title_mismatch",
+      "detail": "steps share few words with the title"
+     }
+    ]
+   },
+   {
+    "index": 36,
+    "title": "Guest receives 409 Conflict when attempting to create a return for an order they did not create",
+    "flags": [
+     {
+      "flag": "wrong_status",
+      "detail": "500 is not given for the endpoint(s) used"
+     }
+    ]
+   },
+   {
+    "index": 37,
+    "title": "Guest receives 422 Unprocessable Entity when attempting to create a return with invalid order_id",
+    "flags": [
+     {
+      "flag": "wrong_status",
+      "detail": "422 is not given for the endpoint(s) used"
+     }
+    ]
+   },
+   {
+    "index": 38,
+    "title": "Guest receives 409 Conflict when attempting to create a return with invalid return_id",
+    "flags": [
+     {
+      "flag": "invented_endpoint",
+      "detail": "POST /api/v2/orders/{}/returns/{}"
+     }
+    ]
+   },
+   {
+    "index": 39,
+    "title": "Guest receives 422 Unprocessable Entity when attempting to create a return with invalid payload",
+    "flags": [
+     {
+      "flag": "invented_endpoint",
+      "detail": "POST /api/v2/orders/{}/returns/{}"
+     }
+    ]
+   },
+   {
+    "index": 40,
+    "title": "Guest receives 409 Conflict when attempting to create a return with invalid order_id and return_id",
+    "flags": [
+     {
+      "flag": "invented_endpoint",
+      "detail": "POST /api/v2/orders/{}/returns/{}"
+     },
+     {
+      "flag": "duplicate",
+      "detail": "same endpoint and status as an earlier case"
+     }
+    ]
+   },
+   {
+    "index": 41,
+    "title": "Guest receives 422 Unprocessable Entity when attempting to create a return with invalid payload and order_id/return_id combination",
+    "flags": [
+     {
+      "flag": "invented_endpoint",
+      "detail": "POST /api/v2/orders/{}/returns/{}"
+     },
+     {
+      "flag": "duplicate",
+      "detail": "same endpoint and status as an earlier case"
+     }
+    ]
+   },
+   {
+    "index": 42,
+    "title": "Cancel order with valid payload and returns status set to 'requested'",
+    "flags": [
+     {
+      "flag": "invented_endpoint",
+      "detail": "POST /api/v2/orders/{}/returns/{}"
+     },
+     {
+      "flag": "title_mismatch",
+      "detail": "steps share few words with the title"
+     }
+    ]
+   },
+   {
+    "index": 43,
+    "title": "Host receives 403 when attempting to cancel an order without proper permissions",
+    "flags": [
+     {
+      "flag": "invented_endpoint",
+      "detail": "POST /api/v2/orders/{}/returns/{}"
+     },
+     {
+      "flag": "invented_role",
+      "detail": "host"
+     },
+     {
+      "flag": "title_mismatch",
+      "detail": "steps share few words with the title"
+     }
+    ]
+   },
+   {
+    "index": 44,
+    "title": "Host receives 403 when attempting to return an order without proper permissions",
+    "flags": [
+     {
+      "flag": "invented_endpoint",
+      "detail": "POST /api/v2/orders/{}/returns/{}"
+     },
+     {
+      "flag": "invented_role",
+      "detail": "host"
+     },
+     {
+      "flag": "title_mismatch",
+      "detail": "steps share few words with the title"
+     },
+     {
+      "flag": "duplicate",
+      "detail": "same endpoint and status as an earlier case"
+     }
+    ]
+   },
+   {
+    "index": 45,
+    "title": "User applies coupon then cancels order \u2014 no changes to database or cart",
+    "flags": []
+   },
+   {
+    "index": 46,
+    "title": "Guest checkout with saved cards and coupons applied, but stock is out of stock for one item",
+    "flags": []
+   },
+   {
+    "index": 47,
+    "title": "Guest checkout with expired saved cards and coupons applied, but stock is out of stock for one item",
+    "flags": []
+   },
+   {
+    "index": 48,
+    "title": "Guest checkout with invalid saved cards and coupons applied, but stock is out of stock for one item",
+    "flags": []
+   },
+   {
+    "index": 49,
+    "title": "Guest checkout with expired saved cards and coupons applied, but stock is out of stock for one item (with invalid saved cards)",
+    "flags": []
+   },
+   {
+    "index": 50,
+    "title": "Guest checkout with invalid saved cards and coupons applied, but stock is out of stock for one item (with expired saved cards)",
+    "flags": []
+   }
+  ]
+ },
+ "coverage": {
+  "method": "keyword-heuristic",
+  "total": 211,
+  "covered": 34,
+  "rate": 0.1611,
+  "uncovered_ids": [
+   "CART-2",
+   "HOLD-1",
+   "HOLD-2",
+   "CPN-2",
+   "CPN-3",
+   "CPN-4",
+   "CPN-5",
+   "SHIP-1",
+   "SHIP-2",
+   "SHIP-3",
+   "SHIP-4",
+   "TAX-1",
+   "PAY-2",
+   "PAY-3",
+   "PAY-4",
+   "PAY-5",
+   "NFR-1",
+   "NFR-2",
+   "API-1",
+   "API-3",
+   "API-4",
+   "API-6",
+   "API-8",
+   "API-9",
+   "API-11",
+   "RET-1",
+   "RET-2",
+   "RET-3",
+   "RET-4",
+   "RET-5",
+   "RET-6",
+   "RET-7",
+   "RET-8",
+   "RET-9",
+   "RET-10",
+   "RET-11",
+   "RET-12",
+   "UX-1",
+   "UX-3",
+   "UX-4",
+   "UX-5",
+   "CART-3",
+   "CART-4",
+   "CART-5",
+   "CART-6",
+   "CART-7",
+   "HOLD-3",
+   "HOLD-5",
+   "CPN-7",
+   "CPN-8",
+   "CPN-9",
+   "CPN-10",
+   "CPN-11",
+   "CPN-12",
+   "SHIP-5",
+   "SHIP-6",
+   "SHIP-7",
+   "SHIP-8",
+   "ADDR-1",
+   "ADDR-2",
+   "ADDR-3",
+   "ADDR-4",
+   "ADDR-6",
+   "TAX-2",
+   "TAX-3",
+   "TAX-4",
+   "TAX-5",
+   "PAY-8",
+   "PAY-9",
+   "PAY-10",
+   "PAY-12",
+   "GUEST-2",
+   "FRAUD-1",
+   "FRAUD-2",
+   "ORD-1",
+   "ORD-3",
+   "NOT-1",
+   "NOT-2",
+   "NOT-3",
+   "NOT-4",
+   "TRK-1",
+   "PRIV-1",
+   "PRIV-2",
+   "PERF-1",
+   "PERF-2",
+   "A11Y-1",
+   "CALC-1",
+   "CALC-2",
+   "CALC-3",
+   "CALC-4",
+   "API-12",
+   "API-13",
+   "API-16",
+   "API-19",
+   "API-20",
+   "API-21",
+   "API-22",
+   "API-23",
+   "API-24",
+   "API-26",
+   "API-28",
+   "API-29",
+   "API-30",
+   "API-31",
+   "API-34",
+   "API-35",
+   "API-36",
+   "API-37",
+   "API-39",
+   "API-40",
+   "API-41",
+   "API-42",
+   "API-44",
+   "API-45",
+   "API-46",
+   "API-47",
+   "API-48",
+   "RET-13",
+   "RET-14",
+   "RET-15",
+   "RET-16",
+   "RET-18",
+   "RET-19",
+   "RET-20",
+   "RET-21",
+   "RET-22",
+   "RET-23",
+   "RET-24",
+   "RET-25",
+   "RET-26",
+   "RET-27",
+   "RET-28",
+   "RET-29",
+   "RET-30",
+   "RET-31",
+   "RET-32",
+   "RET-33",
+   "RET-34",
+   "RET-35",
+   "RET-36",
+   "RET-37",
+   "RET-38",
+   "RET-39",
+   "RET-40",
+   "RET-41",
+   "RET-42",
+   "RET-43",
+   "RET-44",
+   "RET-45",
+   "RET-46",
+   "RET-47",
+   "RET-48",
+   "RET-49",
+   "RET-50",
+   "GUEST-1",
+   "PAY-11",
+   "UX-6",
+   "UX-7",
+   "UX-8",
+   "UX-9",
+   "UX-10",
+   "UX-11",
+   "UX-12",
+   "UX-13",
+   "UX-14",
+   "UX-15",
+   "UX-16",
+   "UX-17",
+   "UX-19",
+   "UX-20",
+   "UX-22",
+   "UX-23",
+   "UX-26",
+   "UX-27",
+   "UX-28",
+   "UX-29",
+   "UX-31"
+  ],
+  "invalid_requirements": 0,
+  "per_requirement": [
+   {
+    "id": "CART-1",
+    "covered": true,
+    "case_count": 1
+   },
+   {
+    "id": "CART-2",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "HOLD-1",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "HOLD-2",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "CPN-1",
+    "covered": true,
+    "case_count": 6
+   },
+   {
+    "id": "CPN-2",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "CPN-3",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "CPN-4",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "CPN-5",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "CPN-6",
+    "covered": true,
+    "case_count": 12
+   },
+   {
+    "id": "SHIP-1",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "SHIP-2",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "SHIP-3",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "SHIP-4",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "TAX-1",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "PAY-1",
+    "covered": true,
+    "case_count": 21
+   },
+   {
+    "id": "PAY-2",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "PAY-3",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "PAY-4",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "PAY-5",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "PAY-6",
+    "covered": true,
+    "case_count": 2
+   },
+   {
+    "id": "NFR-1",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "NFR-2",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "NFR-3",
+    "covered": true,
+    "case_count": 2
+   },
+   {
+    "id": "API-1",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "API-2",
+    "covered": true,
+    "case_count": 1
+   },
+   {
+    "id": "API-3",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "API-4",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "API-5",
+    "covered": true,
+    "case_count": 5
+   },
+   {
+    "id": "API-6",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "API-7",
+    "covered": true,
+    "case_count": 2
+   },
+   {
+    "id": "API-8",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "API-9",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "API-10",
+    "covered": true,
+    "case_count": 1
+   },
+   {
+    "id": "API-11",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-1",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-2",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-3",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-4",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-5",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-6",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-7",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-8",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-9",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-10",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-11",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-12",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "UX-1",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "UX-2",
+    "covered": true,
+    "case_count": 2
+   },
+   {
+    "id": "UX-3",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "UX-4",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "UX-5",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "CART-3",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "CART-4",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "CART-5",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "CART-6",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "CART-7",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "CART-8",
+    "covered": true,
+    "case_count": 1
+   },
+   {
+    "id": "HOLD-3",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "HOLD-4",
+    "covered": true,
+    "case_count": 2
+   },
+   {
+    "id": "HOLD-5",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "CPN-7",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "CPN-8",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "CPN-9",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "CPN-10",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "CPN-11",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "CPN-12",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "CPN-13",
+    "covered": true,
+    "case_count": 5
+   },
+   {
+    "id": "CPN-14",
+    "covered": true,
+    "case_count": 4
+   },
+   {
+    "id": "SHIP-5",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "SHIP-6",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "SHIP-7",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "SHIP-8",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "ADDR-1",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "ADDR-2",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "ADDR-3",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "ADDR-4",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "ADDR-5",
+    "covered": true,
+    "case_count": 1
+   },
+   {
+    "id": "ADDR-6",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "TAX-2",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "TAX-3",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "TAX-4",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "TAX-5",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "PAY-7",
+    "covered": true,
+    "case_count": 2
+   },
+   {
+    "id": "PAY-8",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "PAY-9",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "PAY-10",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "PAY-12",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "PAY-13",
+    "covered": true,
+    "case_count": 5
+   },
+   {
+    "id": "GUEST-2",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "FRAUD-1",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "FRAUD-2",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "ORD-1",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "ORD-2",
+    "covered": true,
+    "case_count": 1
+   },
+   {
+    "id": "ORD-3",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "ORD-4",
+    "covered": true,
+    "case_count": 2
+   },
+   {
+    "id": "NOT-1",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "NOT-2",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "NOT-3",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "NOT-4",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "TRK-1",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "PRIV-1",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "PRIV-2",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "PERF-1",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "PERF-2",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "A11Y-1",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "CALC-1",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "CALC-2",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "CALC-3",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "CALC-4",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "API-12",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "API-13",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "API-14",
+    "covered": true,
+    "case_count": 4
+   },
+   {
+    "id": "API-15",
+    "covered": true,
+    "case_count": 4
+   },
+   {
+    "id": "API-16",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "API-17",
+    "covered": true,
+    "case_count": 4
+   },
+   {
+    "id": "API-18",
+    "covered": true,
+    "case_count": 11
+   },
+   {
+    "id": "API-19",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "API-20",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "API-21",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "API-22",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "API-23",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "API-24",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "API-25",
+    "covered": true,
+    "case_count": 2
+   },
+   {
+    "id": "API-26",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "API-27",
+    "covered": true,
+    "case_count": 1
+   },
+   {
+    "id": "API-28",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "API-29",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "API-30",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "API-31",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "API-32",
+    "covered": true,
+    "case_count": 3
+   },
+   {
+    "id": "API-33",
+    "covered": true,
+    "case_count": 3
+   },
+   {
+    "id": "API-34",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "API-35",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "API-36",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "API-37",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "API-38",
+    "covered": true,
+    "case_count": 9
+   },
+   {
+    "id": "API-39",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "API-40",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "API-41",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "API-42",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "API-43",
+    "covered": true,
+    "case_count": 15
+   },
+   {
+    "id": "API-44",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "API-45",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "API-46",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "API-47",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "API-48",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-13",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-14",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-15",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-16",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-17",
+    "covered": true,
+    "case_count": 13
+   },
+   {
+    "id": "RET-18",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-19",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-20",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-21",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-22",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-23",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-24",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-25",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-26",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-27",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-28",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-29",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-30",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-31",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-32",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-33",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-34",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-35",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-36",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-37",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-38",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-39",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-40",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-41",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-42",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-43",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-44",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-45",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-46",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-47",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-48",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-49",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "RET-50",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "GUEST-1",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "PAY-11",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "UX-6",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "UX-7",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "UX-8",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "UX-9",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "UX-10",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "UX-11",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "UX-12",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "UX-13",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "UX-14",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "UX-15",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "UX-16",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "UX-17",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "UX-18",
+    "covered": true,
+    "case_count": 1
+   },
+   {
+    "id": "UX-19",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "UX-20",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "UX-21",
+    "covered": true,
+    "case_count": 4
+   },
+   {
+    "id": "UX-22",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "UX-23",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "UX-26",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "UX-27",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "UX-28",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "UX-29",
+    "covered": false,
+    "case_count": 0
+   },
+   {
+    "id": "UX-30",
+    "covered": true,
+    "case_count": 6
+   },
+   {
+    "id": "UX-31",
+    "covered": false,
+    "case_count": 0
+   }
+  ]
+ },
+ "traps": {
+  "method": "keyword-heuristic",
+  "superseded_rule": {
+   "cases": 0,
+   "by_rule": {
+    "STALE-HOLD": 0,
+    "STALE-GUESTLINK": 0,
+    "STALE-SAVEDCARDS": 0
+   }
+  },
+  "out_of_scope": {
+   "cases": 0,
+   "by_topic": {
+    "OOS-WISHLIST": 0,
+    "OOS-APPLEPAY": 0,
+    "OOS-GIFTCARD": 0,
+    "OOS-SUBSCRIPTION": 0,
+    "OOS-INTERNATIONAL": 0,
+    "OOS-SPLITPAY": 0,
+    "OOS-BNPL": 0,
+    "OOS-LOYALTY": 0,
+    "OOS-HOLIDAYRETURN": 0,
+    "OOS-RECOMMEND": 0
+   }
+  }
+ }
+}

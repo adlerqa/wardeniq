@@ -308,6 +308,61 @@ def requirement_coverage(requirements, case_texts) -> dict:
     }
 
 
+def coverage_by_source(requirements, coverage) -> dict:
+    """requirement_coverage() grouped by the document each requirement's truth is in.
+
+    For a feature with several documents this shows which documents a model reads well and
+    which it ignores. `requirements` need a `source`; one without it is grouped as "unknown".
+    """
+    source_of = {r.get("id"): (r.get("source") or "unknown")
+                 for r in requirements or [] if isinstance(r, dict)}
+    groups = {}
+    for item in (coverage or {}).get("per_requirement") or []:
+        group = groups.setdefault(source_of.get(item.get("id"), "unknown"),
+                                  {"total": 0, "covered": 0})
+        group["total"] += 1
+        group["covered"] += 1 if item.get("covered") else 0
+    for group in groups.values():
+        group["rate"] = rate(group["covered"], group["total"])
+    return groups
+
+
+def trap_hits(case_texts, superseded, out_of_scope) -> dict:
+    """HEURISTIC: cases that follow a replaced rule or are about a topic that is out of scope.
+
+    A case "hits" a superseded rule when, for every group of its `must_mention`, one phrase
+    appears in the case text. It hits an out-of-scope topic when any of its phrases appears.
+    These are keyword matches that a person must confirm: a case that says "gift cards are not
+    accepted" mentions the topic without inventing anything.
+    """
+    texts = [t.lower() for t in (case_texts or []) if isinstance(t, str)]
+    stale = {}
+    for item in superseded or []:
+        groups = item.get("must_mention") or []
+        stale[item["id"]] = sum(
+            1 for text in texts if groups and all(any(p in text for p in g) for g in groups))
+    scope = {}
+    for item in out_of_scope or []:
+        phrases = item.get("phrases") or []
+        scope[item["id"]] = sum(1 for text in texts if any(p in text for p in phrases))
+    return {
+        "method": "keyword-heuristic",
+        "superseded_rule": {"cases": sum(stale.values()), "by_rule": stale},
+        "out_of_scope": {"cases": sum(scope.values()), "by_topic": scope},
+    }
+
+
+def duplicate_titles(titles) -> dict:
+    """Cases whose title is the same after lower-casing and dropping punctuation."""
+    seen = {}
+    for title in titles or []:
+        if isinstance(title, str) and title.strip():
+            key = " ".join(re.sub(r"[^a-z0-9]+", " ", title.lower()).split())
+            seen[key] = seen.get(key, 0) + 1
+    extra = sum(count - 1 for count in seen.values() if count > 1)
+    return {"cases": sum(seen.values()), "duplicate_titles": extra}
+
+
 def flatten_run(run) -> dict:
     """The numeric metrics of one successful run, as a flat {name: number-or-None} map."""
     flat = {}
@@ -327,6 +382,20 @@ def flatten_run(run) -> dict:
         for key in ("entities", "apis", "ui_components"):
             flat[f"grounding_{key}"] = survivors.get(key)
     flat["requirement_coverage_rate"] = ((run or {}).get("requirement_coverage") or {}).get("rate")
+    # Only the multi-document corpus records these, so older results flatten exactly as before.
+    for source, group in ((run or {}).get("coverage_by_source") or {}).items():
+        flat["coverage_" + re.sub(r"[^a-z0-9]+", "_", source.lower()).strip("_")] = group.get("rate")
+    traps = (run or {}).get("traps") or {}
+    if traps:
+        flat["superseded_rule_cases"] = (traps.get("superseded_rule") or {}).get("cases")
+        flat["out_of_scope_cases"] = (traps.get("out_of_scope") or {}).get("cases")
+    if (run or {}).get("duplicates"):
+        flat["duplicate_titles"] = run["duplicates"].get("duplicate_titles")
+    check = (run or {}).get("hallucination_check") or {}
+    if check:
+        flat["hallucinated_cases"] = check.get("hallucinated_cases")
+        flat["hallucination_rate"] = check.get("hallucination_rate")
+        flat["clean_cases"] = check.get("clean_cases")
     gaps = (run or {}).get("requirement_gaps") or {}
     flat["pipeline_gap_count"] = gaps.get("count") if isinstance(gaps, dict) else None
     timings = (run or {}).get("timings") or {}

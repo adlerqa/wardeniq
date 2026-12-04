@@ -1,0 +1,224 @@
+{
+  "status": "finished",
+  "repeats_planned": 1,
+  "meta": {
+    "tool": "scripts/eval_generation.py",
+    "schema_version": 1,
+    "timestamp_utc": "2026-11-26T12:46:54+00:00",
+    "command": "python scripts/eval_generation.py --corpus ecommerce --model qwen3:4b --ollama-url http://127.0.0.1:11434 --repeats 1 --call-timeout 3600 --capture-replies --mongo-uri <redacted> --note corpus v2, native Ollama 0.31.1 on Apple M4 (Metal), 16 GB --out docs/eval-results/ecommerce-corpus-v2-generation-qwen3-4b-m4.json",
+    "git": {
+      "sha": "a79bbff6edf6e357791f2e4593fb656f1807767d",
+      "dirty": true
+    },
+    "provider": "ollama",
+    "model": "qwen3:4b",
+    "model_digest": "359d7dd4bcda",
+    "embed_model": "nomic-embed-text",
+    "embed_model_digest": "0a109f422b47",
+    "embed_dim": 768,
+    "corpus": {
+      "corpus": "ecommerce",
+      "dir": "examples/ecommerce-benchmark",
+      "documents": [
+        {
+          "name": "01-checkout-payment-prd.md",
+          "sha256": "7ad406d9f4c7bc559794f6a6e5f442c50a38f86314dacc05345661cb7180c4c4",
+          "bytes": 28773
+        },
+        {
+          "name": "02-order-payment-api-spec.md",
+          "sha256": "9ee4bbd43d184337d1aabc920bb2f303d240c0f9437fa701f6ceda9d874b9b64",
+          "bytes": 23020
+        },
+        {
+          "name": "03-returns-refunds-policy.md",
+          "sha256": "7f700f292a5aaa66e5aac239c2cb94844d743c8a6f770ddf0ef78e5b764830ef",
+          "bytes": 17598
+        },
+        {
+          "name": "04-ux-acceptance-and-meeting-notes.md",
+          "sha256": "ecf8d9bfb8f05947815a4124d6d6a8d45a8fdf7aac533e7d9c526f64fca238b4",
+          "bytes": 17454
+        }
+      ],
+      "sha256": "8cdcde78e9c7c9d811fa4848381c0c0dd9a8c73640b0246c0ef2a685a31578c6",
+      "bytes": 86845,
+      "feature_name": "Checkout & Order Management",
+      "path": "examples/ecommerce-benchmark"
+    },
+    "fixture_sha256": "882216e856920966cef5df70d75bac031eca9b36db6510fcad1a7d1b7250eb08",
+    "run_parameters": {
+      "repeats": 1,
+      "seed_base": 42,
+      "seed_rule": "seed_base + repeat - 1",
+      "total": 60,
+      "num_ctx_cap": 8192,
+      "call_timeout_seconds": 3600.0,
+      "call_timeout_mode": "override",
+      "output_cap_mode": "pipeline",
+      "output_cap_tokens": null,
+      "output_cap_rule": "each call's own max_tokens is sent to Ollama as num_predict",
+      "think": "default"
+    },
+    "hardware": {
+      "platform": "macOS-26.3.1-arm64-arm-64bit-Mach-O",
+      "machine": "arm64",
+      "python": "3.14.6",
+      "cpu_count": 10,
+      "cpu": "Apple M4",
+      "ram_gb": 16.0
+    },
+    "runtime": {
+      "ollama_version": "0.31.1",
+      "ollama_host": "127.0.0.1",
+      "mongo_version": "7.0.37",
+      "note": "corpus v2, native Ollama 0.31.1 on Apple M4 (Metal), 16 GB"
+    },
+    "finished_utc": "2026-11-26T12:53:58+00:00"
+  },
+  "runs": [
+    {
+      "repeat": 1,
+      "seed": 42,
+      "database": "wardeniq_eval_20261126T124655_02f91c_r1",
+      "ok": false,
+      "complete": false,
+      "error": "RuntimeError: LLM JSON generation failed after 2 attempts: Expecting value: line 1 column 1 (char 0)",
+      "llm_calls": {
+        "count": 3,
+        "attempted": 3,
+        "successful": 1,
+        "answered": 3,
+        "failed": 2,
+        "length_limited": 2,
+        "timeouts": 0,
+        "http_errors": 0,
+        "parse_errors": 0,
+        "other_errors": 0,
+        "by_outcome": {
+          "ok": 1,
+          "length_limited": 2,
+          "timeout": 0,
+          "http_error": 0,
+          "parse_error": 0,
+          "other": 0
+        },
+        "total_seconds": 415.655,
+        "max_seconds": 178.569,
+        "mean_seconds": 138.552,
+        "prompt_chars": 58631,
+        "response_chars": 328,
+        "completion_tokens": 8067,
+        "decode_seconds": 312.437,
+        "tokens_per_second": 25.82,
+        "queue_wait_seconds_estimate": 0.049
+      },
+      "calls": [
+        {
+          "label": "Feature summary (ingest)",
+          "outcome": "ok",
+          "seconds": 58.789,
+          "timeout_seconds": 3600.0,
+          "max_tokens_requested": 4000,
+          "output_cap_tokens": 4000,
+          "parse_ok": null,
+          "prompt_chars": 6411,
+          "response_chars": 328,
+          "http_status": null,
+          "error_type": null,
+          "prompt_tokens": 2853,
+          "completion_tokens": 67,
+          "decode_seconds": 2.242,
+          "tokens_per_second": 29.88,
+          "queue_wait_seconds_estimate": 0.018,
+          "done_reason": "stop",
+          "reply": "{\"summary\": \"QA validates that users complete checkout without abandonment by ensuring clear pricing before payment, stable cart state during checkout, and clear next steps after payment attempts. The system enforces cart limits (20 distinct items, 10 units per item) and recalculates totals in real-time without page reloads.\"}"
+        },
+        {
+          "label": "Extract API entities and endpoints from product documents",
+          "outcome": "length_limited",
+          "seconds": 178.569,
+          "timeout_seconds": 3600.0,
+          "max_tokens_requested": 4000,
+          "output_cap_tokens": 4000,
+          "parse_ok": false,
+          "prompt_chars": 26110,
+          "response_chars": 0,
+          "http_status": null,
+          "error_type": null,
+          "prompt_tokens": 6018,
+          "completion_tokens": 4000,
+          "decode_seconds": 155.269,
+          "tokens_per_second": 25.76,
+          "queue_wait_seconds_estimate": 0.014,
+          "done_reason": "length",
+          "reply": ""
+        },
+        {
+          "label": "Extract API entities and endpoints from product documents",
+          "outcome": "length_limited",
+          "seconds": 178.297,
+          "timeout_seconds": 3600.0,
+          "max_tokens_requested": 4000,
+          "output_cap_tokens": 4000,
+          "parse_ok": false,
+          "prompt_chars": 26110,
+          "response_chars": 0,
+          "http_status": null,
+          "error_type": null,
+          "prompt_tokens": 6018,
+          "completion_tokens": 4000,
+          "decode_seconds": 154.926,
+          "tokens_per_second": 25.82,
+          "queue_wait_seconds_estimate": 0.017,
+          "done_reason": "length",
+          "reply": ""
+        }
+      ],
+      "completeness": {
+        "complete": false,
+        "reasons": [
+          "the repeat raised an exception before it finished"
+        ],
+        "notes": [
+          "2 model call(s) stopped at the output token cap (the model's response; reported, not disqualifying)"
+        ],
+        "attempted_calls": 3,
+        "answered_calls": 3,
+        "successful_calls": 1,
+        "failed_calls": 2,
+        "length_limited_count": 2,
+        "timeout_count": 0,
+        "http_error_count": 0,
+        "parse_error_count": 0,
+        "other_error_count": 0
+      }
+    }
+  ],
+  "aggregate": {
+    "repeats_planned": 1,
+    "repeats_total": 1,
+    "repeats_ok": 0,
+    "repeats_complete": 0,
+    "repeats_incomplete": 1,
+    "repeats_missing": 0,
+    "valid_baseline": false,
+    "all_repeats_complete": false,
+    "statement": "NO VALID BASELINE: none of the 1 repeat(s) run completed without timeouts or server errors. The results are diagnostic only and say nothing about model quality.",
+    "metrics": {},
+    "provisional_metrics": {},
+    "notes": [
+      "repeat 1: 2 model call(s) stopped at the output token cap (the model's response; reported, not disqualifying)"
+    ],
+    "incomplete_diagnostics": [
+      {
+        "repeat": 1,
+        "ran": false,
+        "reasons": [
+          "the repeat raised an exception before it finished"
+        ],
+        "metrics": {}
+      }
+    ]
+  }
+}

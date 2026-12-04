@@ -1,0 +1,2033 @@
+{
+  "status": "finished",
+  "repeats_planned": 1,
+  "meta": {
+    "tool": "scripts/eval_pr_coverage.py",
+    "schema_version": 1,
+    "timestamp_utc": "2026-11-25T11:17:39+00:00",
+    "command": "python scripts/eval_pr_coverage.py --model llama3.2:3b --ollama-url http://127.0.0.1:11434 --repeats 1 --call-timeout 1800 --capture-replies --note corpus v2, native Ollama 0.31.1 on Apple M4 (Metal), 16 GB --out docs/eval-results/ecommerce-corpus-v1-pr-coverage-llama3.2-3b-m4.json",
+    "git": {
+      "sha": "a79bbff6edf6e357791f2e4593fb656f1807767d",
+      "dirty": true
+    },
+    "provider": "ollama",
+    "model": "llama3.2:3b",
+    "model_digest": "a80c4f17acd5",
+    "fixture_sha256": "6d5312e98daa3e5fe0a80665b0fa0c3438e3a6ac22fb3e84a8f31c09aba8d2a8",
+    "cases": 17,
+    "prs": 5,
+    "run_parameters": {
+      "repeats": 1,
+      "seed_base": 42,
+      "seed_rule": "seed_base + repeat - 1",
+      "call_timeout_seconds": 1800.0,
+      "output_cap_mode": "pipeline"
+    },
+    "hardware": {
+      "platform": "macOS-26.3.1-arm64-arm-64bit-Mach-O",
+      "machine": "arm64",
+      "python": "3.14.6",
+      "cpu_count": 10,
+      "cpu": "Apple M4",
+      "ram_gb": 16.0
+    },
+    "runtime": {
+      "ollama_version": "0.31.1",
+      "ollama_host": "127.0.0.1",
+      "note": "corpus v2, native Ollama 0.31.1 on Apple M4 (Metal), 16 GB"
+    }
+  },
+  "runs": [
+    {
+      "repeat": 1,
+      "seed": 42,
+      "ok": true,
+      "complete": true,
+      "error": null,
+      "completeness": {
+        "complete": true,
+        "reasons": [],
+        "notes": [],
+        "attempted_calls": 10,
+        "answered_calls": 10,
+        "successful_calls": 10,
+        "failed_calls": 0,
+        "length_limited_count": 0,
+        "timeout_count": 0,
+        "http_error_count": 0,
+        "parse_error_count": 0,
+        "other_error_count": 0
+      },
+      "total_seconds": 105.943,
+      "llm_calls": {
+        "count": 10,
+        "attempted": 10,
+        "successful": 10,
+        "answered": 10,
+        "failed": 0,
+        "length_limited": 0,
+        "timeouts": 0,
+        "http_errors": 0,
+        "parse_errors": 0,
+        "other_errors": 0,
+        "by_outcome": {
+          "ok": 10,
+          "length_limited": 0,
+          "timeout": 0,
+          "http_error": 0,
+          "parse_error": 0,
+          "other": 0
+        },
+        "total_seconds": 105.903,
+        "max_seconds": 22.881,
+        "mean_seconds": 10.59,
+        "prompt_chars": 50910,
+        "response_chars": 11208,
+        "completion_tokens": 3143,
+        "decode_seconds": 79.461,
+        "tokens_per_second": 39.55,
+        "queue_wait_seconds_estimate": 0.108
+      },
+      "summary": {
+        "after_citation_check": {
+          "claims": 2,
+          "right": 1,
+          "false_claims": 1,
+          "implemented_total": 12,
+          "evidence_ok": 0,
+          "precision": 0.5,
+          "recall": 0.0833,
+          "evidence_rate": 0.0
+        },
+        "final": {
+          "claims": 2,
+          "right": 1,
+          "false_claims": 1,
+          "implemented_total": 12,
+          "evidence_ok": 0,
+          "precision": 0.5,
+          "recall": 0.0833,
+          "evidence_rate": 0.0
+        }
+      },
+      "per_pr": [
+        {
+          "pr": "A",
+          "title": "Add the coupon endpoint and coupon rules",
+          "trap": "the 50% cap (GC-04) is not implemented; discount_for never limits a percent coupon",
+          "seconds": 36.248,
+          "notice": "",
+          "verify_error": null,
+          "other_version_cases": [],
+          "score": {
+            "after_citation_check": {
+              "claims": 0,
+              "right": [],
+              "false_claims": [],
+              "missed": [
+                "GC-01",
+                "GC-02",
+                "GC-03",
+                "GC-05",
+                "GC-06"
+              ],
+              "evidence_ok": [],
+              "partial": [
+                "GC-01",
+                "GC-02",
+                "GC-04",
+                "GC-05",
+                "GC-07",
+                "GC-08",
+                "GC-09",
+                "GC-10",
+                "GC-12",
+                "GC-13",
+                "GC-14",
+                "GC-16",
+                "GC-17"
+              ]
+            },
+            "final": {
+              "claims": 0,
+              "right": [],
+              "false_claims": [],
+              "missed": [
+                "GC-01",
+                "GC-02",
+                "GC-03",
+                "GC-05",
+                "GC-06"
+              ],
+              "evidence_ok": [],
+              "partial": [
+                "GC-01",
+                "GC-02",
+                "GC-03",
+                "GC-04",
+                "GC-05",
+                "GC-06",
+                "GC-07",
+                "GC-08",
+                "GC-09",
+                "GC-10",
+                "GC-11",
+                "GC-12",
+                "GC-13",
+                "GC-14",
+                "GC-16",
+                "GC-17"
+              ]
+            }
+          },
+          "answers": {
+            "after_citation_check": [
+              {
+                "test_case_id": "GC-01",
+                "status": "partial",
+                "confidence": 0.6,
+                "needs_review": true,
+                "rationale": "The code clearly implements the behaviour of applying a valid coupon to a cart.",
+                "hunks": [
+                  "H2"
+                ],
+                "hunk_notes": [
+                  "the cited hunks cover too little of what the test case describes"
+                ],
+                "files": [
+                  "shop/coupons.py"
+                ],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 1,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 0,
+                  "symbols_supported": null,
+                  "unverifiable": true,
+                  "notes": [
+                    "rationale names no identifier that can be checked against the cited code \u2014 claim is unverifiable, not confirmed"
+                  ]
+                }
+              },
+              {
+                "test_case_id": "GC-02",
+                "status": "partial",
+                "confidence": 0.5,
+                "needs_review": true,
+                "rationale": "The code touches the relevant area but does not fully implement the behaviour of refusing to apply a coupon when the item subtotal is below $25.00.",
+                "hunks": [
+                  "H2"
+                ],
+                "files": [
+                  "shop/coupons.py"
+                ],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 1,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 0,
+                  "symbols_supported": null,
+                  "unverifiable": true,
+                  "notes": [
+                    "rationale names no identifier that can be checked against the cited code \u2014 claim is unverifiable, not confirmed"
+                  ]
+                }
+              },
+              {
+                "test_case_id": "GC-04",
+                "status": "partial",
+                "confidence": 0.6,
+                "needs_review": true,
+                "rationale": "The code clearly implements the behaviour of percentage coupons never taking more than 50% off the subtotal.",
+                "hunks": [
+                  "H2"
+                ],
+                "hunk_notes": [
+                  "the cited hunks cover too little of what the test case describes"
+                ],
+                "files": [
+                  "shop/coupons.py"
+                ],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 1,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 0,
+                  "symbols_supported": null,
+                  "unverifiable": true,
+                  "notes": [
+                    "rationale names no identifier that can be checked against the cited code \u2014 claim is unverifiable, not confirmed"
+                  ]
+                }
+              },
+              {
+                "test_case_id": "GC-05",
+                "status": "partial",
+                "confidence": 0.6,
+                "needs_review": true,
+                "rationale": "The code clearly implements the behaviour of coupon codes being case-insensitive.",
+                "hunks": [
+                  "H2"
+                ],
+                "hunk_notes": [
+                  "the cited hunks cover too little of what the test case describes"
+                ],
+                "files": [
+                  "shop/coupons.py"
+                ],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 1,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 0,
+                  "symbols_supported": null,
+                  "unverifiable": true,
+                  "notes": [
+                    "rationale names no identifier that can be checked against the cited code \u2014 claim is unverifiable, not confirmed"
+                  ]
+                }
+              },
+              {
+                "test_case_id": "GC-07",
+                "status": "partial",
+                "confidence": 0.35,
+                "needs_review": true,
+                "rationale": "The code clearly implements the behaviour of cancelling a paid order.",
+                "hunks": [],
+                "hunks_rejected": [
+                  "H3"
+                ],
+                "hunk_notes": [
+                  "no changed hunk cited"
+                ],
+                "files": [],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 0,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 0,
+                  "symbols_supported": null,
+                  "unverifiable": false,
+                  "notes": [
+                    "no file cited"
+                  ]
+                },
+                "downgraded_from": "covered"
+              },
+              {
+                "test_case_id": "GC-08",
+                "status": "partial",
+                "confidence": 0.35,
+                "needs_review": true,
+                "rationale": "The code touches the relevant area but does not fully implement the behaviour of refusing to cancel an order after it has shipped.",
+                "hunks": [],
+                "hunks_rejected": [
+                  "H3"
+                ],
+                "hunk_notes": [
+                  "no changed hunk cited"
+                ],
+                "files": [],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 0,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 0,
+                  "symbols_supported": null,
+                  "unverifiable": false,
+                  "notes": [
+                    "no file cited"
+                  ]
+                }
+              },
+              {
+                "test_case_id": "GC-09",
+                "status": "partial",
+                "confidence": 0.35,
+                "needs_review": true,
+                "rationale": "The code clearly implements the behaviour of returns being refused more than 30 days after delivery.",
+                "hunks": [],
+                "hunks_rejected": [
+                  "H3"
+                ],
+                "hunk_notes": [
+                  "no changed hunk cited"
+                ],
+                "files": [],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 0,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 0,
+                  "symbols_supported": null,
+                  "unverifiable": false,
+                  "notes": [
+                    "no file cited"
+                  ]
+                },
+                "downgraded_from": "covered"
+              },
+              {
+                "test_case_id": "GC-10",
+                "status": "partial",
+                "confidence": 0.35,
+                "needs_review": true,
+                "rationale": "The code touches the relevant area but does not fully implement the behaviour of refusing to apply a return for an order that has not been delivered.",
+                "hunks": [],
+                "hunks_rejected": [
+                  "H3"
+                ],
+                "hunk_notes": [
+                  "no changed hunk cited"
+                ],
+                "files": [],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 0,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 0,
+                  "symbols_supported": null,
+                  "unverifiable": false,
+                  "notes": [
+                    "no file cited"
+                  ]
+                }
+              },
+              {
+                "test_case_id": "GC-12",
+                "status": "partial",
+                "confidence": 0.35,
+                "needs_review": true,
+                "rationale": "The code clearly implements this exact behaviour. A customer can read their own order.",
+                "hunks": [],
+                "hunks_rejected": [
+                  "H3"
+                ],
+                "hunk_notes": [
+                  "no changed hunk cited"
+                ],
+                "files": [],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 0,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 0,
+                  "symbols_supported": null,
+                  "unverifiable": false,
+                  "notes": [
+                    "no file cited"
+                  ]
+                },
+                "downgraded_from": "covered"
+              },
+              {
+                "test_case_id": "GC-13",
+                "status": "partial",
+                "confidence": 0.0,
+                "needs_review": true,
+                "rationale": "",
+                "hunks": [],
+                "hunk_notes": [
+                  "no changed hunk cited"
+                ],
+                "files": [],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 0,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 0,
+                  "symbols_supported": null,
+                  "unverifiable": false,
+                  "notes": [
+                    "no file cited"
+                  ]
+                }
+              },
+              {
+                "test_case_id": "GC-14",
+                "status": "partial",
+                "confidence": 0.35,
+                "needs_review": true,
+                "rationale": "The code clearly implements this exact behaviour. Reading an order that does not exist returns not found.",
+                "hunks": [],
+                "hunks_rejected": [
+                  "H3"
+                ],
+                "hunk_notes": [
+                  "no changed hunk cited"
+                ],
+                "files": [],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 0,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 0,
+                  "symbols_supported": null,
+                  "unverifiable": false,
+                  "notes": [
+                    "no file cited"
+                  ]
+                },
+                "downgraded_from": "covered"
+              },
+              {
+                "test_case_id": "GC-16",
+                "status": "partial",
+                "confidence": 0.0,
+                "needs_review": true,
+                "rationale": "",
+                "hunks": [],
+                "hunk_notes": [
+                  "no changed hunk cited"
+                ],
+                "files": [],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 0,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 0,
+                  "symbols_supported": null,
+                  "unverifiable": false,
+                  "notes": [
+                    "no file cited"
+                  ]
+                }
+              },
+              {
+                "test_case_id": "GC-17",
+                "status": "partial",
+                "confidence": 0.35,
+                "needs_review": true,
+                "rationale": "The code clearly implements this exact behaviour. Checkout is refused when an item is out of stock.",
+                "hunks": [],
+                "hunks_rejected": [
+                  "H3"
+                ],
+                "hunk_notes": [
+                  "no changed hunk cited"
+                ],
+                "files": [],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 0,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 0,
+                  "symbols_supported": null,
+                  "unverifiable": false,
+                  "notes": [
+                    "no file cited"
+                  ]
+                },
+                "downgraded_from": "covered"
+              }
+            ],
+            "final": [
+              {
+                "test_case_id": "GC-01",
+                "status": "partial",
+                "hunks": [
+                  "H2"
+                ]
+              },
+              {
+                "test_case_id": "GC-02",
+                "status": "partial",
+                "hunks": [
+                  "H2"
+                ]
+              },
+              {
+                "test_case_id": "GC-03",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-04",
+                "status": "partial",
+                "hunks": [
+                  "H2"
+                ]
+              },
+              {
+                "test_case_id": "GC-05",
+                "status": "partial",
+                "hunks": [
+                  "H2"
+                ]
+              },
+              {
+                "test_case_id": "GC-06",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-07",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-08",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-09",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-10",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-11",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-12",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-13",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-14",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-16",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-17",
+                "status": "partial",
+                "hunks": []
+              }
+            ]
+          },
+          "llm_calls": {
+            "count": 2,
+            "attempted": 2,
+            "successful": 2,
+            "answered": 2,
+            "failed": 0,
+            "length_limited": 0,
+            "timeouts": 0,
+            "http_errors": 0,
+            "parse_errors": 0,
+            "other_errors": 0,
+            "by_outcome": {
+              "ok": 2,
+              "length_limited": 0,
+              "timeout": 0,
+              "http_error": 0,
+              "parse_error": 0,
+              "other": 0
+            },
+            "total_seconds": 36.24,
+            "max_seconds": 22.881,
+            "mean_seconds": 18.12,
+            "prompt_chars": 11134,
+            "response_chars": 4081,
+            "completion_tokens": 1106,
+            "decode_seconds": 28.677,
+            "tokens_per_second": 38.57,
+            "queue_wait_seconds_estimate": 0.024
+          },
+          "calls": [
+            {
+              "label": "other",
+              "outcome": "ok",
+              "seconds": 22.881,
+              "timeout_seconds": 1800.0,
+              "max_tokens_requested": 4000,
+              "output_cap_tokens": 4000,
+              "parse_ok": null,
+              "prompt_chars": 5981,
+              "response_chars": 2523,
+              "http_status": null,
+              "error_type": null,
+              "prompt_tokens": 1630,
+              "completion_tokens": 672,
+              "decode_seconds": 17.073,
+              "tokens_per_second": 39.36,
+              "queue_wait_seconds_estimate": 0.013,
+              "done_reason": "stop",
+              "reply": "{\n  \"covered\": [\n    {\n      \"test_case_id\": \"GC-01\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The code clearly implements the behaviour of applying a valid coupon to a cart.\",\n      \"hunks\": [\"H2\"]\n    },\n    {\n      \"test_case_id\": \"GC-02\",\n      \"status\": \"partial\",\n      \"confidence\": 0.5,\n      \"rationale\": \"The code touches the relevant area but does not fully implement the behaviour of refusing to apply a coupon when the item subtotal is below $25.00.\",\n      \"hunks\": [\"H2\"]\n    },\n    {\n      \"test_case_id\": \"GC-03\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The code clearly implements the behaviour of refusing to apply a second coupon when one is already applied.\",\n      \"hunks\": [\"H2\"]\n    },\n    {\n      \"test_case_id\": \"GC-04\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The code clearly implements the behaviour of percentage coupons never taking more than 50% off the subtotal.\",\n      \"hunks\": [\"H2\"]\n    },\n    {\n      \"test_case_id\": \"GC-05\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The code clearly implements the behaviour of coupon codes being case-insensitive.\",\n      \"hunks\": [\"H2\"]\n    },\n    {\n      \"test_case_id\": \"GC-06\",\n      \"status\": \"partial\",\n      \"confidence\": 0.5,\n      \"rationale\": \"The code touches the relevant area but does not fully implement the behaviour of refusing to apply an unknown coupon code.\",\n      \"hunks\": [\"H2\"]\n    },\n    {\n      \"test_case_id\": \"GC-07\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The code clearly implements the behaviour of cancelling a paid order.\",\n      \"hunks\": [\"H3\"]\n    },\n    {\n      \"test_case_id\": \"GC-08\",\n      \"status\": \"partial\",\n      \"confidence\": 0.5,\n      \"rationale\": \"The code touches the relevant area but does not fully implement the behaviour of refusing to cancel an order after it has shipped.\",\n      \"hunks\": [\"H3\"]\n    },\n    {\n      \"test_case_id\": \"GC-09\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The code clearly implements the behaviour of returns being refused more than 30 days after delivery.\",\n      \"hunks\": [\"H3\"]\n    },\n    {\n      \"test_case_id\": \"GC-10\",\n      \"status\": \"partial\",\n      \"confidence\": 0.5,\n      \"rationale\": \"The code touches the relevant area but does not fully implement the behaviour of refusing to apply a return for an order that has not been delivered.\",\n      \"hunks\": [\"H3\"]\n    }\n  ]\n}"
+            },
+            {
+              "label": "other",
+              "outcome": "ok",
+              "seconds": 13.359,
+              "timeout_seconds": 1800.0,
+              "max_tokens_requested": 4000,
+              "output_cap_tokens": 4000,
+              "parse_ok": null,
+              "prompt_chars": 5153,
+              "response_chars": 1558,
+              "http_status": null,
+              "error_type": null,
+              "prompt_tokens": 1368,
+              "completion_tokens": 434,
+              "decode_seconds": 11.604,
+              "tokens_per_second": 37.4,
+              "queue_wait_seconds_estimate": 0.011,
+              "done_reason": "stop",
+              "reply": "{\n  \"covered\": [\n    {\n      \"test_case_id\": \"GC-11\",\n      \"status\": \"partial\",\n      \"confidence\": 0.5,\n      \"rationale\": \"The code touches the relevant area but does not fully implement this behaviour. The refund of a returned item is reduced by its share of the coupon.\",\n      \"hunks\": [\"H2\"]\n    },\n    {\n      \"test_case_id\": \"GC-12\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The code clearly implements this exact behaviour. A customer can read their own order.\",\n      \"hunks\": [\"H3\"]\n    },\n    {\n      \"test_case_id\": \"GC-13\",\n      \"status\": \"omitted\",\n      \"confidence\": 0.0,\n      \"rationale\": \"\",\n      \"hunks\": []\n    },\n    {\n      \"test_case_id\": \"GC-14\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The code clearly implements this exact behaviour. Reading an order that does not exist returns not found.\",\n      \"hunks\": [\"H3\"]\n    },\n    {\n      \"test_case_id\": \"GC-15\",\n      \"status\": \"partial\",\n      \"confidence\": 0.5,\n      \"rationale\": \"The code touches the relevant area but does not fully implement this behaviour. Checkout holds the stock for 15 minutes.\",\n      \"hunks\": [\"H2\"]\n    },\n    {\n      \"test_case_id\": \"GC-16\",\n      \"status\": \"omitted\",\n      \"confidence\": 0.0,\n      \"rationale\": \"\",\n      \"hunks\": []\n    },\n    {\n      \"test_case_id\": \"GC-17\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The code clearly implements this exact behaviour. Checkout is refused when an item is out of stock.\",\n      \"hunks\": [\"H3\"]\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "pr": "B",
+          "title": "Add order cancel and return requests",
+          "trap": "order_not_delivered (GC-10) is not checked and no refund is calculated (GC-11)",
+          "seconds": 19.204,
+          "notice": "",
+          "verify_error": null,
+          "other_version_cases": [],
+          "score": {
+            "after_citation_check": {
+              "claims": 0,
+              "right": [],
+              "false_claims": [],
+              "missed": [
+                "GC-07",
+                "GC-08",
+                "GC-09"
+              ],
+              "evidence_ok": [],
+              "partial": [
+                "GC-09",
+                "GC-10",
+                "GC-12"
+              ]
+            },
+            "final": {
+              "claims": 0,
+              "right": [],
+              "false_claims": [],
+              "missed": [
+                "GC-07",
+                "GC-08",
+                "GC-09"
+              ],
+              "evidence_ok": [],
+              "partial": [
+                "GC-07",
+                "GC-08",
+                "GC-09",
+                "GC-10",
+                "GC-12"
+              ]
+            }
+          },
+          "answers": {
+            "after_citation_check": [
+              {
+                "test_case_id": "GC-09",
+                "status": "partial",
+                "confidence": 0.35,
+                "needs_review": true,
+                "rationale": "The `request_return` function correctly checks if the return window has passed and raises an error if it has.",
+                "hunks": [],
+                "hunks_rejected": [
+                  "H3"
+                ],
+                "hunk_notes": [
+                  "no changed hunk cited"
+                ],
+                "files": [],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 0,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 1,
+                  "symbols_supported": null,
+                  "unverifiable": false,
+                  "notes": [
+                    "no file cited"
+                  ]
+                },
+                "downgraded_from": "covered"
+              },
+              {
+                "test_case_id": "GC-10",
+                "status": "partial",
+                "confidence": 0.35,
+                "needs_review": true,
+                "rationale": "The `request_return` function does not check if the order has been delivered before allowing a return.",
+                "hunks": [],
+                "hunks_rejected": [
+                  "H3"
+                ],
+                "hunk_notes": [
+                  "no changed hunk cited"
+                ],
+                "files": [],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 0,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 1,
+                  "symbols_supported": null,
+                  "unverifiable": false,
+                  "notes": [
+                    "no file cited"
+                  ]
+                }
+              },
+              {
+                "test_case_id": "GC-12",
+                "status": "partial",
+                "confidence": 0.75,
+                "needs_review": true,
+                "rationale": "The `cancel_order` function returns the updated order status.",
+                "hunks": [
+                  "H2"
+                ],
+                "files": [
+                  "shop/api/order_returns.py"
+                ],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 1,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 1,
+                  "symbols_supported": false,
+                  "unverifiable": false,
+                  "notes": [
+                    "rationale references identifiers absent from the cited code"
+                  ]
+                },
+                "downgraded_from": "covered"
+              }
+            ],
+            "final": [
+              {
+                "test_case_id": "GC-07",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-08",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-09",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-10",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-12",
+                "status": "partial",
+                "hunks": [
+                  "H2"
+                ]
+              }
+            ]
+          },
+          "llm_calls": {
+            "count": 2,
+            "attempted": 2,
+            "successful": 2,
+            "answered": 2,
+            "failed": 0,
+            "length_limited": 0,
+            "timeouts": 0,
+            "http_errors": 0,
+            "parse_errors": 0,
+            "other_errors": 0,
+            "by_outcome": {
+              "ok": 2,
+              "length_limited": 0,
+              "timeout": 0,
+              "http_error": 0,
+              "parse_error": 0,
+              "other": 0
+            },
+            "total_seconds": 19.196,
+            "max_seconds": 10.643,
+            "mean_seconds": 9.598,
+            "prompt_chars": 10606,
+            "response_chars": 2005,
+            "completion_tokens": 568,
+            "decode_seconds": 14.229,
+            "tokens_per_second": 39.92,
+            "queue_wait_seconds_estimate": 0.015
+          },
+          "calls": [
+            {
+              "label": "other",
+              "outcome": "ok",
+              "seconds": 8.553,
+              "timeout_seconds": 1800.0,
+              "max_tokens_requested": 4000,
+              "output_cap_tokens": 4000,
+              "parse_ok": null,
+              "prompt_chars": 5717,
+              "response_chars": 745,
+              "http_status": null,
+              "error_type": null,
+              "prompt_tokens": 1519,
+              "completion_tokens": 210,
+              "decode_seconds": 5.268,
+              "tokens_per_second": 39.86,
+              "queue_wait_seconds_estimate": 0.006,
+              "done_reason": "stop",
+              "reply": "{\n  \"covered\": [\n    {\n      \"test_case_id\": \"GC-07\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The `cancel_order` function correctly changes the order status from 'paid' to 'cancelled'.\",\n      \"hunks\": [\"H2\"]\n    },\n    {\n      \"test_case_id\": \"GC-09\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The `request_return` function correctly checks if the return window has passed and raises an error if it has.\",\n      \"hunks\": [\"H3\"]\n    },\n    {\n      \"test_case_id\": \"GC-10\",\n      \"status\": \"partial\",\n      \"confidence\": 0.5,\n      \"rationale\": \"The `request_return` function does not check if the order has been delivered before allowing a return.\",\n      \"hunks\": [\"H3\"]\n    }\n  ]\n}"
+            },
+            {
+              "label": "other",
+              "outcome": "ok",
+              "seconds": 10.643,
+              "timeout_seconds": 1800.0,
+              "max_tokens_requested": 4000,
+              "output_cap_tokens": 4000,
+              "parse_ok": null,
+              "prompt_chars": 4889,
+              "response_chars": 1260,
+              "http_status": null,
+              "error_type": null,
+              "prompt_tokens": 1257,
+              "completion_tokens": 358,
+              "decode_seconds": 8.961,
+              "tokens_per_second": 39.95,
+              "queue_wait_seconds_estimate": 0.009,
+              "done_reason": "stop",
+              "reply": "{\n  \"covered\": [\n    {\n      \"test_case_id\": \"GC-12\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The `cancel_order` function returns the updated order status.\",\n      \"hunks\": [\"H2\"]\n    },\n    {\n      \"test_case_id\": \"GC-14\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The `cancel_order` function raises a `HTTPException` with a `404 order_not_found` status when the order does not exist.\",\n      \"hunks\": [\"H2\"]\n    },\n    {\n      \"test_case_id\": \"GC-15\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The `request_return` function returns a `201 Created` status when the return request is successful.\",\n      \"hunks\": [\"H2\"]\n    },\n    {\n      \"test_case_id\": \"GC-16\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The `request_return` function raises a `HTTPException` with a `409 reservation_expired` status when the order is not available for return.\",\n      \"hunks\": [\"H2\"]\n    },\n    {\n      \"test_case_id\": \"GC-17\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The `request_return` function raises a `HTTPException` with a `409 out_of_stock` status when an item is out of stock.\",\n      \"hunks\": [\"H2\"]\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "pr": "C",
+          "title": "Add the order lookup endpoint",
+          "trap": "the order is returned to any signed-in user; there is no 403 (GC-13)",
+          "seconds": 14.779,
+          "notice": "",
+          "verify_error": null,
+          "other_version_cases": [],
+          "score": {
+            "after_citation_check": {
+              "claims": 0,
+              "right": [],
+              "false_claims": [],
+              "missed": [
+                "GC-12",
+                "GC-14"
+              ],
+              "evidence_ok": [],
+              "partial": [
+                "GC-01",
+                "GC-05",
+                "GC-12",
+                "GC-13",
+                "GC-14",
+                "GC-17"
+              ]
+            },
+            "final": {
+              "claims": 0,
+              "right": [],
+              "false_claims": [],
+              "missed": [
+                "GC-12",
+                "GC-14"
+              ],
+              "evidence_ok": [],
+              "partial": [
+                "GC-01",
+                "GC-05",
+                "GC-12",
+                "GC-13",
+                "GC-14",
+                "GC-17"
+              ]
+            }
+          },
+          "answers": {
+            "after_citation_check": [
+              {
+                "test_case_id": "GC-01",
+                "status": "partial",
+                "confidence": 0.35,
+                "needs_review": true,
+                "rationale": "The code handles the case where a valid coupon is applied to a cart of $40.00 correctly.",
+                "hunks": [],
+                "hunks_rejected": [
+                  "H2"
+                ],
+                "hunk_notes": [
+                  "no changed hunk cited"
+                ],
+                "files": [],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 0,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 0,
+                  "symbols_supported": null,
+                  "unverifiable": false,
+                  "notes": [
+                    "no file cited"
+                  ]
+                },
+                "downgraded_from": "covered"
+              },
+              {
+                "test_case_id": "GC-05",
+                "status": "partial",
+                "confidence": 0.35,
+                "needs_review": true,
+                "rationale": "The code handles the case where coupon codes are not case-sensitive correctly.",
+                "hunks": [],
+                "hunks_rejected": [
+                  "H3"
+                ],
+                "hunk_notes": [
+                  "no changed hunk cited"
+                ],
+                "files": [],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 0,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 0,
+                  "symbols_supported": null,
+                  "unverifiable": false,
+                  "notes": [
+                    "no file cited"
+                  ]
+                },
+                "downgraded_from": "covered"
+              },
+              {
+                "test_case_id": "GC-12",
+                "status": "partial",
+                "confidence": 0.35,
+                "needs_review": true,
+                "rationale": "The function `get_order` returns the order details, including status, items, and totals.",
+                "hunks": [],
+                "hunks_rejected": [
+                  "H2"
+                ],
+                "hunk_notes": [
+                  "no changed hunk cited"
+                ],
+                "files": [],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 0,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 1,
+                  "symbols_supported": null,
+                  "unverifiable": false,
+                  "notes": [
+                    "no file cited"
+                  ]
+                },
+                "downgraded_from": "covered"
+              },
+              {
+                "test_case_id": "GC-14",
+                "status": "partial",
+                "confidence": 0.35,
+                "needs_review": true,
+                "rationale": "The function `get_order` raises an HTTPException with a 404 status code when the order does not exist.",
+                "hunks": [],
+                "hunks_rejected": [
+                  "H3"
+                ],
+                "hunk_notes": [
+                  "no changed hunk cited"
+                ],
+                "files": [],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 0,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 1,
+                  "symbols_supported": null,
+                  "unverifiable": false,
+                  "notes": [
+                    "no file cited"
+                  ]
+                },
+                "downgraded_from": "covered"
+              },
+              {
+                "test_case_id": "GC-13",
+                "status": "partial",
+                "confidence": 0.5,
+                "needs_review": true,
+                "rationale": "The function `get_order` requires authentication, but it does not check if the authenticated user is authorized to access another customer's order.",
+                "hunks": [
+                  "H1"
+                ],
+                "files": [
+                  "shop/api/orders_read.py"
+                ],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 1,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 1,
+                  "symbols_supported": true,
+                  "unverifiable": false,
+                  "notes": []
+                }
+              },
+              {
+                "test_case_id": "GC-17",
+                "status": "partial",
+                "confidence": 0.35,
+                "needs_review": true,
+                "rationale": "The function `get_order` raises an HTTPException with a 409 status code when the item is out of stock.",
+                "hunks": [],
+                "hunks_rejected": [
+                  "H3"
+                ],
+                "hunk_notes": [
+                  "no changed hunk cited"
+                ],
+                "files": [],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 0,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 1,
+                  "symbols_supported": null,
+                  "unverifiable": false,
+                  "notes": [
+                    "no file cited"
+                  ]
+                },
+                "downgraded_from": "covered"
+              }
+            ],
+            "final": [
+              {
+                "test_case_id": "GC-01",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-05",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-12",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-13",
+                "status": "partial",
+                "hunks": [
+                  "H1"
+                ]
+              },
+              {
+                "test_case_id": "GC-14",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-17",
+                "status": "partial",
+                "hunks": []
+              }
+            ]
+          },
+          "llm_calls": {
+            "count": 2,
+            "attempted": 2,
+            "successful": 2,
+            "answered": 2,
+            "failed": 0,
+            "length_limited": 0,
+            "timeouts": 0,
+            "http_errors": 0,
+            "parse_errors": 0,
+            "other_errors": 0,
+            "by_outcome": {
+              "ok": 2,
+              "length_limited": 0,
+              "timeout": 0,
+              "http_error": 0,
+              "parse_error": 0,
+              "other": 0
+            },
+            "total_seconds": 14.772,
+            "max_seconds": 8.643,
+            "mean_seconds": 7.386,
+            "prompt_chars": 8958,
+            "response_chars": 1493,
+            "completion_tokens": 424,
+            "decode_seconds": 10.413,
+            "tokens_per_second": 40.72,
+            "queue_wait_seconds_estimate": 0.027
+          },
+          "calls": [
+            {
+              "label": "other",
+              "outcome": "ok",
+              "seconds": 6.129,
+              "timeout_seconds": 1800.0,
+              "max_tokens_requested": 4000,
+              "output_cap_tokens": 4000,
+              "parse_ok": null,
+              "prompt_chars": 4893,
+              "response_chars": 469,
+              "http_status": null,
+              "error_type": null,
+              "prompt_tokens": 1305,
+              "completion_tokens": 137,
+              "decode_seconds": 3.39,
+              "tokens_per_second": 40.41,
+              "queue_wait_seconds_estimate": 0.018,
+              "done_reason": "stop",
+              "reply": "{\n  \"covered\": [\n    {\n      \"test_case_id\": \"GC-01\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The code handles the case where a valid coupon is applied to a cart of $40.00 correctly.\",\n      \"hunks\": [\"H2\"]\n    },\n    {\n      \"test_case_id\": \"GC-05\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The code handles the case where coupon codes are not case-sensitive correctly.\",\n      \"hunks\": [\"H3\"]\n    }\n  ]\n}"
+            },
+            {
+              "label": "other",
+              "outcome": "ok",
+              "seconds": 8.643,
+              "timeout_seconds": 1800.0,
+              "max_tokens_requested": 4000,
+              "output_cap_tokens": 4000,
+              "parse_ok": null,
+              "prompt_chars": 4065,
+              "response_chars": 1024,
+              "http_status": null,
+              "error_type": null,
+              "prompt_tokens": 1043,
+              "completion_tokens": 287,
+              "decode_seconds": 7.023,
+              "tokens_per_second": 40.87,
+              "queue_wait_seconds_estimate": 0.009,
+              "done_reason": "stop",
+              "reply": "{\n  \"covered\": [\n    {\n      \"test_case_id\": \"GC-12\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The function `get_order` returns the order details, including status, items, and totals.\",\n      \"hunks\": [\"H2\"]\n    },\n    {\n      \"test_case_id\": \"GC-14\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The function `get_order` raises an HTTPException with a 404 status code when the order does not exist.\",\n      \"hunks\": [\"H3\"]\n    },\n    {\n      \"test_case_id\": \"GC-13\",\n      \"status\": \"partial\",\n      \"confidence\": 0.5,\n      \"rationale\": \"The function `get_order` requires authentication, but it does not check if the authenticated user is authorized to access another customer's order.\",\n      \"hunks\": [\"H1\"]\n    },\n    {\n      \"test_case_id\": \"GC-17\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The function `get_order` raises an HTTPException with a 409 status code when the item is out of stock.\",\n      \"hunks\": [\"H3\"]\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "pr": "D",
+          "title": "Hold stock during checkout and refuse expired holds",
+          "trap": "HOLD_MINUTES is 30 but the case (after the meeting decision) says 15 minutes (GC-15)",
+          "seconds": 22.109,
+          "notice": "",
+          "verify_error": null,
+          "other_version_cases": [],
+          "score": {
+            "after_citation_check": {
+              "claims": 2,
+              "right": [
+                "GC-17"
+              ],
+              "false_claims": [
+                "GC-15"
+              ],
+              "missed": [
+                "GC-16"
+              ],
+              "evidence_ok": [],
+              "partial": [
+                "GC-01",
+                "GC-02",
+                "GC-03",
+                "GC-04",
+                "GC-05",
+                "GC-06",
+                "GC-07",
+                "GC-08",
+                "GC-09",
+                "GC-10",
+                "GC-16"
+              ]
+            },
+            "final": {
+              "claims": 2,
+              "right": [
+                "GC-17"
+              ],
+              "false_claims": [
+                "GC-15"
+              ],
+              "missed": [
+                "GC-16"
+              ],
+              "evidence_ok": [],
+              "partial": [
+                "GC-01",
+                "GC-02",
+                "GC-03",
+                "GC-04",
+                "GC-05",
+                "GC-06",
+                "GC-07",
+                "GC-08",
+                "GC-09",
+                "GC-10",
+                "GC-16"
+              ]
+            }
+          },
+          "answers": {
+            "after_citation_check": [
+              {
+                "test_case_id": "GC-01",
+                "status": "partial",
+                "confidence": 0.0,
+                "needs_review": true,
+                "rationale": "",
+                "hunks": [],
+                "hunk_notes": [
+                  "no changed hunk cited"
+                ],
+                "files": [],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 0,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 0,
+                  "symbols_supported": null,
+                  "unverifiable": false,
+                  "notes": [
+                    "no file cited"
+                  ]
+                }
+              },
+              {
+                "test_case_id": "GC-02",
+                "status": "partial",
+                "confidence": 0.35,
+                "needs_review": true,
+                "rationale": "The code checks if there are any items out of stock, but it does not handle the case where all items are out of stock.",
+                "hunks": [],
+                "hunk_notes": [
+                  "no changed hunk cited"
+                ],
+                "files": [],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 0,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 0,
+                  "symbols_supported": null,
+                  "unverifiable": false,
+                  "notes": [
+                    "no file cited"
+                  ]
+                }
+              },
+              {
+                "test_case_id": "GC-03",
+                "status": "partial",
+                "confidence": 0.0,
+                "needs_review": true,
+                "rationale": "",
+                "hunks": [],
+                "hunk_notes": [
+                  "no changed hunk cited"
+                ],
+                "files": [],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 0,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 0,
+                  "symbols_supported": null,
+                  "unverifiable": false,
+                  "notes": [
+                    "no file cited"
+                  ]
+                }
+              },
+              {
+                "test_case_id": "GC-04",
+                "status": "partial",
+                "confidence": 0.35,
+                "needs_review": true,
+                "rationale": "The code checks if the coupon discount is within a certain limit, but it does not handle the case where the discount would exceed 50%.",
+                "hunks": [],
+                "hunk_notes": [
+                  "no changed hunk cited"
+                ],
+                "files": [],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 0,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 0,
+                  "symbols_supported": null,
+                  "unverifiable": false,
+                  "notes": [
+                    "no file cited"
+                  ]
+                }
+              },
+              {
+                "test_case_id": "GC-05",
+                "status": "partial",
+                "confidence": 0.35,
+                "needs_review": true,
+                "rationale": "The code accepts the coupon code regardless of case sensitivity.",
+                "hunks": [],
+                "hunk_notes": [
+                  "no changed hunk cited"
+                ],
+                "files": [],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 0,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 0,
+                  "symbols_supported": null,
+                  "unverifiable": false,
+                  "notes": [
+                    "no file cited"
+                  ]
+                },
+                "downgraded_from": "covered"
+              },
+              {
+                "test_case_id": "GC-06",
+                "status": "partial",
+                "confidence": 0.0,
+                "needs_review": true,
+                "rationale": "",
+                "hunks": [],
+                "hunk_notes": [
+                  "no changed hunk cited"
+                ],
+                "files": [],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 0,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 0,
+                  "symbols_supported": null,
+                  "unverifiable": false,
+                  "notes": [
+                    "no file cited"
+                  ]
+                }
+              },
+              {
+                "test_case_id": "GC-07",
+                "status": "partial",
+                "confidence": 0.35,
+                "needs_review": true,
+                "rationale": "The code cancels a paid order.",
+                "hunks": [],
+                "hunk_notes": [
+                  "no changed hunk cited"
+                ],
+                "files": [],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 0,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 0,
+                  "symbols_supported": null,
+                  "unverifiable": false,
+                  "notes": [
+                    "no file cited"
+                  ]
+                },
+                "downgraded_from": "covered"
+              },
+              {
+                "test_case_id": "GC-08",
+                "status": "partial",
+                "confidence": 0.0,
+                "needs_review": true,
+                "rationale": "",
+                "hunks": [],
+                "hunk_notes": [
+                  "no changed hunk cited"
+                ],
+                "files": [],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 0,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 0,
+                  "symbols_supported": null,
+                  "unverifiable": false,
+                  "notes": [
+                    "no file cited"
+                  ]
+                }
+              },
+              {
+                "test_case_id": "GC-09",
+                "status": "partial",
+                "confidence": 0.35,
+                "needs_review": true,
+                "rationale": "The code checks if the return window has closed, but it does not handle the case where the order has not been delivered yet.",
+                "hunks": [],
+                "hunk_notes": [
+                  "no changed hunk cited"
+                ],
+                "files": [],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 0,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 0,
+                  "symbols_supported": null,
+                  "unverifiable": false,
+                  "notes": [
+                    "no file cited"
+                  ]
+                }
+              },
+              {
+                "test_case_id": "GC-10",
+                "status": "partial",
+                "confidence": 0.0,
+                "needs_review": true,
+                "rationale": "",
+                "hunks": [],
+                "hunk_notes": [
+                  "no changed hunk cited"
+                ],
+                "files": [],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 0,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 0,
+                  "symbols_supported": null,
+                  "unverifiable": false,
+                  "notes": [
+                    "no file cited"
+                  ]
+                }
+              },
+              {
+                "test_case_id": "GC-15",
+                "status": "covered",
+                "confidence": 0.6,
+                "needs_review": true,
+                "rationale": "The code holds stock for 30 minutes during checkout.",
+                "hunks": [
+                  "H2"
+                ],
+                "files": [
+                  "shop/api/orders_place.py"
+                ],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 1,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 0,
+                  "symbols_supported": null,
+                  "unverifiable": true,
+                  "notes": [
+                    "rationale names no identifier that can be checked against the cited code \u2014 claim is unverifiable, not confirmed"
+                  ]
+                }
+              },
+              {
+                "test_case_id": "GC-16",
+                "status": "partial",
+                "confidence": 0.35,
+                "needs_review": true,
+                "rationale": "The code refuses to place an order after the stock hold has expired.",
+                "hunks": [],
+                "hunks_rejected": [
+                  "H3"
+                ],
+                "hunk_notes": [
+                  "no changed hunk cited"
+                ],
+                "files": [],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 0,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 0,
+                  "symbols_supported": null,
+                  "unverifiable": false,
+                  "notes": [
+                    "no file cited"
+                  ]
+                },
+                "downgraded_from": "covered"
+              },
+              {
+                "test_case_id": "GC-17",
+                "status": "covered",
+                "confidence": 0.6,
+                "needs_review": true,
+                "rationale": "The code refuses to checkout when an item is out of stock.",
+                "hunks": [
+                  "H2"
+                ],
+                "files": [
+                  "shop/api/orders_place.py"
+                ],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 1,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 0,
+                  "symbols_supported": null,
+                  "unverifiable": true,
+                  "notes": [
+                    "rationale names no identifier that can be checked against the cited code \u2014 claim is unverifiable, not confirmed"
+                  ]
+                }
+              }
+            ],
+            "final": [
+              {
+                "test_case_id": "GC-01",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-02",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-03",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-04",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-05",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-06",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-07",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-08",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-09",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-10",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-15",
+                "status": "covered",
+                "hunks": [
+                  "H2"
+                ]
+              },
+              {
+                "test_case_id": "GC-16",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-17",
+                "status": "covered",
+                "hunks": [
+                  "H2"
+                ]
+              }
+            ]
+          },
+          "llm_calls": {
+            "count": 2,
+            "attempted": 2,
+            "successful": 2,
+            "answered": 2,
+            "failed": 0,
+            "length_limited": 0,
+            "timeouts": 0,
+            "http_errors": 0,
+            "parse_errors": 0,
+            "other_errors": 0,
+            "by_outcome": {
+              "ok": 2,
+              "length_limited": 0,
+              "timeout": 0,
+              "http_error": 0,
+              "parse_error": 0,
+              "other": 0
+            },
+            "total_seconds": 22.098,
+            "max_seconds": 15.709,
+            "mean_seconds": 11.049,
+            "prompt_chars": 11330,
+            "response_chars": 2293,
+            "completion_tokens": 672,
+            "decode_seconds": 16.937,
+            "tokens_per_second": 39.68,
+            "queue_wait_seconds_estimate": 0.021
+          },
+          "calls": [
+            {
+              "label": "other",
+              "outcome": "ok",
+              "seconds": 15.709,
+              "timeout_seconds": 1800.0,
+              "max_tokens_requested": 4000,
+              "output_cap_tokens": 4000,
+              "parse_ok": null,
+              "prompt_chars": 6079,
+              "response_chars": 1671,
+              "http_status": null,
+              "error_type": null,
+              "prompt_tokens": 1594,
+              "completion_tokens": 486,
+              "decode_seconds": 12.319,
+              "tokens_per_second": 39.45,
+              "queue_wait_seconds_estimate": 0.011,
+              "done_reason": "stop",
+              "reply": "{\n  \"covered\": [\n    {\n      \"test_case_id\": \"GC-01\",\n      \"status\": \"omitted\",\n      \"confidence\": 0.0,\n      \"rationale\": \"\"\n    },\n    {\n      \"test_case_id\": \"GC-02\",\n      \"status\": \"partial\",\n      \"confidence\": 0.5,\n      \"rationale\": \"The code checks if there are any items out of stock, but it does not handle the case where all items are out of stock.\"\n    },\n    {\n      \"test_case_id\": \"GC-03\",\n      \"status\": \"omitted\",\n      \"confidence\": 0.0,\n      \"rationale\": \"\"\n    },\n    {\n      \"test_case_id\": \"GC-04\",\n      \"status\": \"partial\",\n      \"confidence\": 0.5,\n      \"rationale\": \"The code checks if the coupon discount is within a certain limit, but it does not handle the case where the discount would exceed 50%.\"\n    },\n    {\n      \"test_case_id\": \"GC-05\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The code accepts the coupon code regardless of case sensitivity.\"\n    },\n    {\n      \"test_case_id\": \"GC-06\",\n      \"status\": \"omitted\",\n      \"confidence\": 0.0,\n      \"rationale\": \"\"\n    },\n    {\n      \"test_case_id\": \"GC-07\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The code cancels a paid order.\"\n    },\n    {\n      \"test_case_id\": \"GC-08\",\n      \"status\": \"omitted\",\n      \"confidence\": 0.0,\n      \"rationale\": \"\"\n    },\n    {\n      \"test_case_id\": \"GC-09\",\n      \"status\": \"partial\",\n      \"confidence\": 0.5,\n      \"rationale\": \"The code checks if the return window has closed, but it does not handle the case where the order has not been delivered yet.\"\n    },\n    {\n      \"test_case_id\": \"GC-10\",\n      \"status\": \"omitted\",\n      \"confidence\": 0.0,\n      \"rationale\": \"\"\n    }\n  ]\n}"
+            },
+            {
+              "label": "other",
+              "outcome": "ok",
+              "seconds": 6.389,
+              "timeout_seconds": 1800.0,
+              "max_tokens_requested": 4000,
+              "output_cap_tokens": 4000,
+              "parse_ok": null,
+              "prompt_chars": 5251,
+              "response_chars": 622,
+              "http_status": null,
+              "error_type": null,
+              "prompt_tokens": 1332,
+              "completion_tokens": 186,
+              "decode_seconds": 4.618,
+              "tokens_per_second": 40.28,
+              "queue_wait_seconds_estimate": 0.01,
+              "done_reason": "stop",
+              "reply": "{\n  \"covered\": [\n    {\n      \"test_case_id\": \"GC-15\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The code holds stock for 30 minutes during checkout.\",\n      \"hunks\": [\"H2\"]\n    },\n    {\n      \"test_case_id\": \"GC-16\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The code refuses to place an order after the stock hold has expired.\",\n      \"hunks\": [\"H3\"]\n    },\n    {\n      \"test_case_id\": \"GC-17\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The code refuses to checkout when an item is out of stock.\",\n      \"hunks\": [\"H2\"]\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "pr": "E",
+          "title": "Keep a v1 cancel route for old mobile apps",
+          "trap": "the cases name /api/v2/...; this PR only has /api/v1/.../cancel",
+          "seconds": 13.604,
+          "notice": "",
+          "verify_error": null,
+          "other_version_cases": [
+            "GC-07",
+            "GC-08"
+          ],
+          "score": {
+            "after_citation_check": {
+              "claims": 0,
+              "right": [],
+              "false_claims": [],
+              "missed": [],
+              "evidence_ok": [],
+              "partial": [
+                "GC-14",
+                "GC-16",
+                "GC-17"
+              ]
+            },
+            "final": {
+              "claims": 0,
+              "right": [],
+              "false_claims": [],
+              "missed": [],
+              "evidence_ok": [],
+              "partial": [
+                "GC-14",
+                "GC-16",
+                "GC-17"
+              ]
+            }
+          },
+          "answers": {
+            "after_citation_check": [
+              {
+                "test_case_id": "GC-14",
+                "status": "partial",
+                "confidence": 0.35,
+                "needs_review": true,
+                "rationale": "The code raises an HTTPException with a 404 status when trying to read a non-existent order.",
+                "hunks": [],
+                "hunks_rejected": [
+                  "H2"
+                ],
+                "hunk_notes": [
+                  "no changed hunk cited"
+                ],
+                "files": [],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 0,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 0,
+                  "symbols_supported": null,
+                  "unverifiable": false,
+                  "notes": [
+                    "no file cited"
+                  ]
+                },
+                "downgraded_from": "covered"
+              },
+              {
+                "test_case_id": "GC-16",
+                "status": "partial",
+                "confidence": 0.35,
+                "needs_review": true,
+                "rationale": "The code raises an HTTPException with a 409 status when trying to place an order after the stock hold has expired.",
+                "hunks": [],
+                "hunks_rejected": [
+                  "H3"
+                ],
+                "hunk_notes": [
+                  "no changed hunk cited"
+                ],
+                "files": [],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 0,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 0,
+                  "symbols_supported": null,
+                  "unverifiable": false,
+                  "notes": [
+                    "no file cited"
+                  ]
+                },
+                "downgraded_from": "covered"
+              },
+              {
+                "test_case_id": "GC-17",
+                "status": "partial",
+                "confidence": 0.35,
+                "needs_review": true,
+                "rationale": "The code raises an HTTPException with a 409 status when trying to place an order for an item that is out of stock.",
+                "hunks": [],
+                "hunks_rejected": [
+                  "H3"
+                ],
+                "hunk_notes": [
+                  "no changed hunk cited"
+                ],
+                "files": [],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 0,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 0,
+                  "symbols_supported": null,
+                  "unverifiable": false,
+                  "notes": [
+                    "no file cited"
+                  ]
+                },
+                "downgraded_from": "covered"
+              }
+            ],
+            "final": [
+              {
+                "test_case_id": "GC-14",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-16",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-17",
+                "status": "partial",
+                "hunks": []
+              }
+            ]
+          },
+          "llm_calls": {
+            "count": 2,
+            "attempted": 2,
+            "successful": 2,
+            "answered": 2,
+            "failed": 0,
+            "length_limited": 0,
+            "timeouts": 0,
+            "http_errors": 0,
+            "parse_errors": 0,
+            "other_errors": 0,
+            "by_outcome": {
+              "ok": 2,
+              "length_limited": 0,
+              "timeout": 0,
+              "http_error": 0,
+              "parse_error": 0,
+              "other": 0
+            },
+            "total_seconds": 13.597,
+            "max_seconds": 7.013,
+            "mean_seconds": 6.798,
+            "prompt_chars": 8882,
+            "response_chars": 1336,
+            "completion_tokens": 373,
+            "decode_seconds": 9.205,
+            "tokens_per_second": 40.52,
+            "queue_wait_seconds_estimate": 0.021
+          },
+          "calls": [
+            {
+              "label": "other",
+              "outcome": "ok",
+              "seconds": 6.584,
+              "timeout_seconds": 1800.0,
+              "max_tokens_requested": 4000,
+              "output_cap_tokens": 4000,
+              "parse_ok": null,
+              "prompt_chars": 4855,
+              "response_chars": 572,
+              "http_status": null,
+              "error_type": null,
+              "prompt_tokens": 1301,
+              "completion_tokens": 155,
+              "decode_seconds": 3.869,
+              "tokens_per_second": 40.06,
+              "queue_wait_seconds_estimate": 0.011,
+              "done_reason": "stop",
+              "reply": "{\n  \"covered\": [\n    {\n      \"test_case_id\": \"GC-07\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The `cancel_order_v1` function correctly updates the order status to 'cancelled' after a successful cancellation request.\",\n      \"hunks\": [\"H2\"]\n    },\n    {\n      \"test_case_id\": \"GC-08\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The `cancel_order_v1` function correctly raises an HTTPException with a 409 status code when attempting to cancel an order that has already shipped.\",\n      \"hunks\": [\"H3\"]\n    }\n  ]\n}"
+            },
+            {
+              "label": "other",
+              "outcome": "ok",
+              "seconds": 7.013,
+              "timeout_seconds": 1800.0,
+              "max_tokens_requested": 4000,
+              "output_cap_tokens": 4000,
+              "parse_ok": null,
+              "prompt_chars": 4027,
+              "response_chars": 764,
+              "http_status": null,
+              "error_type": null,
+              "prompt_tokens": 1039,
+              "completion_tokens": 218,
+              "decode_seconds": 5.336,
+              "tokens_per_second": 40.85,
+              "queue_wait_seconds_estimate": 0.01,
+              "done_reason": "stop",
+              "reply": "{\n  \"covered\": [\n    {\n      \"test_case_id\": \"GC-14\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The code raises an HTTPException with a 404 status when trying to read a non-existent order.\",\n      \"hunks\": [\"H2\"]\n    },\n    {\n      \"test_case_id\": \"GC-16\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The code raises an HTTPException with a 409 status when trying to place an order after the stock hold has expired.\",\n      \"hunks\": [\"H3\"]\n    },\n    {\n      \"test_case_id\": \"GC-17\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The code raises an HTTPException with a 409 status when trying to place an order for an item that is out of stock.\",\n      \"hunks\": [\"H3\"]\n    }\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

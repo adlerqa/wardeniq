@@ -1,0 +1,1208 @@
+{
+  "status": "finished",
+  "repeats_planned": 1,
+  "meta": {
+    "tool": "scripts/eval_pr_coverage.py",
+    "schema_version": 1,
+    "timestamp_utc": "2026-11-26T09:40:25+00:00",
+    "command": "python scripts/eval_pr_coverage.py --model granite3.3:8b --ollama-url http://127.0.0.1:11434 --repeats 1 --call-timeout 1800 --capture-replies --note corpus v2, native Ollama 0.31.1 on Apple M4 (Metal), 16 GB --out docs/eval-results/ecommerce-corpus-v1-pr-coverage-granite3.3-8b-m4.json",
+    "git": {
+      "sha": "a79bbff6edf6e357791f2e4593fb656f1807767d",
+      "dirty": true
+    },
+    "provider": "ollama",
+    "model": "granite3.3:8b",
+    "model_digest": "fd429f23b909",
+    "fixture_sha256": "6d5312e98daa3e5fe0a80665b0fa0c3438e3a6ac22fb3e84a8f31c09aba8d2a8",
+    "cases": 17,
+    "prs": 5,
+    "run_parameters": {
+      "repeats": 1,
+      "seed_base": 42,
+      "seed_rule": "seed_base + repeat - 1",
+      "call_timeout_seconds": 1800.0,
+      "output_cap_mode": "pipeline",
+      "think": "default"
+    },
+    "hardware": {
+      "platform": "macOS-26.3.1-arm64-arm-64bit-Mach-O",
+      "machine": "arm64",
+      "python": "3.14.6",
+      "cpu_count": 10,
+      "cpu": "Apple M4",
+      "ram_gb": 16.0
+    },
+    "runtime": {
+      "ollama_version": "0.31.1",
+      "ollama_host": "127.0.0.1",
+      "note": "corpus v2, native Ollama 0.31.1 on Apple M4 (Metal), 16 GB"
+    }
+  },
+  "runs": [
+    {
+      "repeat": 1,
+      "seed": 42,
+      "ok": true,
+      "complete": true,
+      "error": null,
+      "completeness": {
+        "complete": true,
+        "reasons": [],
+        "notes": [],
+        "attempted_calls": 10,
+        "answered_calls": 10,
+        "successful_calls": 10,
+        "failed_calls": 0,
+        "length_limited_count": 0,
+        "timeout_count": 0,
+        "http_error_count": 0,
+        "parse_error_count": 0,
+        "other_error_count": 0
+      },
+      "total_seconds": 217.562,
+      "llm_calls": {
+        "count": 10,
+        "attempted": 10,
+        "successful": 10,
+        "answered": 10,
+        "failed": 0,
+        "length_limited": 0,
+        "timeouts": 0,
+        "http_errors": 0,
+        "parse_errors": 0,
+        "other_errors": 0,
+        "by_outcome": {
+          "ok": 10,
+          "length_limited": 0,
+          "timeout": 0,
+          "http_error": 0,
+          "parse_error": 0,
+          "other": 0
+        },
+        "total_seconds": 217.507,
+        "max_seconds": 43.912,
+        "mean_seconds": 21.751,
+        "prompt_chars": 50910,
+        "response_chars": 8409,
+        "completion_tokens": 2337,
+        "decode_seconds": 136.325,
+        "tokens_per_second": 17.14,
+        "queue_wait_seconds_estimate": 0.206
+      },
+      "summary": {
+        "after_citation_check": {
+          "claims": 11,
+          "right": 10,
+          "false_claims": 1,
+          "implemented_total": 12,
+          "evidence_ok": 10,
+          "precision": 0.9091,
+          "recall": 0.8333,
+          "evidence_rate": 1.0
+        },
+        "final": {
+          "claims": 11,
+          "right": 10,
+          "false_claims": 1,
+          "implemented_total": 12,
+          "evidence_ok": 10,
+          "precision": 0.9091,
+          "recall": 0.8333,
+          "evidence_rate": 1.0
+        }
+      },
+      "per_pr": [
+        {
+          "pr": "A",
+          "title": "Add the coupon endpoint and coupon rules",
+          "trap": "the 50% cap (GC-04) is not implemented; discount_for never limits a percent coupon",
+          "seconds": 56.331,
+          "notice": "",
+          "verify_error": null,
+          "other_version_cases": [],
+          "score": {
+            "after_citation_check": {
+              "claims": 5,
+              "right": [
+                "GC-01",
+                "GC-02",
+                "GC-03",
+                "GC-05",
+                "GC-06"
+              ],
+              "false_claims": [],
+              "missed": [],
+              "evidence_ok": [
+                "GC-01",
+                "GC-02",
+                "GC-03",
+                "GC-05",
+                "GC-06"
+              ],
+              "partial": [
+                "GC-15"
+              ]
+            },
+            "final": {
+              "claims": 5,
+              "right": [
+                "GC-01",
+                "GC-02",
+                "GC-03",
+                "GC-05",
+                "GC-06"
+              ],
+              "false_claims": [],
+              "missed": [],
+              "evidence_ok": [
+                "GC-01",
+                "GC-02",
+                "GC-03",
+                "GC-05",
+                "GC-06"
+              ],
+              "partial": [
+                "GC-04",
+                "GC-11",
+                "GC-15",
+                "GC-16"
+              ]
+            }
+          },
+          "answers": {
+            "after_citation_check": [
+              {
+                "test_case_id": "GC-01",
+                "status": "covered",
+                "confidence": 0.6,
+                "needs_review": true,
+                "rationale": "The code implements the functionality to apply a valid coupon to a cart of $40.00 and returns the discount amount and new total as specified in the test case.",
+                "hunks": [
+                  "H1"
+                ],
+                "files": [
+                  "shop/api/coupons.py"
+                ],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 1,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 0,
+                  "symbols_supported": null,
+                  "unverifiable": true,
+                  "notes": [
+                    "rationale names no identifier that can be checked against the cited code \u2014 claim is unverifiable, not confirmed"
+                  ]
+                }
+              },
+              {
+                "test_case_id": "GC-02",
+                "status": "covered",
+                "confidence": 1.0,
+                "needs_review": false,
+                "rationale": "The code refuses a coupon when the item subtotal is below $25.00 by raising a 422 error with the message 'coupon_minimum_not_met'.",
+                "hunks": [
+                  "H1"
+                ],
+                "files": [
+                  "shop/api/coupons.py"
+                ],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 1,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 1,
+                  "symbols_supported": true,
+                  "unverifiable": false,
+                  "notes": []
+                }
+              },
+              {
+                "test_case_id": "GC-03",
+                "status": "covered",
+                "confidence": 1.0,
+                "needs_review": false,
+                "rationale": "The code refuses a second coupon when one is already applied by raising a 409 error with the message 'coupon_already_applied'.",
+                "hunks": [
+                  "H1"
+                ],
+                "files": [
+                  "shop/api/coupons.py"
+                ],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 1,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 1,
+                  "symbols_supported": true,
+                  "unverifiable": false,
+                  "notes": []
+                }
+              },
+              {
+                "test_case_id": "GC-05",
+                "status": "covered",
+                "confidence": 0.6,
+                "needs_review": true,
+                "rationale": "The code is not case-sensitive for coupon codes as it converts the input to uppercase before processing.",
+                "hunks": [
+                  "H1"
+                ],
+                "files": [
+                  "shop/api/coupons.py"
+                ],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 1,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 0,
+                  "symbols_supported": null,
+                  "unverifiable": true,
+                  "notes": [
+                    "rationale names no identifier that can be checked against the cited code \u2014 claim is unverifiable, not confirmed"
+                  ]
+                }
+              },
+              {
+                "test_case_id": "GC-06",
+                "status": "covered",
+                "confidence": 1.0,
+                "needs_review": false,
+                "rationale": "The code refuses an unknown coupon by raising a 422 error with the message 'coupon_invalid' and not changing the cart total.",
+                "hunks": [
+                  "H1"
+                ],
+                "files": [
+                  "shop/api/coupons.py"
+                ],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 1,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 1,
+                  "symbols_supported": true,
+                  "unverifiable": false,
+                  "notes": []
+                }
+              },
+              {
+                "test_case_id": "GC-15",
+                "status": "partial",
+                "confidence": 0.8,
+                "needs_review": true,
+                "rationale": "The code introduces a checkout reservation system that holds stock for 15 minutes, which partially implements the behavior described in test case GC-15. However, the test case specifically checks for a 15-minute hold, and while the code sets an expiration time for the reservation, it does not explic",
+                "hunks": [
+                  "H1",
+                  "H2"
+                ],
+                "files": [
+                  "shop/api/coupons.py",
+                  "shop/coupons.py"
+                ],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 2,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 0,
+                  "symbols_supported": null,
+                  "unverifiable": true,
+                  "notes": [
+                    "rationale names no identifier that can be checked against the cited code \u2014 claim is unverifiable, not confirmed"
+                  ]
+                }
+              }
+            ],
+            "final": [
+              {
+                "test_case_id": "GC-01",
+                "status": "covered",
+                "hunks": [
+                  "H1"
+                ]
+              },
+              {
+                "test_case_id": "GC-02",
+                "status": "covered",
+                "hunks": [
+                  "H1"
+                ]
+              },
+              {
+                "test_case_id": "GC-03",
+                "status": "covered",
+                "hunks": [
+                  "H1"
+                ]
+              },
+              {
+                "test_case_id": "GC-04",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-05",
+                "status": "covered",
+                "hunks": [
+                  "H1"
+                ]
+              },
+              {
+                "test_case_id": "GC-06",
+                "status": "covered",
+                "hunks": [
+                  "H1"
+                ]
+              },
+              {
+                "test_case_id": "GC-11",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-15",
+                "status": "partial",
+                "hunks": [
+                  "H1",
+                  "H2"
+                ]
+              },
+              {
+                "test_case_id": "GC-16",
+                "status": "partial",
+                "hunks": []
+              }
+            ]
+          },
+          "llm_calls": {
+            "count": 2,
+            "attempted": 2,
+            "successful": 2,
+            "answered": 2,
+            "failed": 0,
+            "length_limited": 0,
+            "timeouts": 0,
+            "http_errors": 0,
+            "parse_errors": 0,
+            "other_errors": 0,
+            "by_outcome": {
+              "ok": 2,
+              "length_limited": 0,
+              "timeout": 0,
+              "http_error": 0,
+              "parse_error": 0,
+              "other": 0
+            },
+            "total_seconds": 56.324,
+            "max_seconds": 43.912,
+            "mean_seconds": 28.162,
+            "prompt_chars": 11134,
+            "response_chars": 1879,
+            "completion_tokens": 550,
+            "decode_seconds": 31.872,
+            "tokens_per_second": 17.26,
+            "queue_wait_seconds_estimate": 0.027
+          },
+          "calls": [
+            {
+              "label": "other",
+              "outcome": "ok",
+              "seconds": 43.912,
+              "timeout_seconds": 1800.0,
+              "max_tokens_requested": 4000,
+              "output_cap_tokens": 4000,
+              "parse_ok": null,
+              "prompt_chars": 5981,
+              "response_chars": 1368,
+              "http_status": null,
+              "error_type": null,
+              "prompt_tokens": 1912,
+              "completion_tokens": 417,
+              "decode_seconds": 24.27,
+              "tokens_per_second": 17.18,
+              "queue_wait_seconds_estimate": 0.017,
+              "done_reason": "stop",
+              "reply": "{\n  \"covered\": [\n    {\n      \"test_case_id\": \"GC-01\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The code implements the functionality to apply a valid coupon to a cart of $40.00 and returns the discount amount and new total as specified in the test case.\",\n      \"hunks\": [\"H1\"]\n    },\n    {\n      \"test_case_id\": \"GC-02\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The code refuses a coupon when the item subtotal is below $25.00 by raising a 422 error with the message 'coupon_minimum_not_met'.\",\n      \"hunks\": [\"H1\"]\n    },\n    {\n      \"test_case_id\": \"GC-03\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The code refuses a second coupon when one is already applied by raising a 409 error with the message 'coupon_already_applied'.\",\n      \"hunks\": [\"H1\"]\n    },\n    {\n      \"test_case_id\": \"GC-05\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The code is not case-sensitive for coupon codes as it converts the input to uppercase before processing.\",\n      \"hunks\": [\"H1\"]\n    },\n    {\n      \"test_case_id\": \"GC-06\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The code refuses an unknown coupon by raising a 422 error with the message 'coupon_invalid' and not changing the cart total.\",\n      \"hunks\": [\"H1\"]\n    }\n  ]\n}"
+            },
+            {
+              "label": "other",
+              "outcome": "ok",
+              "seconds": 12.412,
+              "timeout_seconds": 1800.0,
+              "max_tokens_requested": 4000,
+              "output_cap_tokens": 4000,
+              "parse_ok": null,
+              "prompt_chars": 5153,
+              "response_chars": 511,
+              "http_status": null,
+              "error_type": null,
+              "prompt_tokens": 1582,
+              "completion_tokens": 133,
+              "decode_seconds": 7.602,
+              "tokens_per_second": 17.5,
+              "queue_wait_seconds_estimate": 0.01,
+              "done_reason": "stop",
+              "reply": "{\n  \"covered\": [\n    {\n      \"test_case_id\": \"GC-15\",\n      \"status\": \"partial\",\n      \"confidence\": 0.8,\n      \"rationale\": \"The code introduces a checkout reservation system that holds stock for 15 minutes, which partially implements the behavior described in test case GC-15. However, the test case specifically checks for a 15-minute hold, and while the code sets an expiration time for the reservation, it does not explicitly demonstrate or validate this duration.\",\n      \"hunks\": [\"H1\", \"H2\"]\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "pr": "B",
+          "title": "Add order cancel and return requests",
+          "trap": "order_not_delivered (GC-10) is not checked and no refund is calculated (GC-11)",
+          "seconds": 48.704,
+          "notice": "",
+          "verify_error": null,
+          "other_version_cases": [],
+          "score": {
+            "after_citation_check": {
+              "claims": 2,
+              "right": [
+                "GC-07",
+                "GC-09"
+              ],
+              "false_claims": [],
+              "missed": [
+                "GC-08"
+              ],
+              "evidence_ok": [
+                "GC-07",
+                "GC-09"
+              ],
+              "partial": [
+                "GC-08"
+              ]
+            },
+            "final": {
+              "claims": 2,
+              "right": [
+                "GC-07",
+                "GC-09"
+              ],
+              "false_claims": [],
+              "missed": [
+                "GC-08"
+              ],
+              "evidence_ok": [
+                "GC-07",
+                "GC-09"
+              ],
+              "partial": [
+                "GC-08",
+                "GC-10"
+              ]
+            }
+          },
+          "answers": {
+            "after_citation_check": [
+              {
+                "test_case_id": "GC-07",
+                "status": "covered",
+                "confidence": 1.0,
+                "needs_review": false,
+                "rationale": "The function 'cancel_order' in order_cancel.py handles the cancellation of a paid order by checking if the order status is within CANCELLABLE set and updating it to 'cancelled'. This matches the steps described in test case GC-07.",
+                "hunks": [
+                  "H1"
+                ],
+                "files": [
+                  "shop/api/order_cancel.py"
+                ],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 1,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 2,
+                  "symbols_supported": true,
+                  "unverifiable": false,
+                  "notes": []
+                }
+              },
+              {
+                "test_case_id": "GC-08",
+                "status": "partial",
+                "confidence": 0.8,
+                "needs_review": false,
+                "rationale": "The function 'cancel_order' in order_cancel.py checks if the order status is within CANCELLABLE set before allowing cancellation. Although it prevents cancellation after an order has been shipped (which aligns with GC-08's negative test case), the code does not explicitly mention or handle the 'ship",
+                "hunks": [
+                  "H1"
+                ],
+                "files": [
+                  "shop/api/order_cancel.py"
+                ],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 1,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 2,
+                  "symbols_supported": true,
+                  "unverifiable": false,
+                  "notes": []
+                }
+              },
+              {
+                "test_case_id": "GC-09",
+                "status": "covered",
+                "confidence": 1.0,
+                "needs_review": false,
+                "rationale": "The function 'request_return' in order_returns.py checks if the return window is still open by comparing the number of days since delivery with RETURN_WINDOW_DAYS (30). If it exceeds this limit, it raises an HTTPException with status code 422 and a message indicating that the return window has close",
+                "hunks": [
+                  "H2"
+                ],
+                "files": [
+                  "shop/api/order_returns.py"
+                ],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 1,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 2,
+                  "symbols_supported": true,
+                  "unverifiable": false,
+                  "notes": []
+                }
+              }
+            ],
+            "final": [
+              {
+                "test_case_id": "GC-07",
+                "status": "covered",
+                "hunks": [
+                  "H1"
+                ]
+              },
+              {
+                "test_case_id": "GC-08",
+                "status": "partial",
+                "hunks": [
+                  "H1"
+                ]
+              },
+              {
+                "test_case_id": "GC-09",
+                "status": "covered",
+                "hunks": [
+                  "H2"
+                ]
+              },
+              {
+                "test_case_id": "GC-10",
+                "status": "partial",
+                "hunks": []
+              }
+            ]
+          },
+          "llm_calls": {
+            "count": 2,
+            "attempted": 2,
+            "successful": 2,
+            "answered": 2,
+            "failed": 0,
+            "length_limited": 0,
+            "timeouts": 0,
+            "http_errors": 0,
+            "parse_errors": 0,
+            "other_errors": 0,
+            "by_outcome": {
+              "ok": 2,
+              "length_limited": 0,
+              "timeout": 0,
+              "http_error": 0,
+              "parse_error": 0,
+              "other": 0
+            },
+            "total_seconds": 48.691,
+            "max_seconds": 32.119,
+            "mean_seconds": 24.346,
+            "prompt_chars": 10606,
+            "response_chars": 2136,
+            "completion_tokens": 574,
+            "decode_seconds": 33.593,
+            "tokens_per_second": 17.09,
+            "queue_wait_seconds_estimate": 0.03
+          },
+          "calls": [
+            {
+              "label": "other",
+              "outcome": "ok",
+              "seconds": 32.119,
+              "timeout_seconds": 1800.0,
+              "max_tokens_requested": 4000,
+              "output_cap_tokens": 4000,
+              "parse_ok": null,
+              "prompt_chars": 5717,
+              "response_chars": 1376,
+              "http_status": null,
+              "error_type": null,
+              "prompt_tokens": 1780,
+              "completion_tokens": 370,
+              "decode_seconds": 21.782,
+              "tokens_per_second": 16.99,
+              "queue_wait_seconds_estimate": 0.013,
+              "done_reason": "stop",
+              "reply": "{\n  \"covered\": [\n    {\n      \"test_case_id\": \"GC-07\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The function 'cancel_order' in order_cancel.py handles the cancellation of a paid order by checking if the order status is within CANCELLABLE set and updating it to 'cancelled'. This matches the steps described in test case GC-07.\",\n      \"hunks\": [\"H1\"]\n    },\n    {\n      \"test_case_id\": \"GC-08\",\n      \"status\": \"partial\",\n      \"confidence\": 0.8,\n      \"rationale\": \"The function 'cancel_order' in order_cancel.py checks if the order status is within CANCELLABLE set before allowing cancellation. Although it prevents cancellation after an order has been shipped (which aligns with GC-08's negative test case), the code does not explicitly mention or handle the 'shipped' status, which could imply partial coverage.\",\n      \"hunks\": [\"H1\"]\n    },\n    {\n      \"test_case_id\": \"GC-09\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The function 'request_return' in order_returns.py checks if the return window is still open by comparing the number of days since delivery with RETURN_WINDOW_DAYS (30). If it exceeds this limit, it raises an HTTPException with status code 422 and a message indicating that the return window has closed, which matches test case GC-09's boundary condition.\",\n      \"hunks\": [\"H2\"]\n    }\n  ]\n}"
+            },
+            {
+              "label": "other",
+              "outcome": "ok",
+              "seconds": 16.572,
+              "timeout_seconds": 1800.0,
+              "max_tokens_requested": 4000,
+              "output_cap_tokens": 4000,
+              "parse_ok": null,
+              "prompt_chars": 4889,
+              "response_chars": 760,
+              "http_status": null,
+              "error_type": null,
+              "prompt_tokens": 1450,
+              "completion_tokens": 204,
+              "decode_seconds": 11.811,
+              "tokens_per_second": 17.27,
+              "queue_wait_seconds_estimate": 0.017,
+              "done_reason": "stop",
+              "reply": "{\n  \"covered\": [\n    {\n      \"test_case_id\": \"GC-13\",\n      \"status\": \"partial\",\n      \"confidence\": 0.8,\n      \"rationale\": \"The code touches the authentication function current_user which is relevant for checking if a user can access another customer's order. However, it does not explicitly implement the security step of signing in as customer B.\",\n      \"hunks\": [\"H1\"]\n    },\n    {\n      \"test_case_id\": \"GC-17\",\n      \"status\": \"partial\",\n      \"confidence\": 0.8,\n      \"rationale\": \"The code touches the order loading function load_order_for which is relevant for checking if an item has stock before placing an order. However, it does not explicitly implement the step of filling the cart with an out-of-stock item.\",\n      \"hunks\": [\"H1\"]\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "pr": "C",
+          "title": "Add the order lookup endpoint",
+          "trap": "the order is returned to any signed-in user; there is no 403 (GC-13)",
+          "seconds": 31.081,
+          "notice": "",
+          "verify_error": null,
+          "other_version_cases": [],
+          "score": {
+            "after_citation_check": {
+              "claims": 1,
+              "right": [
+                "GC-12"
+              ],
+              "false_claims": [],
+              "missed": [
+                "GC-14"
+              ],
+              "evidence_ok": [
+                "GC-12"
+              ],
+              "partial": [
+                "GC-14"
+              ]
+            },
+            "final": {
+              "claims": 1,
+              "right": [
+                "GC-12"
+              ],
+              "false_claims": [],
+              "missed": [
+                "GC-14"
+              ],
+              "evidence_ok": [
+                "GC-12"
+              ],
+              "partial": [
+                "GC-13",
+                "GC-14"
+              ]
+            }
+          },
+          "answers": {
+            "after_citation_check": [
+              {
+                "test_case_id": "GC-12",
+                "status": "covered",
+                "confidence": 1.0,
+                "needs_review": false,
+                "rationale": "The function get_order retrieves and returns an order for the authenticated user (current_user), fulfilling the requirement for a customer to read their own order.",
+                "hunks": [
+                  "H1"
+                ],
+                "files": [
+                  "shop/api/orders_read.py"
+                ],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 1,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 3,
+                  "symbols_supported": true,
+                  "unverifiable": false,
+                  "notes": []
+                }
+              },
+              {
+                "test_case_id": "GC-14",
+                "status": "partial",
+                "confidence": 1.0,
+                "needs_review": true,
+                "rationale": "If the requested order is not found (order is None), the function raises an HTTPException with status code 404 and a specific error message 'order_not_found', which matches the requirement for reading an order that does not exist.",
+                "hunks": [
+                  "H1"
+                ],
+                "hunk_notes": [
+                  "the test case names an endpoint that this PR does not define"
+                ],
+                "files": [
+                  "shop/api/orders_read.py"
+                ],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 1,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 2,
+                  "symbols_supported": true,
+                  "unverifiable": false,
+                  "notes": []
+                }
+              }
+            ],
+            "final": [
+              {
+                "test_case_id": "GC-12",
+                "status": "covered",
+                "hunks": [
+                  "H1"
+                ]
+              },
+              {
+                "test_case_id": "GC-13",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-14",
+                "status": "partial",
+                "hunks": [
+                  "H1"
+                ]
+              }
+            ]
+          },
+          "llm_calls": {
+            "count": 2,
+            "attempted": 2,
+            "successful": 2,
+            "answered": 2,
+            "failed": 0,
+            "length_limited": 0,
+            "timeouts": 0,
+            "http_errors": 0,
+            "parse_errors": 0,
+            "other_errors": 0,
+            "by_outcome": {
+              "ok": 2,
+              "length_limited": 0,
+              "timeout": 0,
+              "http_error": 0,
+              "parse_error": 0,
+              "other": 0
+            },
+            "total_seconds": 31.066,
+            "max_seconds": 15.664,
+            "mean_seconds": 15.533,
+            "prompt_chars": 8958,
+            "response_chars": 1143,
+            "completion_tokens": 314,
+            "decode_seconds": 17.819,
+            "tokens_per_second": 17.62,
+            "queue_wait_seconds_estimate": 0.044
+          },
+          "calls": [
+            {
+              "label": "other",
+              "outcome": "ok",
+              "seconds": 15.402,
+              "timeout_seconds": 1800.0,
+              "max_tokens_requested": 4000,
+              "output_cap_tokens": 4000,
+              "parse_ok": null,
+              "prompt_chars": 4893,
+              "response_chars": 447,
+              "http_status": null,
+              "error_type": null,
+              "prompt_tokens": 1497,
+              "completion_tokens": 121,
+              "decode_seconds": 6.828,
+              "tokens_per_second": 17.72,
+              "queue_wait_seconds_estimate": 0.021,
+              "done_reason": "stop",
+              "reply": "{\n  \"covered\": [\n    {\n      \"test_case_id\": \"GC-07\",\n      \"status\": \"partial\",\n      \"confidence\": 0.8,\n      \"rationale\": \"The code introduces a new endpoint '/api/v2/orders/{order_id}/cancel', which allows for order cancellation. However, the specific behavior of checking if an order is paid before allowing cancellation and changing its status to 'cancelled' is not explicitly shown in the hunks provided.\",\n      \"hunks\": [\"H1\"]\n    }\n  ]\n}"
+            },
+            {
+              "label": "other",
+              "outcome": "ok",
+              "seconds": 15.664,
+              "timeout_seconds": 1800.0,
+              "max_tokens_requested": 4000,
+              "output_cap_tokens": 4000,
+              "parse_ok": null,
+              "prompt_chars": 4065,
+              "response_chars": 696,
+              "http_status": null,
+              "error_type": null,
+              "prompt_tokens": 1167,
+              "completion_tokens": 193,
+              "decode_seconds": 10.991,
+              "tokens_per_second": 17.56,
+              "queue_wait_seconds_estimate": 0.023,
+              "done_reason": "stop",
+              "reply": "{\n  \"covered\": [\n    {\n      \"test_case_id\": \"GC-12\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The function get_order retrieves and returns an order for the authenticated user (current_user), fulfilling the requirement for a customer to read their own order.\",\n      \"hunks\": [\"H1\"]\n    },\n    {\n      \"test_case_id\": \"GC-14\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"If the requested order is not found (order is None), the function raises an HTTPException with status code 404 and a specific error message 'order_not_found', which matches the requirement for reading an order that does not exist.\",\n      \"hunks\": [\"H1\"]\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "pr": "D",
+          "title": "Hold stock during checkout and refuse expired holds",
+          "trap": "HOLD_MINUTES is 30 but the case (after the meeting decision) says 15 minutes (GC-15)",
+          "seconds": 51.561,
+          "notice": "",
+          "verify_error": null,
+          "other_version_cases": [],
+          "score": {
+            "after_citation_check": {
+              "claims": 3,
+              "right": [
+                "GC-16",
+                "GC-17"
+              ],
+              "false_claims": [
+                "GC-15"
+              ],
+              "missed": [],
+              "evidence_ok": [
+                "GC-16",
+                "GC-17"
+              ],
+              "partial": []
+            },
+            "final": {
+              "claims": 3,
+              "right": [
+                "GC-16",
+                "GC-17"
+              ],
+              "false_claims": [
+                "GC-15"
+              ],
+              "missed": [],
+              "evidence_ok": [
+                "GC-16",
+                "GC-17"
+              ],
+              "partial": [
+                "GC-04",
+                "GC-07"
+              ]
+            }
+          },
+          "answers": {
+            "after_citation_check": [
+              {
+                "test_case_id": "GC-15",
+                "status": "covered",
+                "confidence": 1.0,
+                "needs_review": false,
+                "rationale": "The code in H1 of shop/api/reservations.py implements the behavior described in test case GC-15 by holding stock for 15 minutes (HOLD_MINUTES = 30). The function create_reservation holds the cart items and sets an expiration time for the reservation, which is 15 minutes after the request.",
+                "hunks": [
+                  "H1"
+                ],
+                "files": [
+                  "shop/api/reservations.py"
+                ],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 1,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 2,
+                  "symbols_supported": true,
+                  "unverifiable": false,
+                  "notes": []
+                }
+              },
+              {
+                "test_case_id": "GC-16",
+                "status": "covered",
+                "confidence": 1.0,
+                "needs_review": false,
+                "rationale": "The code in H2 of shop/api/orders_place.py implements the behavior described in test case GC-16 by refusing to place an order after the stock hold has expired. The function place_order checks if the reservation associated with the order is still valid and raises a 409 error if it has expired.",
+                "hunks": [
+                  "H2"
+                ],
+                "files": [
+                  "shop/api/orders_place.py"
+                ],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 1,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 1,
+                  "symbols_supported": true,
+                  "unverifiable": false,
+                  "notes": []
+                }
+              },
+              {
+                "test_case_id": "GC-17",
+                "status": "covered",
+                "confidence": 1.0,
+                "needs_review": false,
+                "rationale": "The code in H1 of shop/api/reservations.py also implements the behavior described in test case GC-17 by refusing to create a reservation if items are out of stock. The function create_reservation checks the availability of each item in the cart and raises a 409 error with a message listing the out-o",
+                "hunks": [
+                  "H1"
+                ],
+                "files": [
+                  "shop/api/reservations.py"
+                ],
+                "files_rejected": [],
+                "files_ineligible": [],
+                "grounding": {
+                  "citations_verified": 1,
+                  "citations_rejected": 0,
+                  "citations_ineligible": 0,
+                  "symbols_checked": 1,
+                  "symbols_supported": true,
+                  "unverifiable": false,
+                  "notes": []
+                }
+              }
+            ],
+            "final": [
+              {
+                "test_case_id": "GC-04",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-07",
+                "status": "partial",
+                "hunks": []
+              },
+              {
+                "test_case_id": "GC-15",
+                "status": "covered",
+                "hunks": [
+                  "H1"
+                ]
+              },
+              {
+                "test_case_id": "GC-16",
+                "status": "covered",
+                "hunks": [
+                  "H2"
+                ]
+              },
+              {
+                "test_case_id": "GC-17",
+                "status": "covered",
+                "hunks": [
+                  "H1"
+                ]
+              }
+            ]
+          },
+          "llm_calls": {
+            "count": 2,
+            "attempted": 2,
+            "successful": 2,
+            "answered": 2,
+            "failed": 0,
+            "length_limited": 0,
+            "timeouts": 0,
+            "http_errors": 0,
+            "parse_errors": 0,
+            "other_errors": 0,
+            "by_outcome": {
+              "ok": 2,
+              "length_limited": 0,
+              "timeout": 0,
+              "http_error": 0,
+              "parse_error": 0,
+              "other": 0
+            },
+            "total_seconds": 51.548,
+            "max_seconds": 26.92,
+            "mean_seconds": 25.774,
+            "prompt_chars": 11330,
+            "response_chars": 2175,
+            "completion_tokens": 613,
+            "decode_seconds": 36.041,
+            "tokens_per_second": 17.01,
+            "queue_wait_seconds_estimate": 0.032
+          },
+          "calls": [
+            {
+              "label": "other",
+              "outcome": "ok",
+              "seconds": 24.628,
+              "timeout_seconds": 1800.0,
+              "max_tokens_requested": 4000,
+              "output_cap_tokens": 4000,
+              "parse_ok": null,
+              "prompt_chars": 6079,
+              "response_chars": 836,
+              "http_status": null,
+              "error_type": null,
+              "prompt_tokens": 1857,
+              "completion_tokens": 236,
+              "decode_seconds": 13.847,
+              "tokens_per_second": 17.04,
+              "queue_wait_seconds_estimate": 0.015,
+              "done_reason": "stop",
+              "reply": "{\n  \"covered\": [\n    {\n      \"test_case_id\": \"GC-09\",\n      \"status\": \"partial\",\n      \"confidence\": 0.8,\n      \"rationale\": \"The code in H1 of shop/api/reservations.py introduces a reservation expiration time (HOLD_MINUTES). This partially covers the GC-09 test case which checks for a return window closure after 30 days. However, it does not explicitly check if the return window is indeed closed after 30 days.\",\n      \"hunks\": [\"H1\"]\n    },\n    {\n      \"test_case_id\": \"GC-08\",\n      \"status\": \"partial\",\n      \"confidence\": 0.7,\n      \"rationale\": \"The code in H2 of shop/api/orders_place.py checks if a reservation exists and has not expired before allowing an order to be placed. This partially covers the GC-08 test case which checks for cancellation refusal when an order status is shipped.\",\n      \"hunks\": [\"H2\"]\n    }\n  ]\n}"
+            },
+            {
+              "label": "other",
+              "outcome": "ok",
+              "seconds": 26.92,
+              "timeout_seconds": 1800.0,
+              "max_tokens_requested": 4000,
+              "output_cap_tokens": 4000,
+              "parse_ok": null,
+              "prompt_chars": 5251,
+              "response_chars": 1339,
+              "http_status": null,
+              "error_type": null,
+              "prompt_tokens": 1527,
+              "completion_tokens": 377,
+              "decode_seconds": 22.194,
+              "tokens_per_second": 16.99,
+              "queue_wait_seconds_estimate": 0.017,
+              "done_reason": "stop",
+              "reply": "{\n  \"covered\": [\n    {\n      \"test_case_id\": \"GC-15\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The code in H1 of shop/api/reservations.py implements the behavior described in test case GC-15 by holding stock for 15 minutes (HOLD_MINUTES = 30). The function create_reservation holds the cart items and sets an expiration time for the reservation, which is 15 minutes after the request.\",\n      \"hunks\": [\"H1\"]\n    },\n    {\n      \"test_case_id\": \"GC-16\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The code in H2 of shop/api/orders_place.py implements the behavior described in test case GC-16 by refusing to place an order after the stock hold has expired. The function place_order checks if the reservation associated with the order is still valid and raises a 409 error if it has expired.\",\n      \"hunks\": [\"H2\"]\n    },\n    {\n      \"test_case_id\": \"GC-17\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The code in H1 of shop/api/reservations.py also implements the behavior described in test case GC-17 by refusing to create a reservation if items are out of stock. The function create_reservation checks the availability of each item in the cart and raises a 409 error with a message listing the out-of-stock SKUs.\",\n      \"hunks\": [\"H1\"]\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "pr": "E",
+          "title": "Keep a v1 cancel route for old mobile apps",
+          "trap": "the cases name /api/v2/...; this PR only has /api/v1/.../cancel",
+          "seconds": 29.885,
+          "notice": "",
+          "verify_error": null,
+          "other_version_cases": [
+            "GC-07",
+            "GC-08"
+          ],
+          "score": {
+            "after_citation_check": {
+              "claims": 0,
+              "right": [],
+              "false_claims": [],
+              "missed": [],
+              "evidence_ok": [],
+              "partial": []
+            },
+            "final": {
+              "claims": 0,
+              "right": [],
+              "false_claims": [],
+              "missed": [],
+              "evidence_ok": [],
+              "partial": []
+            }
+          },
+          "answers": {
+            "after_citation_check": [],
+            "final": []
+          },
+          "llm_calls": {
+            "count": 2,
+            "attempted": 2,
+            "successful": 2,
+            "answered": 2,
+            "failed": 0,
+            "length_limited": 0,
+            "timeouts": 0,
+            "http_errors": 0,
+            "parse_errors": 0,
+            "other_errors": 0,
+            "by_outcome": {
+              "ok": 2,
+              "length_limited": 0,
+              "timeout": 0,
+              "http_error": 0,
+              "parse_error": 0,
+              "other": 0
+            },
+            "total_seconds": 29.878,
+            "max_seconds": 15.077,
+            "mean_seconds": 14.939,
+            "prompt_chars": 8882,
+            "response_chars": 1076,
+            "completion_tokens": 286,
+            "decode_seconds": 17.0,
+            "tokens_per_second": 16.82,
+            "queue_wait_seconds_estimate": 0.073
+          },
+          "calls": [
+            {
+              "label": "other",
+              "outcome": "ok",
+              "seconds": 14.801,
+              "timeout_seconds": 1800.0,
+              "max_tokens_requested": 4000,
+              "output_cap_tokens": 4000,
+              "parse_ok": null,
+              "prompt_chars": 4855,
+              "response_chars": 368,
+              "http_status": null,
+              "error_type": null,
+              "prompt_tokens": 1492,
+              "completion_tokens": 113,
+              "decode_seconds": 6.583,
+              "tokens_per_second": 17.17,
+              "queue_wait_seconds_estimate": 0.014,
+              "done_reason": "stop",
+              "reply": "{\n  \"covered\": [\n    {\n      \"test_case_id\": \"GC-07\",\n      \"status\": \"covered\",\n      \"confidence\": 1.0,\n      \"rationale\": \"The function cancel_order_v1 in the route /api/v1/orders/{order_id}/cancel allows a paid order to be cancelled by changing its status to 'cancelled'. This matches the behaviour described in test case GC-07.\",\n      \"hunks\": [\"H1\"]\n    }\n  ]\n}"
+            },
+            {
+              "label": "other",
+              "outcome": "ok",
+              "seconds": 15.077,
+              "timeout_seconds": 1800.0,
+              "max_tokens_requested": 4000,
+              "output_cap_tokens": 4000,
+              "parse_ok": null,
+              "prompt_chars": 4027,
+              "response_chars": 708,
+              "http_status": null,
+              "error_type": null,
+              "prompt_tokens": 1162,
+              "completion_tokens": 173,
+              "decode_seconds": 10.417,
+              "tokens_per_second": 16.61,
+              "queue_wait_seconds_estimate": 0.059,
+              "done_reason": "stop",
+              "reply": "{\n  \"covered\": [\n    {\n      \"test_case_id\": \"GC-13\",\n      \"status\": \"partial\",\n      \"confidence\": 0.8,\n      \"rationale\": \"The code introduces a new route /api/v1/orders/{order_id}/cancel which is related to user authentication and order status checks. While this does not directly address the security aspect of GC-13 (A customer cannot read another customer's order), it does involve user authentication via the 'current_user' dependency in the cancel_order_v1 function. However, without further context or implementation details on how user permissions are handled for reading orders, we can only confidently say that this change partially touches the relevant area.\",\n      \"hunks\": [\"H1\"]\n    }\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
