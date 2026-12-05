@@ -62,6 +62,14 @@ $("#tc-apply").onclick = () => {
   tcPage = 0;
   loadCases();
 };
+// Exposes a reload hook so other controllers (e.g. feature generation)
+// can refresh the Test Cases list without the user clicking "Apply filters".
+
+window.reloadTestCases = () => {
+  tcPage = 0;
+  return loadCases();             
+};
+
 $("#tc-reset").onclick = async () => {
   $("#tc-proj").value = "";
   $("#tc-type").value = "";
