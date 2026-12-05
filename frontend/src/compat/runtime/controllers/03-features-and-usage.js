@@ -766,8 +766,12 @@ function watchGen(jobId, fid) {
           `Generation complete — ${res.cases_new || 0} new, ${res.cases_reused || 0} reused test cases.`,
         );
       if (fid) openFeature(fid);
-    }
-  });
+
+      // Fix: auto-refresh Test Cases list after generation (previously empty until "Apply filters" was clicked)
+      if (j.status !== "failed") window.reloadTestCases?.();
+
+    } // <-- already in your file, don't add another
+  }); // <-- already in your file, don't add another
 }
 // Shows a live loader inside the feature detail while a generation job runs, so the
 // user isn't left staring at the old/carried cases wondering if anything happened.
