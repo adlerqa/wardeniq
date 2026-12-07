@@ -18,6 +18,14 @@ name: Publish Docker image
 # see issue #269. Publishing the release still builds the images when the
 # tag-push event is ever lost again.
 #
+# Two guards keep the safety net from doing harm:
+#   - The tag run and the release run for the same ref are serialized through
+#     one concurrency group, so they never build the same tags at the same time.
+#   - A release run first checks whether the version image is already on
+#     Docker Hub (`docker buildx imagetools inspect`) and skips the whole build
+#     when it is, so publishing a release for an older tag never rebuilds it or
+#     moves `latest` back to it.
+#
 # Requires two repo secrets (Settings -> Secrets and variables -> Actions):
 #   DOCKERHUB_USERNAME  - your Docker Hub username (e.g. adlerqa)
 #   DOCKERHUB_TOKEN     - a Docker Hub access token (Account Settings -> Security),
@@ -38,6 +46,12 @@ on:
 jobs:
   build-and-push:
     runs-on: ubuntu-latest
+    # Serialize the tag-push run and the release run for the same ref: the tag
+    # push normally fires first, and the release run must not build the same
+    # tags concurrently (or move `latest` after the tag run already published).
+    concurrency:
+      group: docker-publish-${{ github.ref }}
+      cancel-in-progress: false
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -48,14 +62,34 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
+      # Safety-net gate: the release run only exists to cover a lost tag-push
+      # event, so skip the build when this version is already on Docker Hub.
+      # Runs only for `release` events; for other events `skip` stays unset
+      # and the gated steps below run (their `if` treats unset as not skipped).
+      - name: Check if image already published
+        id: published
+        if: github.event_name == 'release'
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          if docker buildx imagetools inspect "adlerqa/wardeniq:${version}" > /dev/null 2>&1; then
+            echo "Image adlerqa/wardeniq:${version} already exists, skipping build."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Image adlerqa/wardeniq:${version} not found, building."
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Set up QEMU (for cross-arch builds)
+        if: steps.published.outputs.skip != 'true'
         uses: docker/setup-qemu-action@v3
 
       - name: Set up Docker Buildx
+        if: steps.published.outputs.skip != 'true'
         uses: docker/setup-buildx-action@v3
 
       - name: Determine tags
         id: meta
+        if: steps.published.outputs.skip != 'true'
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo "tags=adlerqa/wardeniq:${{ github.event.inputs.tag }}" >> "$GITHUB_OUTPUT"
@@ -65,6 +99,7 @@ jobs:
           fi
 
       - name: Build and push
+        if: steps.published.outputs.skip != 'true'
         uses: docker/build-push-action@v6
         with:
           context: .
