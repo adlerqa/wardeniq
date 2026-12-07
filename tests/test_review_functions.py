@@ -380,6 +380,17 @@ class TestDiffVersions:
         assert "c2" in out["keep"]
         assert [r["id"] for r in out["retire"]] == ["c1"]
 
+    def test_retire_wins_when_id_is_listed_in_both(self):
+        prev = [{"id": "c1", "title": "A", "type": "functional", "steps": []},
+                {"id": "c2", "title": "B", "type": "functional", "steps": []}]
+        llm = FakeLLM(response={
+            "keep": ["c1", "c2", "c2"],
+            "retire": [{"id": "c1", "reason": "removed in v2"},
+                       {"id": "c1", "reason": "duplicate"}]})
+        out = cov.diff_versions(llm, "old", "new", prev)
+        assert out["keep"] == ["c2"]
+        assert out["retire"] == [{"id": "c1", "reason": "removed in v2"}]
+
     def test_llm_error_keeps_everything(self):
         prev = [{"id": "c1", "title": "A", "type": "functional", "steps": []}]
         llm = FakeLLM(raise_exc=RuntimeError("down"))
