@@ -2,6 +2,11 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
+import { Linter } from "eslint";
+import { JSDOM } from "jsdom";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { createServer } from "vite";
 
 const source = readFileSync(
   new URL("../src/compat/runtime/RuntimeBridge.jsx", import.meta.url),
@@ -27,7 +32,7 @@ const loaderSource = source
     (_, path) => `() => __loadController(${JSON.stringify(path)})`,
   )
   .split("/**\n * Compatibility bridge")[0]
-  .concat("\nglobalThis.testLoadRuntime = loadRuntime;\nglobalThis.testLoadRuntimeView = loadRuntimeView;");
+  .concat("\nglobalThis.testLoadRuntime = loadRuntime;\nglobalThis.testLoadRuntimeView = loadRuntimeView;\nglobalThis.testViewNames = Object.keys(runtimeViewGroups);\nglobalThis.testLoadRuntimeGroup = loadRuntimeGroup;\nglobalThis.testGroupNames = Object.keys(runtimeGroupImports);");
 
 function harness({
   ready = false,
@@ -63,12 +68,432 @@ function harness({
   return {
     loadRuntime: context.testLoadRuntime,
     loadRuntimeView: context.testLoadRuntimeView,
+    viewNames: context.testViewNames,
+    loadRuntimeGroup: context.testLoadRuntimeGroup,
+    groupNames: context.testGroupNames,
     requestedFiles,
     scripts,
     window,
     document,
   };
 }
+
+function globalMember(node) {
+  if (
+    node?.type !== "MemberExpression" ||
+    node.object.type !== "Identifier" ||
+    !["window", "globalThis"].includes(node.object.name)
+  ) return null;
+  return node.computed
+    ? (node.property.type === "Literal" ? node.property.value : null)
+    : node.property.name;
+}
+
+function controllerDependencies(text) {
+  let result;
+  const linter = new Linter();
+  linter.defineRule("dependencies", {
+    create(context) {
+      const calls = [];
+      const assignments = [];
+      const members = [];
+      const strings = [];
+      return {
+        CallExpression(node) { calls.push(node); },
+        AssignmentExpression(node) { assignments.push(node); },
+        MemberExpression(node) { members.push(node); },
+        Literal(node) { if (typeof node.value === "string") strings.push(node.value); },
+        TemplateElement(node) { strings.push(node.value.raw); },
+        "Program:exit"() {
+          const scopes = context.getSourceCode().scopeManager.scopes;
+          const references = new Map(scopes.flatMap((scope) =>
+            scope.references.map((reference) => [reference.identifier, reference]),
+          ));
+          const globals = scopes[0].variables;
+          const isGlobalObject = (node) => {
+            const variable = references.get(node)?.resolved;
+            return !variable || (variable.scope.type === "global" && !variable.defs.length);
+          };
+          const definitions = new Set(
+            globals.filter((variable) => variable.defs.length).map((variable) => variable.name),
+          );
+          for (const assignment of assignments) {
+            const name = globalMember(assignment.left);
+            if (name && isGlobalObject(assignment.left.object) &&
+                /FunctionExpression$/.test(assignment.right.type)) definitions.add(name);
+          }
+          result = {
+            definitions,
+            references,
+            globalMembers: new Set(members.filter((node) =>
+              globalMember(node) && isGlobalObject(node.object),
+            )),
+            domLookups: new Set(calls.filter((node) =>
+              node.callee.type === "Identifier" && node.callee.name === "$" &&
+              (!references.get(node.callee)?.resolved ||
+                references.get(node.callee).resolved.scope.type === "global"),
+            )),
+            functions: new Map(globals.flatMap((variable) => variable.defs.flatMap((definition) => {
+              const node = definition.node.type === "VariableDeclarator"
+                ? definition.node.init : definition.node;
+              return node && /Function/.test(node.type) ? [[variable.name, node]] : [];
+            }))),
+            escaped: new Set([
+              ...[...references.values()].filter((reference) =>
+                reference.isRead() &&
+                (!reference.resolved || reference.resolved.scope.type === "global") &&
+                !(reference.identifier.parent.type === "CallExpression" &&
+                  reference.identifier.parent.callee === reference.identifier),
+              ).map((reference) => reference.identifier.name),
+              ...members.filter((node) =>
+                isGlobalObject(node.object) &&
+                !(node.parent.type === "CallExpression" && node.parent.callee === node) &&
+                !(node.parent.type === "AssignmentExpression" && node.parent.left === node),
+              ).map(globalMember).filter(Boolean),
+            ]),
+            strings,
+            writes: new Set(assignments.filter((node) =>
+              globalMember(node.left) && isGlobalObject(node.left.object),
+            ).map((node) => globalMember(node.left))),
+            loads: new Set(calls.filter((node) =>
+              node.callee.type === "Identifier" &&
+              ["loadViewRuntime", "navigateTo"].includes(node.callee.name) &&
+              (!references.get(node.callee)?.resolved ||
+                references.get(node.callee).resolved.scope.type === "global"),
+            )),
+            calls: calls.flatMap((node) => {
+              const name = node.callee.type === "Identifier"
+                ? node.callee.name : globalMember(node.callee);
+              if (!name) return [];
+              if (node.callee.type === "MemberExpression" && !isGlobalObject(node.callee.object)) return [];
+              const variable = references.get(node.callee)?.resolved;
+              if (variable && variable.scope.type !== "global") return [];
+              if (variable && !variable.defs.length) return [];
+              if (node.callee.type === "MemberExpression" &&
+                  globals.some((v) => v.name === name && !v.defs.length)) return [];
+              return [{ name, node }];
+            }),
+          };
+        },
+      };
+    },
+  });
+  const messages = linter.verify(text, {
+    parserOptions: { ecmaVersion: "latest", sourceType: "script" },
+    env: { browser: true, es2022: true },
+    rules: { dependencies: "error" },
+  }, { allowInlineConfig: false });
+  assert.deepEqual(messages, [], "Controller dependency analysis must parse every file");
+  return result;
+}
+
+function successfulViews(node, truthy, analysis) {
+  if (node.type === "UnaryExpression" && node.operator === "!") {
+    return successfulViews(node.argument, !truthy, analysis);
+  }
+  if (node.type === "LogicalExpression" &&
+      ((node.operator === "&&" && truthy) || (node.operator === "||" && !truthy))) {
+    return [...successfulViews(node.left, truthy, analysis), ...successfulViews(node.right, truthy, analysis)];
+  }
+  if (truthy && node.type === "AwaitExpression" && analysis.loads.has(node.argument) &&
+      ["Literal", "Identifier"].includes(node.argument.arguments[0]?.type)) {
+    const argument = node.argument.arguments[0];
+    const binding = analysis.references.get(argument)?.resolved;
+    if (argument.type === "Identifier" && binding?.references.some((reference) => reference.isWrite())) {
+      return [];
+    }
+    return [argument.type === "Literal" ? argument.value : {
+      parameter: binding || argument.name,
+    }];
+  }
+  return [];
+}
+
+function exits(node) {
+  return ["ReturnStatement", "ThrowStatement"].includes(node.type) ||
+    (node.type === "BlockStatement" && node.body.length > 0 && exits(node.body.at(-1)));
+}
+
+function guardedViews(node, analysis) {
+  const views = new Set();
+  const bindings = new Map();
+  for (let child = node, parent = node.parent; parent; child = parent, parent = parent.parent) {
+    if (/Function/.test(parent.type)) break;
+    if (parent.type === "IfStatement" && child !== parent.test) {
+      successfulViews(parent.test, child === parent.consequent, analysis).forEach((view) => views.add(view));
+      const test = parent.test;
+      if (test.type === "BinaryExpression" &&
+          (child === parent.consequent ? ["===", "=="] : ["!==", "!="]).includes(test.operator)) {
+        const [identifier, value] = test.left.type === "Identifier"
+          ? [test.left, test.right] : [test.right, test.left];
+        if (identifier.type === "Identifier" && value.type === "Literal") {
+          bindings.set(analysis.references.get(identifier)?.resolved || identifier.name, value.value);
+        }
+      }
+    }
+    if (parent.type === "LogicalExpression" && ["&&", "||"].includes(parent.operator) && child === parent.right) {
+      successfulViews(parent.left, parent.operator === "&&", analysis).forEach((view) => views.add(view));
+    }
+    if (parent.type === "BlockStatement") {
+      for (const previous of parent.body.slice(0, parent.body.indexOf(child))) {
+        if (previous.type === "IfStatement" && exits(previous.consequent) && !previous.alternate) {
+          successfulViews(previous.test, false, analysis).forEach((view) => views.add(view));
+        }
+      }
+    }
+  }
+  return new Set([...views].flatMap((view) =>
+    typeof view === "string" ? [view] : bindings.has(view.parameter) ? [bindings.get(view.parameter)] : [],
+  ));
+}
+
+function truthyGlobals(node, globalMembers) {
+  if (node.type === "LogicalExpression" && node.operator === "&&") {
+    return [...truthyGlobals(node.left, globalMembers), ...truthyGlobals(node.right, globalMembers)];
+  }
+  const name = globalMembers.has(node) && globalMember(node);
+  return name ? [name] : [];
+}
+
+function executionContexts(analyses, viewFiles, elementViews = new Map(), groupFiles = {}) {
+  const functions = new Map();
+  const calls = Object.entries(analyses).flatMap(([file, analysis]) =>
+    analysis.calls.map((call) => ({ ...call, file })),
+  );
+  const globalMembers = new Set(Object.values(analyses).flatMap((analysis) => [...analysis.globalMembers]));
+  const domLookups = new Set(Object.values(analyses).flatMap((analysis) => [...analysis.domLookups]));
+  const filesForViews = (views) => new Set([...views].flatMap((view) => viewFiles[view] || []));
+  for (const analysis of Object.values(analyses)) {
+    for (const [name, node] of analysis.functions) {
+      // Only infer a function's context when all known uses are direct, guarded calls.
+      const pattern = new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\(`);
+      if (Object.values(analyses).some((other) =>
+        other.escaped.has(name) || other.strings.some((text) => pattern.test(text)),
+      )) continue;
+      const callers = calls.filter((call) => call.name === name);
+      if (!callers.length) continue;
+      const contexts = callers.map((call) =>
+        filesForViews(guardedViews(call.node, analyses[call.file])),
+      );
+      functions.set(node, new Set([...contexts[0]].filter((file) =>
+        contexts.every((context) => context.has(file)),
+      )));
+    }
+  }
+  const stateFiles = new Map();
+  for (const [file, analysis] of Object.entries(analyses)) {
+    for (const name of analysis.writes) {
+      const writers = Object.keys(analyses).filter((path) => analyses[path].writes.has(name));
+      if (writers.length === 1) {
+        stateFiles.set(name, Object.values(groupFiles).find((files) => files.includes(file)) || [file]);
+      }
+    }
+  }
+  return (node) => {
+    const files = new Set();
+    for (let child = node, parent = node.parent; parent; child = parent, parent = parent.parent) {
+      for (const file of functions.get(parent) || []) files.add(file);
+      if (parent.type === "IfStatement" && child === parent.consequent) {
+        for (const name of truthyGlobals(parent.test, globalMembers)) {
+          for (const file of stateFiles.get(name) || []) files.add(file);
+        }
+      }
+      if (/Function/.test(parent.type) && parent.parent?.type === "AssignmentExpression") {
+        const target = parent.parent.left;
+        if (parent.parent.right === parent && target.type === "MemberExpression" &&
+            !target.computed && /^on/.test(target.property.name) &&
+            domLookups.has(target.object) &&
+            target.object.arguments[0]?.type === "Literal") {
+          const view = elementViews.get(target.object.arguments[0].value);
+          for (const file of viewFiles[view] || []) files.add(file);
+        }
+      }
+    }
+    return files;
+  };
+}
+
+function missingDependencies(analyses, files, bootFiles, viewFiles, contextualFiles = () => []) {
+  const available = new Set([...bootFiles, ...files].flatMap((file) =>
+    [...analyses[file].definitions],
+  ));
+  return files.flatMap((file) => analyses[file].calls.flatMap(({ name, node }) => {
+    if (available.has(name)) return [];
+    const guardedFiles = [
+      ...[...guardedViews(node, analyses[file])].flatMap((view) => viewFiles[view] || []),
+      ...contextualFiles(node),
+    ];
+    if (guardedFiles.some((path) => analyses[path].definitions.has(name))) return [];
+    const owners = Object.keys(analyses).filter((path) => analyses[path].definitions.has(name));
+    return [`${file}:${node.loc.start.line}: ${name} requires ${owners.join(", ") || "an unknown definition"}`];
+  }));
+}
+
+async function runtimeLayout() {
+  const initial = harness();
+  await initial.loadRuntime();
+  const bootFiles = initial.requestedFiles;
+  const groupFiles = {};
+  for (const group of initial.groupNames) {
+    const h = harness();
+    await h.loadRuntimeGroup(group);
+    groupFiles[group] = h.requestedFiles;
+  }
+  const viewFiles = {};
+  for (const view of initial.viewNames) {
+    const h = harness();
+    await h.loadRuntime();
+    await h.loadRuntimeView(view);
+    viewFiles[view] = h.requestedFiles.filter((file) => !bootFiles.includes(file));
+  }
+  return { bootFiles, viewFiles, groupFiles };
+}
+
+async function renderedElementViews() {
+  const vite = await createServer({
+    configFile: "./vite.config.js",
+    appType: "custom",
+    optimizeDeps: { noDiscovery: true },
+    server: { middlewareMode: true, hmr: false },
+  });
+  try {
+    const { default: ApplicationFrame } = await vite.ssrLoadModule("/src/layouts/ApplicationFrame.jsx");
+    const dom = new JSDOM(renderToStaticMarkup(createElement(ApplicationFrame)));
+    try {
+      return new Map([...dom.window.document.querySelectorAll(".view [id]")].map((element) =>
+        [`#${element.id}`, element.closest(".view").id.replace(/^view-/, "")],
+      ));
+    } finally {
+      dom.window.close();
+    }
+  } finally {
+    await vite.close();
+  }
+}
+
+// Check executable calls, not generated handler strings or computed function names.
+test("every view's function calls are defined in boot or its loaded groups", async () => {
+  const { bootFiles, viewFiles, groupFiles } = await runtimeLayout();
+  const analyses = Object.fromEntries(Object.entries(controllerSources).map(([file, text]) =>
+    [file, controllerDependencies(text)],
+  ));
+  const contextualFiles = executionContexts(analyses, viewFiles, await renderedElementViews(), groupFiles);
+  const failures = Object.entries(viewFiles).flatMap(([view, files]) =>
+    missingDependencies(analyses, files, bootFiles, viewFiles, contextualFiles).map((failure) => `${view}: ${failure}`),
+  );
+  assert.deepEqual(failures, [], "Unguarded cross-group runtime calls");
+});
+
+test("dependency analysis respects local scope and requires a successful matching view load", () => {
+  const analyses = {
+    boot: controllerDependencies("function shared() {} async function loadViewRuntime() {}"),
+    other: controllerDependencies("window.remote = () => {};"),
+  };
+  function check(text) {
+    analyses.view = controllerDependencies(text);
+    return missingDependencies(analyses, ["view"], ["boot"], { other: ["other"], wrong: [] });
+  }
+  assert.deepEqual(check(`
+    const local = () => {};
+    function run(remote, window) { remote(); window.remote(); local(); shared(); setTimeout(local); }
+    window.own = () => {};
+    window.own();
+  `), []);
+  assert.equal(check("function run() { remote(); }").length, 1);
+  assert.equal(check("window.remote();").length, 1);
+  assert.deepEqual(check('async function run() { if (await loadViewRuntime("other")) remote(); }'), []);
+  assert.deepEqual(check('async function run() { if (!(await loadViewRuntime("other"))) return; remote(); }'), []);
+  for (const text of [
+    'async function run() { if (!(await loadViewRuntime("wrong"))) return; remote(); }',
+    'async function run() { await loadViewRuntime("other"); remote(); }',
+    'async function run() { if (await loadViewRuntime("other")) {} remote(); }',
+    'async function run() { if (!await loadViewRuntime("other")) remote(); }',
+    'async function run() { if (loadViewRuntime("other")) remote(); }',
+    'async function run(loadViewRuntime) { if (await loadViewRuntime("other")) remote(); }',
+  ]) assert.equal(check(text).length, 1, text);
+});
+
+test("initializer context requires every caller to have loaded the same view", () => {
+  const router = `async function navigateTo(v) {
+    if (!(await loadViewRuntime(v))) return;
+    if (v === "target") initialize();
+  }`;
+  function check(dispatch = router, body = "remote();") {
+    const analyses = {
+      boot: controllerDependencies("async function loadViewRuntime() {}"),
+      router: controllerDependencies(dispatch),
+      view: controllerDependencies(`function initialize() { ${body} }`),
+      target: controllerDependencies("window.remote = () => {};"),
+      elsewhere: controllerDependencies("function misplaced() {}"),
+    };
+    const views = { active: ["view"], target: ["view", "target"] };
+    return missingDependencies(analyses, ["view"], ["boot", "router"], views,
+      executionContexts(analyses, views));
+  }
+  assert.deepEqual(check(), []);
+  assert.equal(check(router.replace("if (!(await loadViewRuntime(v))) return;", "")).length, 1);
+  assert.equal(check(`${router}\nfunction unguarded() { initialize(); }`).length, 1);
+  assert.equal(check(router, "remote(); misplaced();").length, 1);
+  assert.equal(check(`${router}\nconst callback = initialize;`).length, 1);
+  assert.equal(check(`async function navigateTo(v) {
+    if (!(await loadViewRuntime(v))) return;
+    { const v = "target"; if (v === "target") initialize(); }
+  }`).length, 1);
+  assert.equal(check(`async function navigateTo(v) {
+    if (!(await loadViewRuntime(v))) return;
+    v = "target";
+    if (v === "target") initialize();
+  }`).length, 1);
+});
+
+test("DOM callbacks and guarded runtime state prove only their own group's availability", () => {
+  function check(text, extraSources = {}) {
+    const analyses = Object.fromEntries(Object.entries({
+      boot: "const $ = () => {};",
+      view: text,
+      target: "window.activeContext = true; window.remote = () => {};",
+      peer: "function fromPeer() {}",
+      elsewhere: "function misplaced() {}",
+      ...extraSources,
+    }).map(([file, value]) => [file, controllerDependencies(value)]));
+    const views = { active: ["view"], target: ["target", "peer"] };
+    const contexts = executionContexts(analyses, views,
+      new Map([["#target-input", "target"]]), { target: ["target", "peer"] });
+    return missingDependencies(analyses, ["view"], ["boot"], views, contexts);
+  }
+  assert.deepEqual(check('$("#target-input").onchange = () => remote();'), []);
+  assert.equal(check('$("#unknown-input").onchange = () => remote();').length, 1);
+  assert.equal(check('$("#target-input").onchange = () => { remote(); misplaced(); };').length, 1);
+  assert.equal(check('function bind($) { $("#target-input").onchange = () => remote(); }').length, 1);
+  assert.deepEqual(check("function refresh() { if (window.activeContext) { remote(); fromPeer(); } }"), []);
+  assert.equal(check("function refresh() { remote(); }").length, 1);
+  assert.equal(check("function refresh() { if (!window.activeContext) remote(); }").length, 1);
+  assert.equal(check("function refresh(window) { if (window.activeContext) remote(); }").length, 1);
+  assert.equal(check("function refresh() { if (window.activeContext) remote(); }",
+    { otherWriter: "window.activeContext = true;" }).length, 1);
+});
+
+test("the dependency gate rejects moving the shared confirmation helper out of boot", async () => {
+  const { bootFiles, viewFiles, groupFiles } = await runtimeLayout();
+  const coreFile = "./controllers/00-core.js?raw";
+  const casesFile = "./controllers/04-test-cases.js?raw";
+  const core = controllerSources[coreFile];
+  const start = core.indexOf("function openCaseConfirmation(");
+  const end = core.indexOf("function uiConfirm(", start);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+  const misplaced = {
+    ...controllerSources,
+    [coreFile]: core.slice(0, start) + core.slice(end),
+    [casesFile]: core.slice(start, end) + controllerSources[casesFile],
+  };
+  const analyses = Object.fromEntries(Object.entries(misplaced).map(([file, text]) =>
+    [file, controllerDependencies(text)],
+  ));
+  const contextualFiles = executionContexts(analyses, viewFiles, await renderedElementViews(), groupFiles);
+  const failures = missingDependencies(analyses, viewFiles.projects, bootFiles, viewFiles, contextualFiles);
+  assert.equal(failures.filter((failure) => failure.includes("openCaseConfirmation")).length, 2);
+});
 
 test("loads only boot controllers in one classic script at startup", async () => {
   const importedFiles = Array.from(
