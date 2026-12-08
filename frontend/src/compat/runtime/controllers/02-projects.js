@@ -136,7 +136,7 @@ function showProjectDetail() {
 window.openProjectFeatures = async (pid) => {
   currentProject = pid;
   currentFeature = null;
-  navigateTo("features");
+  if (!(await navigateTo("features"))) return;
   await loadFeatures();
   showFeatureList();
 };
@@ -189,14 +189,14 @@ document.addEventListener("keydown", (e) => {
 if ($("#project-detail-back"))
   $("#project-detail-back").onclick = () => showProjectList();
 if ($("#proj-features-btn"))
-  $("#proj-features-btn").onclick = () => {
+  $("#proj-features-btn").onclick = async () => {
     currentFeature = null;
-    navigateTo("features");
+    if (!(await navigateTo("features"))) return;
     showFeatureList();
   };
 if ($("#features-back-project"))
-  $("#features-back-project").onclick = () => {
-    navigateTo("projects");
+  $("#features-back-project").onclick = async () => {
+    if (!(await navigateTo("projects"))) return;
     showProjectList();
     loadProjects();
   };
@@ -1004,6 +1004,9 @@ async function loadRepos() {
 
 window.gotoAnalyze = async (rid, pid) => {
   currentProject = pid;
+
+  if (!(await loadViewRuntime("cycles"))) return;
+
   document
     .querySelectorAll("nav button")
     .forEach((x) => x.classList.toggle("active", x.dataset.view === "cycles"));
@@ -1030,6 +1033,7 @@ window.gotoAnalyze = async (rid, pid) => {
       JSON.stringify({ view: "cycles", project: pid, feature: currentFeature }),
     );
   } catch (e) {}
+
   await loadProjects();
   if ($("#cyc-proj")) $("#cyc-proj").value = pid;
   await loadCycleRepos();

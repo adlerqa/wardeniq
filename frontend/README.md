@@ -34,19 +34,14 @@ Key rules:
 
 ## Compatibility runtime loading
 
-All 18 compatibility controllers are bundled eagerly, then combined in filename
-order into one classic script to preserve their shared global scope. The bridge
-shares pending initialization and guards against duplicate injection, including
-React StrictMode effect replays. If script creation or insertion fails, the bridge
-logs the error and displays a Retry action above the login screen. Retry is
-disabled while an attempt is pending; success dismisses the error, and another
-failure leaves Retry available. There are no automatic retries.
+The compatibility controllers are loaded as dynamic `?raw` groups. Core,
+authentication, and boot load at startup; navigation loads and caches the groups
+needed for each screen. Each group is injected as a classic script in dependency
+order to preserve the shared global scope.
 
-This recovery handles caught initialization failures only. It cannot recover an
-eager-import or entry-bundle download failure, and successful insertion does not
-guarantee error-free controller execution.
-
-Controllers are not fetched separately or deferred until a screen opens. This
-avoids startup request fan-out and separate-chunk compression overhead rather than
-optimizing the main-chunk size. Production sourcemaps are disabled independently
-of this loading strategy; Vite's large-chunk warning may still appear.
+The bridge shares pending initialization and guards against duplicate injection,
+including React StrictMode effect replays. A boot failure is logged and shows a
+Retry action; a screen load failure is logged and reported through a toast, and
+the screen can be retried by opening it again. Successful insertion does not
+guarantee error-free controller execution. Production sourcemaps are disabled
+independently of this loading strategy.

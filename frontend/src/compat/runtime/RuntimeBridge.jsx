@@ -1,60 +1,103 @@
 import { useEffect, useRef, useState } from "react";
 
-import chunk00 from "./controllers/00-core.js?raw";
-import chunk01 from "./controllers/01-dashboard.js?raw";
-import chunk02 from "./controllers/02-projects.js?raw";
-import chunk03 from "./controllers/03-features-and-usage.js?raw";
-import chunk04 from "./controllers/04-test-cases.js?raw";
-import chunk05 from "./controllers/05-step-workflows.js?raw";
-import chunk06 from "./controllers/06-configuration.js?raw";
-import chunk07 from "./controllers/07-library-and-crud.js?raw";
-import chunk08 from "./controllers/08-code-analysis-and-cycles.js?raw";
-import chunk09 from "./controllers/09-mind-map-and-jobs.js?raw";
-import chunk10 from "./controllers/10-auth.js?raw";
-import chunk11 from "./controllers/11-users.js?raw";
-import chunk12 from "./controllers/12-validator.js?raw";
-import chunk13 from "./controllers/13-gap-analysis.js?raw";
-import chunk14 from "./controllers/14-test-plan.js?raw";
-import chunk15 from "./controllers/15-imports.js?raw";
-import chunk16 from "./controllers/16-boot.js?raw";
-import chunk17 from "./controllers/17-api-tokens.js?raw";
+const runtimeGroupImports = {
+  boot: [
+    () => import("./controllers/00-core.js?raw"),
+    () => import("./controllers/10-auth.js?raw"),
+    () => import("./controllers/16-boot.js?raw"),
+  ],
+  dashboard: [() => import("./controllers/01-dashboard.js?raw")],
+  projects: [() => import("./controllers/02-projects.js?raw")],
+  workspace: [
+    () => import("./controllers/03-features-and-usage.js?raw"),
+    () => import("./controllers/04-test-cases.js?raw"),
+    () => import("./controllers/05-step-workflows.js?raw"),
+    () => import("./controllers/07-library-and-crud.js?raw"),
+    () => import("./controllers/15-imports.js?raw"),
+  ],
+  configuration: [() => import("./controllers/06-configuration.js?raw")],
+  analysis: [() => import("./controllers/08-code-analysis-and-cycles.js?raw")],
+  mindmap: [() => import("./controllers/09-mind-map-and-jobs.js?raw")],
+  users: [() => import("./controllers/11-users.js?raw")],
+  validator: [() => import("./controllers/12-validator.js?raw")],
+  gap: [() => import("./controllers/13-gap-analysis.js?raw")],
+  testplan: [() => import("./controllers/14-test-plan.js?raw")],
+  tokens: [() => import("./controllers/17-api-tokens.js?raw")],
+};
 
-const runtimeChunks = [
-  chunk00, chunk01, chunk02, chunk03, chunk04, chunk05,
-  chunk06, chunk07, chunk08, chunk09, chunk10, chunk11,
-  chunk12, chunk13, chunk14, chunk15, chunk16, chunk17,
-];
+const runtimeViewGroups = {
+  dashboard: ["dashboard"],
+  projects: ["projects"],
+  features: ["projects", "workspace"],
+  cases: ["projects", "workspace"],
+  steps: ["workspace"],
+  cycles: ["projects", "workspace", "analysis", "mindmap"],
+  testcycles: ["projects", "workspace", "analysis", "mindmap"],
+  mindmap: ["projects", "workspace", "mindmap"],
+  develop: ["projects", "workspace", "mindmap"],
+  jobs: ["projects", "workspace", "mindmap"],
+  config: ["projects", "workspace", "configuration"],
+  users: ["users", "tokens"],
+  usage: ["workspace"],
+  validator: ["workspace", "validator"],
+  testplan: ["testplan"],
+  gap: ["workspace", "gap"],
+};
 
-let runtimeLoadPromise;
+const runtimeGroupLoadPromises = new Map();
+const runtimeLoadedGroups = new Set();
+let runtimeBootLoadPromise;
+
+function loadRuntimeGroup(group) {
+  if (runtimeLoadedGroups.has(group)) return Promise.resolve();
+  if (runtimeGroupLoadPromises.has(group)) return runtimeGroupLoadPromises.get(group);
+  const imports = runtimeGroupImports[group];
+  if (!imports) return Promise.reject(new Error(`Unknown runtime group: ${group}`));
+  const promise = Promise.all(imports.map((loadChunk) => loadChunk()))
+    .then((modules) => {
+      if (group === "boot" && window.__WARDENIQ_RUNTIME_READY__) return;
+      const script = document.createElement("script");
+      script.dataset.wardeniqRuntime = "compat";
+      script.dataset.wardeniqRuntimeGroup = group;
+      script.textContent = `${modules.map((module) => module.default).join("\n")}\n//# sourceURL=wardeniq-compat-${group}.js`;
+      document.body.appendChild(script);
+      runtimeLoadedGroups.add(group);
+    })
+    .catch((error) => {
+      runtimeGroupLoadPromises.delete(group);
+      throw error;
+    });
+  runtimeGroupLoadPromises.set(group, promise);
+  return promise;
+}
+
+async function loadRuntimeView(view) {
+  const groups = runtimeViewGroups[view];
+  if (!groups) throw new Error(`Unknown runtime view: ${view}`);
+  for (const group of groups) await loadRuntimeGroup(group);
+}
+
+window.__WARDENIQ_LOAD_RUNTIME_VIEW__ = loadRuntimeView;
 
 // Share the pending injection across effects, including StrictMode replays.
 function loadRuntime() {
   if (window.__WARDENIQ_RUNTIME_READY__) return Promise.resolve();
-  if (!runtimeLoadPromise) {
-    runtimeLoadPromise = Promise.resolve()
+  if (!runtimeBootLoadPromise) {
+    runtimeBootLoadPromise = loadRuntimeGroup("boot")
       .then(() => {
-        if (window.__WARDENIQ_RUNTIME_READY__) return;
-
-        // A classic script keeps the concatenated controllers in their shared global scope.
-        const script = document.createElement("script");
-        script.dataset.wardeniqRuntime = "compat";
-        script.textContent = `${runtimeChunks.join("\n")}\n//# sourceURL=wardeniq-compat-runtime.js`;
-        document.body.appendChild(script);
         window.__WARDENIQ_RUNTIME_READY__ = true;
       })
       .catch((error) => {
-        runtimeLoadPromise = undefined;
+        runtimeBootLoadPromise = undefined;
         throw error;
       });
   }
-  return runtimeLoadPromise;
+  return runtimeBootLoadPromise;
 }
 
 /**
  * Compatibility bridge for behavior that has not yet been migrated to React
- * state/hooks. Source is maintained in small domain controllers, then combined
- * in original order at runtime so the existing shared global contract remains
- * intact.
+ * state/hooks. Related controllers are loaded as classic scripts on navigation.
  */
 export default function RuntimeBridge() {
   const [attempt, setAttempt] = useState(0);
@@ -95,7 +138,6 @@ export default function RuntimeBridge() {
   }
 
   if (!failed) return null;
-
   return (
     <div
       role="alert"

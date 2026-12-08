@@ -42,11 +42,11 @@ async function startApp() {
   if (nav.project) currentProject = nav.project;
   if (nav.feature) currentFeature = nav.feature;
   if (await needsConfig()) {
-    navigateTo("config");
+    await navigateTo("config");
     return;
   }
   const hashView = (location.hash || "").replace(/^#/, "");
-  navigateTo(hashView || nav.view || "dashboard"); // restore last view, not always Dashboard
+  await navigateTo(hashView || nav.view || "dashboard"); // restore last view, not always Dashboard
 }
 // If the user arrived via an invitation LINK (/invite?token=… or ?token=…), resolve
 // the token, steer them through login-in-context, then straight to accept/decline.
@@ -89,7 +89,7 @@ async function handleInviteLink() {
       sessionStorage.removeItem("wq_invite_token");
     } catch (e) {}
     if (await maybeShowInvite()) return true;
-    startApp();
+    await startApp();
     return true;
   }
   // Not signed in (or as someone else): prompt login prefilled with the invited email.
@@ -106,7 +106,7 @@ async function handleInviteLink() {
   if (await handleInviteLink()) return;
   if (await checkAuth()) {
     if (await maybeShowInvite()) return;
-    startApp();
+    await startApp();
   }
 })();
 setInterval(() => {

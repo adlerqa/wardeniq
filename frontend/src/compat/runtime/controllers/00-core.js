@@ -547,6 +547,56 @@ function createRuntimeModal(labelledBy) {
   if (labelledBy) modal.setAttribute("aria-labelledby", labelledBy);
   return modal;
 }
+function openCaseConfirmation({
+  title,
+  copy,
+  summary,
+  confirmLabel,
+  danger = false,
+  onConfirm,
+  secondaryLabel = null,
+  onSecondary = null,
+}) {
+  $("#cc-title").textContent = title;
+  $("#cc-copy").textContent = copy;
+  // Only show the summary box when there's actual summary content — otherwise it
+  // renders as a stray empty input-looking box (role-change / delete confirmations).
+  $("#cc-summary").innerHTML = summary || "";
+  $("#cc-summary").style.display = summary ? "" : "none";
+  $("#cc-error").textContent = "";
+  $("#cc-confirm").textContent = confirmLabel;
+  $("#cc-confirm").className = danger ? "danger" : "go";
+  $("#cc-cancel").style.display = "";
+  $("#cc-cancel").textContent = "Cancel";
+  $("#cc-secondary").style.display = secondaryLabel ? "" : "none";
+  $("#cc-secondary").textContent = secondaryLabel || "";
+  $("#case-confirm").classList.add("show");
+  $("#cc-cancel").onclick = () => $("#case-confirm").classList.remove("show");
+  $("#cc-confirm").onclick = async () => {
+    try {
+      $("#cc-confirm").disabled = true;
+      await onConfirm();
+      $("#case-confirm").classList.remove("show");
+    } catch (e) {
+      $("#cc-error").textContent = e.message;
+    } finally {
+      $("#cc-confirm").disabled = false;
+    }
+  };
+  $("#cc-secondary").onclick = secondaryLabel
+    ? async () => {
+        try {
+          $("#cc-secondary").disabled = true;
+          await onSecondary();
+          $("#case-confirm").classList.remove("show");
+        } catch (e) {
+          $("#cc-error").textContent = e.message;
+        } finally {
+          $("#cc-secondary").disabled = false;
+        }
+      }
+    : null;
+}
 function uiConfirm(
   msg,
   title = "Confirm Action",
@@ -840,7 +890,21 @@ let ME = null;
 let ANALYSIS_IMPACTED = [];
 
 // ---- nav ----
-function navigateTo(v) {
+async function loadViewRuntime(v) {
+  try {
+    await window.__WARDENIQ_LOAD_RUNTIME_VIEW__(v);
+    return true;
+  } catch (error) {
+    console.error(`Failed to load the ${v} view runtime.`, error);
+    toast("WardenIQ could not load this screen. Try opening it again.", true);
+    return false;
+  }
+}
+
+let navigationSequence = 0;
+async function navigateTo(v) {
+  const sequence = ++navigationSequence;
+  if (!(await loadViewRuntime(v)) || sequence !== navigationSequence) return false;
   currentViewName = v;
   const sidebarView = ["features", "validator", "testplan"].includes(v)
     ? "projects"
@@ -906,6 +970,7 @@ function navigateTo(v) {
       }),
     );
   } catch (e) {}
+  return true;
 }
 document
   .querySelectorAll("nav button")
@@ -933,21 +998,21 @@ function getProjectName(projectId) {
   return "Project";
 }
 
-window.goToProjects = () => {
-  navigateTo("projects");
+window.goToProjects = async () => {
+  if (!(await navigateTo("projects"))) return;
   showProjectList();
   loadProjects();
 };
 
-window.goToProjectFeatures = () => {
+window.goToProjectFeatures = async () => {
   currentFeature = null;
-  navigateTo("features");
+  if (!(await navigateTo("features"))) return;
   showFeatureList();
 };
 
-window.goToFeatureWorkspace = () => {
+window.goToFeatureWorkspace = async () => {
   if (currentFeature) {
-    navigateTo("features");
+    if (!(await navigateTo("features"))) return;
     openFeature(currentFeature);
   }
 };
@@ -978,8 +1043,8 @@ function updateBackbar() {
     handler = () => showFeatureList();
   } else if (currentViewName === "features" && currentProject) {
     text = "Features";
-    handler = () => {
-      navigateTo("projects");
+    handler = async () => {
+      if (!(await navigateTo("projects"))) return;
       showProjectList();
       loadProjects();
     };
@@ -1065,16 +1130,16 @@ function updateBackbar() {
   }
 }
 
-window.clickBreadcrumb = function (stepId) {
+window.clickBreadcrumb = async function (stepId) {
   if (stepId === "projects") {
-    navigateTo("projects");
+    await navigateTo("projects");
   } else if (stepId === "features") {
     if (!currentProject) {
       toast("Please select a project first.");
       return;
     }
     currentFeature = null;
-    navigateTo("features");
+    await navigateTo("features");
   } else if (stepId === "workspace") {
     if (!currentProject) {
       toast("Please select a project first.");
@@ -1084,7 +1149,7 @@ window.clickBreadcrumb = function (stepId) {
       toast("Please select a feature first.");
       return;
     }
-    navigateTo("features");
+    await navigateTo("features");
   }
 };
 
