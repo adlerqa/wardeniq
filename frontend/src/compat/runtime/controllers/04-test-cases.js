@@ -1,15 +1,29 @@
 // ---- test cases view ----
-async function initCases() {
-  await loadProjects();
-  try {
-    const t = await api("/api/tags");
-    $("#tc-tag").innerHTML =
-      `<option value="">Any tag</option>` +
-      t.tags.map((x) => `<option>${esc(x)}</option>`).join("");
-  } catch (e) {}
-  // feature filter depends on project
-  await fillFeatFilter();
-  loadCases();
+// Share one in-flight initCases() run: navigateTo("cases") starts
+// initCases() without awaiting it while openFeatureTestCases() awaits a
+// second initCases() and then sets the filters. Each run rewrites the
+// filter selects via loadProjects()/fillFeatFilter(), so a first run
+// finishing last would reset them to "All projects"/"All features"
+// (adlerqa/wardeniq#170). Overlapping callers await the same run.
+let initCasesRun = null;
+function initCases() {
+  if (!initCasesRun) {
+    initCasesRun = (async () => {
+      await loadProjects();
+      try {
+        const t = await api("/api/tags");
+        $("#tc-tag").innerHTML =
+          `<option value="">Any tag</option>` +
+          t.tags.map((x) => `<option>${esc(x)}</option>`).join("");
+      } catch (e) {}
+      // feature filter depends on project
+      await fillFeatFilter();
+      loadCases();
+    })().finally(() => {
+      initCasesRun = null;
+    });
+  }
+  return initCasesRun;
 }
 async function fillFeatFilter() {
   try {
@@ -75,7 +89,15 @@ $("#tc-reset").onclick = async () => {
   $("#tc-feat").value = "";
   loadCases();
 };
+// Sequence guard for concurrent loadCases() calls: navigateTo("cases")
+// runs initCases() fire-and-forget while openFeatureTestCases() awaits a
+// second initCases() and then calls loadCases() again, so several fetches
+// can be in flight at once. A stale response must never paint over a
+// newer one (adlerqa/wardeniq#170: the list showed "0 matching test
+// cases" right after generation until Apply filters re-ran the load).
+let tcLoadSeq = 0;
 async function loadCases() {
+  const mySeq = ++tcLoadSeq;
   const qp = new URLSearchParams();
   const m = {
     project_id: $("#tc-proj").value,
@@ -95,6 +117,7 @@ async function loadCases() {
   skIn("#tc-list", skeleton.rows(8, "Loading test cases"));
   try {
     const r = await api("/api/test-cases?" + qp.toString());
+    if (mySeq !== tcLoadSeq) return; // a newer load started; discard this stale response
     $("#tc-list").innerHTML = r.items.length
       ? `<div class="testcase-list">` +
         caseListHeader("cases") +
@@ -143,6 +166,7 @@ async function loadCases() {
       }
     };
   } catch (e) {
+    if (mySeq !== tcLoadSeq) return; // a newer load started; do not paint the stale error
     $("#tc-list").innerHTML =
       `<div class="empty-state"><div class="empty-state-icon">!</div><h3>Couldn't load test cases</h3><p>${esc(e.message)}</p><button class="ghost" onclick="loadCases()">Retry</button></div>`;
   }
