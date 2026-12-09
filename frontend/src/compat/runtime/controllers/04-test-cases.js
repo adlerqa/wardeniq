@@ -1,15 +1,29 @@
 // ---- test cases view ----
-async function initCases() {
-  await loadProjects();
-  try {
-    const t = await api("/api/tags");
-    $("#tc-tag").innerHTML =
-      `<option value="">Any tag</option>` +
-      t.tags.map((x) => `<option>${esc(x)}</option>`).join("");
-  } catch (e) {}
-  // feature filter depends on project
-  await fillFeatFilter();
-  loadCases();
+// Share one in-flight initCases() run: navigateTo("cases") starts
+// initCases() without awaiting it while openFeatureTestCases() awaits a
+// second initCases() and then sets the filters. Each run rewrites the
+// filter selects via loadProjects()/fillFeatFilter(), so a first run
+// finishing last would reset them to "All projects"/"All features"
+// (adlerqa/wardeniq#170). Overlapping callers await the same run.
+let initCasesRun = null;
+function initCases() {
+  if (!initCasesRun) {
+    initCasesRun = (async () => {
+      await loadProjects();
+      try {
+        const t = await api("/api/tags");
+        $("#tc-tag").innerHTML =
+          `<option value="">Any tag</option>` +
+          t.tags.map((x) => `<option>${esc(x)}</option>`).join("");
+      } catch (e) {}
+      // feature filter depends on project
+      await fillFeatFilter();
+      loadCases();
+    })().finally(() => {
+      initCasesRun = null;
+    });
+  }
+  return initCasesRun;
 }
 async function fillFeatFilter() {
   try {
