@@ -1,0 +1,21 @@
+name: Documentation issue
+description: Flag missing, unclear, or outdated instructions.
+body:
+  - type: input
+    id: location
+    attributes:
+      label: Page, section, or topic
+      description: Link to the page or tell us where you expected to find the information.
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is missing or unclear?
+      description: If you followed a guide, tell us which step caused trouble.
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Suggested correction or example (optional)
