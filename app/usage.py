@@ -29,48 +29,76 @@ _lock = threading.Lock()
 # in the UI) so the pricing editor and the model picker stay consistent. Prices for
 # newer models are tier-based estimates — refine them in Configuration → LLM pricing.
 DEFAULT_PRICES = {
-    # OpenAI — keyed to the models offered in the Settings dropdown. These are legacy
-    # on OpenAI's current pricing page (which now lists GPT-5.4+), so these are their
-    # established list prices; re-verify when the dropdown is refreshed. (2026-07-22)
-    "gpt-5": {"in": 1.25, "out": 10.00},
-    "gpt-5-mini": {"in": 0.25, "out": 2.00},
-    "gpt-4.1": {"in": 2.00, "out": 8.00},
-    "gpt-4.1-mini": {"in": 0.40, "out": 1.60},
-    "gpt-4o": {"in": 2.50, "out": 10.00},
-    "gpt-4o-mini": {"in": 0.15, "out": 0.60},
-    # Anthropic — base input/output per 1M tokens. Source: Anthropic docs pricing
-    # (platform.claude.com/docs/en/about-claude/pricing), verified 2026-07-22.
+    # OpenAI. Source: developers.openai.com/api/docs/pricing + /deprecations, checked
+    # 2026-12-18. Newest ids come first: price_for() also matches by substring in dict
+    # order, so a longer id must sit above any shorter id it contains (gpt-5.6-* above gpt-5).
+    "gpt-6.3-astra": {"in": 8.00, "out": 40.00},
+    "gpt-6.2-astra": {"in": 8.00, "out": 40.00},
+    "gpt-6.2-sol": {"in": 2.00, "out": 10.00},
+    "gpt-6.1-terra": {"in": 1.00, "out": 5.00},
+    "gpt-6-astra": {"in": 10.00, "out": 50.00},
+    "gpt-6-sol": {"in": 2.00, "out": 10.00},
+    "gpt-6-luna": {"in": 0.10, "out": 0.50},
+    "gpt-5.6-sol": {"in": 5.00, "out": 30.00},
+    "gpt-5.6-terra": {"in": 2.00, "out": 12.00},
+    "gpt-5.6-luna": {"in": 0.20, "out": 1.20},
+    "gpt-5.5": {"in": 5.00, "out": 30.00},
+    "gpt-5.4-mini": {"in": 0.75, "out": 4.50},
+    "gpt-5.4-nano": {"in": 0.20, "out": 1.25},    # shuts down 2027-04-01
+    "gpt-5.4": {"in": 2.50, "out": 15.00},        # below -mini/-nano so they match first
+    "gpt-5.2": {"in": 1.75, "out": 14.00},
+    "gpt-5.1": {"in": 1.25, "out": 10.00},        # shuts down 2027-04-01
+    # Shut down or shutting down — kept so past usage still prices.
+    "gpt-5-mini": {"in": 0.25, "out": 2.00},      # shut down 2026-12-11
+    "gpt-5": {"in": 1.25, "out": 10.00},          # shut down 2026-12-11
+    "gpt-4.1-mini": {"in": 0.40, "out": 1.60},    # shuts down 2027-01-14
+    "gpt-4.1": {"in": 2.00, "out": 8.00},         # shuts down 2027-01-14
+    "gpt-4o-mini": {"in": 0.15, "out": 0.60},     # shuts down 2027-01-14
+    "gpt-4o": {"in": 2.50, "out": 10.00},         # shuts down 2027-01-14
+    # Anthropic — base input/output per 1M tokens. Source: platform.claude.com/docs/en/
+    # about-claude/pricing + model-deprecations, checked 2026-12-18.
     # NOTE: prompt-cache reads/writes and Batch-API discounts are NOT modelled here;
     # wardenIQ makes uncached, non-batch calls, so these base rates match the console.
+    "claude-fable-5-2": {"in": 8.00, "out": 40.00},
+    "claude-fable-5-1": {"in": 10.00, "out": 50.00},
     "claude-fable-5": {"in": 10.00, "out": 50.00},
+    "claude-mythos-5-1": {"in": 10.00, "out": 50.00},
     "claude-mythos-5": {"in": 10.00, "out": 50.00},
+    "claude-opus-5-5": {"in": 4.00, "out": 20.00},
+    "claude-opus-5": {"in": 5.00, "out": 25.00},
     "claude-opus-4-8": {"in": 5.00, "out": 25.00},
     "claude-opus-4-7": {"in": 5.00, "out": 25.00},
     "claude-opus-4-6": {"in": 5.00, "out": 25.00},
-    "claude-opus-4-5": {"in": 5.00, "out": 25.00},
-    "claude-opus-4-1": {"in": 15.00, "out": 75.00},   # deprecated — legacy pricing
-    # Sonnet 5 is introductory $2/$10 through 2026-08-31; reverts to $3/$15 on
-    # 2026-09-01 — bump this then (or set it in Configuration → LLM pricing).
+    "claude-opus-4-5": {"in": 5.00, "out": 25.00},    # deprecated — retires 2027-01-22
+    "claude-opus-4-1": {"in": 15.00, "out": 75.00},   # retired 2026-08-05 — legacy pricing
+    "claude-sonnet-5-5": {"in": 2.00, "out": 10.00},
+    # Sonnet 5's launch price of $2/$10 became its standard price (the planned rise
+    # to $3/$15 on 2026-09-01 was cancelled).
     "claude-sonnet-5": {"in": 2.00, "out": 10.00},
     "claude-sonnet-4-6": {"in": 3.00, "out": 15.00},
-    "claude-sonnet-4-5": {"in": 3.00, "out": 15.00},
+    "claude-sonnet-4-5": {"in": 3.00, "out": 15.00},  # retired 2026-11-30 — legacy pricing
+    # Haiku 5.5 is $0.10/$0.50 up to 100K input tokens and $0.50/$2.50 above; wardenIQ
+    # prompts stay well under 100K, so the lower tier is used.
+    "claude-haiku-5-5": {"in": 0.10, "out": 0.50},
     "claude-haiku-4-5": {"in": 1.00, "out": 5.00},
     "claude-haiku-3-5": {"in": 0.80, "out": 4.00},          # retired — legacy pricing
-    "claude-3-5-haiku-latest": {"in": 0.80, "out": 4.00},   # dropdown alias for Haiku 3.5
-    # Google Gemini — keyed to the Settings dropdown. Source: ai.google.dev/gemini-api
-    # /docs/pricing (paid tier, standard <=200k), verified 2026-08-14. The dropdown's
-    # old "gemini-3-pro-preview" / "gemini-3-flash-preview" / "gemini-2.0-flash" ids
-    # did not match any real, callable Gemini model id (there is no bare "Gemini 3" —
-    # the 3-series ships as 3.1/3.5/3.6/3.7 — and 2.0 Flash has since been retired);
-    # replaced with the current real model ids below. Gemini 3.7/3.6 intentionally
-    # excluded from the dropdown for now (3.6 currently ships only a single Flash
-    # variant, not a matched pair, and 3.7 is being held back) — see the Settings UI.
+    "claude-3-5-haiku-latest": {"in": 0.80, "out": 4.00},   # retired 2026-02-19 — legacy
+    # Google Gemini. Source: ai.google.dev/gemini-api/docs/pricing + /deprecations
+    # (paid tier, standard <=200k), checked 2026-12-18. gemini-3.8-flash and
+    # gemini-3.6-flash are $0.75/$3.75 until 2026-12-31; the 2027-01-01 price is used.
+    "gemini-4-carbon": {"in": 4.00, "out": 20.00},
+    "gemini-4-neon": {"in": 3.00, "out": 15.00},
+    "gemini-4-hydrogen": {"in": 1.50, "out": 7.50},
+    "gemini-3.8-flash": {"in": 1.50, "out": 7.50},
+    "gemini-3.6-flash": {"in": 1.50, "out": 7.50},
     "gemini-3.1-pro-preview": {"in": 2.00, "out": 12.00},
-    "gemini-3.5-flash": {"in": 1.50, "out": 9.00},
-    "gemini-2.5-pro": {"in": 1.25, "out": 10.00},
-    "gemini-2.5-flash": {"in": 0.30, "out": 2.50},
+    "gemini-3-flash-preview": {"in": 0.50, "out": 3.00},
     "gemini-3.5-flash-lite": {"in": 0.30, "out": 2.50},
-    "gemini-3.1-flash-lite": {"in": 0.25, "out": 1.50},
+    "gemini-3.5-flash": {"in": 1.50, "out": 9.00},      # deprecated — rerouted to 3.6-flash
+    "gemini-3.1-flash-lite": {"in": 0.25, "out": 1.50},  # shuts down 2027-05-07
+    "gemini-2.5-flash-lite": {"in": 0.10, "out": 0.40},
+    "gemini-2.5-pro": {"in": 1.25, "out": 10.00},       # shut down 2026-12-01 — legacy
+    "gemini-2.5-flash": {"in": 0.30, "out": 2.50},      # shut down 2026-12-01 — legacy
     # Mistral — keyed to the Settings dropdown. Source: mistral.ai/pricing/api,
     # verified 2026-07-22 (the "-latest" aliases point to the versions noted).
     "mistral-large-latest": {"in": 0.50, "out": 1.50},     # Mistral Large 3
@@ -98,7 +126,7 @@ DEFAULT_PRICES = {
     # Hosted embeddings (input-only; no output tokens)
     "text-embedding-3-small": {"in": 0.02, "out": 0.0},
     "text-embedding-3-large": {"in": 0.13, "out": 0.0},
-    "text-embedding-004": {"in": 0.0, "out": 0.0},
+    "text-embedding-004": {"in": 0.0, "out": 0.0},          # shut down 2026-01-14
     "gemini-embedding-001": {"in": 0.15, "out": 0.0},
     "voyage-3": {"in": 0.06, "out": 0.0},
     "voyage-3-lite": {"in": 0.02, "out": 0.0},
@@ -109,6 +137,10 @@ DEFAULT_PRICES = {
 # doesn't hit an exact/substring price. Checked in order, so put the more specific
 # variants first. Prices are ballpark and meant to be refined in Settings.
 FAMILY_FALLBACKS = [
+    (("gpt-6", "astra"), {"in": 8.00, "out": 40.00}),
+    (("gpt-6", "sol"), {"in": 2.00, "out": 10.00}),
+    (("gpt-6", "terra"), {"in": 1.00, "out": 5.00}),
+    (("gpt-6", "luna"), {"in": 0.10, "out": 0.50}),
     (("gpt-5", "nano"), {"in": 0.05, "out": 0.40}),
     (("gpt-5", "mini"), {"in": 0.25, "out": 2.00}),
     (("gpt-5",), {"in": 1.25, "out": 10.00}),

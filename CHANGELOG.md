@@ -2,6 +2,35 @@
 
 ## Unreleased
 
+### Changed
+
+- **Hosted model lists refreshed (checked 2026-12-18 against each provider's models,
+  pricing and deprecation pages).** Settings now offers the current models:
+  - **OpenAI:** `gpt-6.2-sol` (first in the list), `gpt-6.3-astra`, `gpt-6.1-terra`, `gpt-6-luna`,
+    and the GPT-5 models still served with no shutdown date: `gpt-5.6-sol`, `gpt-5.6-terra`,
+    `gpt-5.6-luna`, `gpt-5.4-mini`.
+    Removed: `gpt-5` and `gpt-5-mini` (shut down 2026-12-11), and `gpt-4o`, `gpt-4o-mini`, `gpt-4.1`,
+    `gpt-4.1-mini` (shut down 2027-01-14).
+  - **Anthropic:** `claude-opus-5-5`, `claude-fable-5-2`, `claude-sonnet-5-5`, `claude-haiku-5-5`, plus
+    the still-active `claude-opus-4-8`, `claude-sonnet-5`, `claude-haiku-4-5`. Removed: `claude-opus-4-6`,
+    `claude-sonnet-4-6` (older, still active) and `claude-3-5-haiku-latest` (retired 2026-02-19).
+  - **Gemini:** `gemini-3.8-flash`, `gemini-4-carbon`, `gemini-4-neon`, `gemini-4-hydrogen`,
+    `gemini-3.1-pro-preview`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`. Removed: `gemini-2.5-pro` and
+    `gemini-2.5-flash` (shut down 2026-12-01; Google reroutes them), `gemini-3.5-flash` (deprecated,
+    rerouted to `gemini-3.6-flash`) and `gemini-3.1-flash-lite` (shuts down 2027-05-07). The shut-down
+    `text-embedding-004` is no longer offered as a Gemini embedding model.
+
+  A saved model that is no longer listed stays selected. Default prices were added for every new id,
+  and prices for removed ids are kept so past usage is still costed. Sonnet 5 stays at $2/$10, which is
+  now its standard price.
+
+### Fixed
+
+- **Newer models on AWS Bedrock no longer fail on `temperature`.** Bedrock calls always sent a
+  temperature, which Claude 4.7 and later reject with a `ValidationException`. The first such
+  rejection now drops the parameter and retries once, and later calls for that model leave it
+  out, as the OpenAI-compatible path already did. Other errors are raised unchanged.
+
 ### Added
 
 - **A warning before a long generation on a CPU.** On a machine with no GPU the bundled
