@@ -11,7 +11,7 @@
 > your code against those tests — so you always know **what's covered,
 > what's automated, and what's at risk.**
 
-**`v0.3.0`** — early, evolving, open. Licensed **MIT**: fork it, run it
+**`v0.4.0`** — early, evolving, open. Licensed **MIT**: fork it, run it
 on-prem, use it commercially, no strings.
 
 If wardenIQ looks useful, a ⭐ on the repo helps other testers find it.
@@ -137,7 +137,7 @@ Then open **http://localhost:8001**. For the local trial choose the **bundled** 
 the installer asks: it adds MongoDB and a local model, so the first start takes a few
 minutes. Choose **bring your own MongoDB** to run just the app container against your
 Atlas or self-managed MongoDB. `latest` always tracks the newest release; pin a version
-with `WARDENIQ_TAG=0.3.0`. The options and the non-interactive variables are in
+with `WARDENIQ_TAG=0.4.0`. The options and the non-interactive variables are in
 [Installation & deployment](docs/installation.md#prefer-a-pre-built-image-skip-the-local-build--recommended).
 The notes below about the first launch and about Linux kernels ≥ 6.19 apply to the
 bundled mode here too.
