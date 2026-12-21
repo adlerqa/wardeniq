@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.4.0 — 2026-12-21
+
 ### Added
 
 - **One-click demo project.** A first run used to need a generation model before there was
