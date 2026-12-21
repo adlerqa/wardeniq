@@ -31,8 +31,24 @@
   rejection now drops the parameter and retries once, and later calls for that model leave it
   out, as the OpenAI-compatible path already did. Other errors are raised unchanged.
 
+## v0.4.0 — 2026-12-21
+
 ### Added
 
+- **One-click demo project.** A first run used to need a generation model before there was
+  anything to look at, and a small local model can take a long time to write a suite. The
+  Projects page now has a "Load demo project" button (in the toolbar and in the empty
+  state). It adds "Demo: Password reset": the sample password-reset PRD as a feature and
+  17 test cases across API, UI, functional, end-to-end and non-functional types, so a new
+  user can browse cases, steps, coverage and the feature views straight away. The cases
+  were written ahead of time from the sample PRD, not by the user's model, and the
+  confirmation says so. They are saved through the same code path as generated cases
+  (tagged `demo`, lineage `demo`), so they behave like any other case and the project can
+  be deleted as usual. Only the embedding model is needed, which the default install
+  downloads first; if it is not answering yet the button says to try again in a few
+  minutes and nothing is written. Loading it twice opens the existing demo project.
+  New `POST /api/demo-project`; it refuses to hand an existing demo project to a user
+  scoped away from it.
 - **A warning before a long generation on a CPU.** On a machine with no GPU the bundled
   model can take from about 20 minutes to over an hour for a full run, and nothing said so
   until it was under way. The Generate page now shows an amber notice as soon as it opens,

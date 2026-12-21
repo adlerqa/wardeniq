@@ -71,7 +71,10 @@ async function loadProjects() {
       `,
           )
           .join("") ||
-        `<div class="empty-state" style="grid-column: 1 / -1"><div class="empty-state-icon">+</div><h3>No projects yet</h3><p>Create your first project to continue.</p><button class="go" onclick="showProjectCreate()">Create project</button></div>`;
+        `<div class="empty-state" style="grid-column: 1 / -1"><div class="empty-state-icon">+</div><h3>No projects yet</h3><p>Create your first project to continue, or load a demo project with a sample PRD and ready-made test cases. The demo needs no generation model.</p><div style="display:flex;gap:8px;justify-content:center"><button class="go" onclick="showProjectCreate()">Create project</button><button class="ghost" onclick="loadDemoProject(this)">Load demo project</button></div></div>`;
+      // Offer the demo in the toolbar until one exists.
+      if ($("#proj-demo-btn"))
+        $("#proj-demo-btn").hidden = r.projects.some((p) => p.demo);
 
       const activeProj = r.projects.find((p) => p.id === currentProject);
       if (activeProj) {
@@ -491,6 +494,37 @@ if ($("#proj-new-btn"))
     loadJiraProjectsForCreate();
     loadConfluenceSpacesForCreate();
   };
+
+// Load the bundled demo project (or reuse the existing one) and open its features.
+window.loadDemoProject = async (btn) => {
+  const button = btn || $("#proj-demo-btn");
+  const label = button ? button.textContent : "";
+  if (button) {
+    button.disabled = true;
+    button.textContent = "Loading demo…";
+  }
+  try {
+    const r = await api("/api/demo-project", { method: "POST" });
+    toast(
+      r.created
+        ? `Demo project loaded with ${r.cases} test cases. They were written ahead of time from the sample PRD, not by your model.`
+        : "The demo project is already here. Opening it.",
+      { type: "ok", title: "Demo project" },
+    );
+    await loadProjects();
+    await openProjectFeatures(r.project_id);
+  } catch (e) {
+    toast(e.message, { type: "err", title: "Could not load the demo project" });
+  } finally {
+    if (button && button.isConnected) {
+      button.disabled = false;
+      button.textContent = label;
+    }
+  }
+};
+
+if ($("#proj-demo-btn"))
+  $("#proj-demo-btn").onclick = (e) => loadDemoProject(e.currentTarget);
 
 if ($("#proj-create-back"))
   $("#proj-create-back").onclick = () => {

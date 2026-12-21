@@ -28,6 +28,7 @@ MINE = "507f1f77bcf86cd799439022"
 # (method, path) -> why it is not subject to project scoping.
 NOT_PROJECT_SCOPED = {
     ("POST", "/api/projects"): "creates a new project",
+    ("POST", "/api/demo-project"): "creates the demo project; an existing one is access-checked",
     ("GET", "/api/steps"): "shared step library (global by design)",
     ("PATCH", "/api/steps/{sid}"): "shared step library (global by design)",
     ("POST", "/api/steps"): "shared step library (global by design)",
@@ -160,6 +161,17 @@ def test_scoped_user_refused_for_other_project(fake_store, method, full_path, ro
         path = path.replace("{" + p + "}", "csv" if p == "fmt" else OTHER)
     r = client.request(method, path, cookies=_cookie(), **_request_kwargs(route))
     assert r.status_code in (403, 404), (method, full_path, r.status_code, r.text[:300])
+
+
+def test_existing_demo_project_is_not_handed_to_a_user_who_cannot_see_it(fake_store):
+    # Someone else already loaded the demo into a project this user has no access to.
+    fake_store.list_projects.return_value = [{"id": OTHER, "name": "Demo", "demo": True}]
+    r = client.post("/api/demo-project", cookies=_cookie())
+    assert r.status_code == 403
+    fake_store.list_projects.return_value = [{"id": MINE, "name": "Demo", "demo": True}]
+    r = client.post("/api/demo-project", cookies=_cookie())
+    assert r.status_code == 200
+    assert r.json() == {"project_id": MINE, "created": False}
 
 
 # ------------------------------------------------------------ filtered collections
