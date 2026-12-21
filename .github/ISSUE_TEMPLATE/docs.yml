@@ -1,5 +1,6 @@
 name: Documentation issue
 description: Flag missing, unclear, or outdated instructions.
+labels: ["documentation"]
 body:
   - type: input
     id: location
