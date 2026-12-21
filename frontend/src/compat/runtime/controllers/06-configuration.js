@@ -565,28 +565,42 @@ const PREDEFINED_MODELS = {
   ],
   // Curated per provider — newest flagships + balanced + cost-efficient staples.
   openai: [
-    { id: "gpt-5", label: "GPT-5 (newest)" },
-    { id: "gpt-5-mini", label: "GPT-5 Mini — cost-efficient" },
-    { id: "gpt-4.1", label: "GPT-4.1" },
-    { id: "gpt-4.1-mini", label: "GPT-4.1 Mini" },
-    { id: "gpt-4o", label: "GPT-4o" },
-    { id: "gpt-4o-mini", label: "GPT-4o Mini — cheapest" },
+    // Checked against OpenAI's models + deprecations pages on 2026-12-18. gpt-5 / gpt-5-mini
+    // shut down on 2026-12-11; gpt-4o, gpt-4o-mini, gpt-4.1 and gpt-4.1-mini shut down on
+    // 2027-01-14, so they are no longer offered (a saved one is still kept and shown).
+    { id: "gpt-6.2-sol", label: "GPT-6.2 Sol — recommended, balanced" },
+    { id: "gpt-6.3-astra", label: "GPT-6.3 Astra (newest) — most capable" },
+    { id: "gpt-6.1-terra", label: "GPT-6.1 Terra — cost-efficient" },
+    { id: "gpt-6-luna", label: "GPT-6 Luna — cheapest" },
+    // GPT-5 models OpenAI still serves with no shutdown date (gpt-5.1 and gpt-5.4-nano
+    // shut down 2027-04-01, so they are left out).
+    { id: "gpt-5.6-sol", label: "GPT-5.6 Sol" },
+    { id: "gpt-5.6-terra", label: "GPT-5.6 Terra" },
+    { id: "gpt-5.6-luna", label: "GPT-5.6 Luna — low cost" },
+    { id: "gpt-5.4-mini", label: "GPT-5.4 Mini" },
   ],
   anthropic: [
-    { id: "claude-opus-4-8", label: "Claude Opus 4.8 (newest)" },
-    { id: "claude-sonnet-5", label: "Claude Sonnet 5 — balanced" },
-    { id: "claude-haiku-4-5", label: "Claude Haiku 4.5 — cheapest" },
-    { id: "claude-opus-4-6", label: "Claude Opus 4.6" },
-    { id: "claude-sonnet-4-6", label: "Claude Sonnet 4.6" },
-    { id: "claude-3-5-haiku-latest", label: "Claude 3.5 Haiku" },
+    // Checked against Anthropic's models + deprecations pages on 2026-12-18. Sonnet 4.5 retired
+    // 2026-11-30, Opus 4.5 retires 2027-01-22 and Haiku 3.5 retired 2026-02-19, so they are gone.
+    { id: "claude-opus-5-5", label: "Claude Opus 5.5 (newest)" },
+    { id: "claude-fable-5-2", label: "Claude Fable 5.2 (newest) — most capable" },
+    { id: "claude-sonnet-5-5", label: "Claude Sonnet 5.5 (newest) — balanced" },
+    { id: "claude-haiku-5-5", label: "Claude Haiku 5.5 (newest) — cheapest" },
+    { id: "claude-opus-4-8", label: "Claude Opus 4.8" },
+    { id: "claude-sonnet-5", label: "Claude Sonnet 5" },
+    { id: "claude-haiku-4-5", label: "Claude Haiku 4.5" },
   ],
   gemini: [
-    { id: "gemini-3.1-pro-preview", label: "Gemini 3.1 Pro (newest)" },
-    { id: "gemini-3.5-flash", label: "Gemini 3.5 Flash (newest)" },
-    { id: "gemini-2.5-pro", label: "Gemini 2.5 Pro — best quality" },
-    { id: "gemini-2.5-flash", label: "Gemini 2.5 Flash — balanced" },
-    { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite" },
-    { id: "gemini-3.1-flash-lite", label: "Gemini 3.1 Flash-Lite — cheapest" },
+    // Checked against Google's models + deprecations pages on 2026-12-18. gemini-2.5-pro and
+    // gemini-2.5-flash shut down 2026-12-01 (Google now reroutes them to other models), and
+    // gemini-3.5-flash is deprecated (rerouted to gemini-3.6-flash), so they are gone.
+    { id: "gemini-3.8-flash", label: "Gemini 3.8 Flash (newest) — recommended" },
+    { id: "gemini-4-carbon", label: "Gemini 4 Carbon (newest) — most capable" },
+    { id: "gemini-4-neon", label: "Gemini 4 Neon" },
+    { id: "gemini-4-hydrogen", label: "Gemini 4 Hydrogen" },
+    { id: "gemini-3.1-pro-preview", label: "Gemini 3.1 Pro (preview)" },
+    { id: "gemini-3.6-flash", label: "Gemini 3.6 Flash" },
+    { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite — cheapest" },
   ],
   mistral: [
     { id: "mistral-large-latest", label: "Mistral Large — best quality" },
