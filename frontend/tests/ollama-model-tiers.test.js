@@ -53,8 +53,8 @@ test("the Ollama list is short, has unique ids and every model has a known group
 test("the built-in default and the recommended model are listed, the dropped ones are not", () => {
   const { PREDEFINED_MODELS } = harness();
   const ids = Array.from(PREDEFINED_MODELS.ollama, (m) => m.id);
-  assert.equal(ids[0], "qwen2.5:3b", "the built-in default is the first entry");
-  assert.ok(ids.includes("qwen3:4b-instruct-2507-q4_K_M"));
+  assert.equal(ids[0], "qwen3:4b-instruct-2507-q4_K_M", "the built-in default is the first entry");
+  assert.ok(ids.includes("qwen2.5:3b"), "the lighter option stays listed");
   // Measured and dropped: slower with no clear quality gain (granite also wrote many empty cases).
   assert.ok(!ids.includes("qwen2.5:7b"));
   assert.ok(!ids.includes("granite3.3:8b"));
@@ -112,7 +112,7 @@ test("no saved model selects the first entry", () => {
   const { $, updateModelOptions } = harness();
   updateModelOptions("ollama", "");
   const html = $("#cfg-llm-model-select").innerHTML;
-  assert.match(html, /<option value="qwen2\.5:3b" selected>/);
+  assert.match(html, /<option value="qwen3:4b-instruct-2507-q4_K_M" selected>/);
   assert.ok(!html.includes("current setting"));
 });
 

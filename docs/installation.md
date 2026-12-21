@@ -100,7 +100,7 @@ Whether it ever becomes a supported or default datastore is tracked in
 
 In the bundled stack there's **nothing to configure for AI**. An Ollama container runs
 alongside the app, and a one-shot `ollama-pull` service downloads the two default models
-on first boot — `qwen2.5:3b` (generation) and `nomic-embed-text` (embeddings). The app
+on first boot — `qwen3:4b-instruct-2507-q4_K_M` (generation) and `nomic-embed-text` (embeddings). The app
 is already pointed at it (`OLLAMA_URL_BUNDLED=http://ollama:11434`), so once the pull
 finishes, generation and embeddings just work.
 
@@ -195,7 +195,7 @@ mapping, so the app is not usable until one of the options below is in place. Pi
 - **Your own Ollama — fully local, no accounts.** Install [Ollama](https://ollama.com)
   on the host machine and pull both models:
   ```bash
-  ollama pull qwen2.5:3b        # generation
+  ollama pull qwen3:4b-instruct-2507-q4_K_M        # generation
   ollama pull nomic-embed-text  # embeddings
   ```
   The container reaches it automatically at `http://host.docker.internal:11434` (the

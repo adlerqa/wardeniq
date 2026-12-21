@@ -28,7 +28,7 @@ This is the mental model the compose files encode.
 |---|---|---|---|---|
 | **1. App** (required) | FastAPI + React SPA; generation, RAG, versioning, coverage, reports | build from `./app` or pull `APP_IMAGE` | — (always needed) | `docker-compose.app.yml` |
 | **2. Database + Search** | MongoDB stores data; **mongot** provides vector/full-text search | 3-node MongoDB Community replica set (`rs0`) + mongot | any MongoDB w/ Vector Search (Atlas M10+, or self-managed + mongot) via `MONGO_URI` | `docker-compose.mongodb.yml` |
-| **3. AI (LLM + embeddings)** | Generation model + embedding model | Ollama container, pre-pulls `qwen2.5:3b` (gen) + `nomic-embed-text` (embed, 768-dim) | hosted provider (OpenAI/Anthropic/Gemini/Mistral/Groq/Bedrock/Voyage/OpenAI-compatible), configured in-app, or host Ollama via `OLLAMA_URL` | `docker-compose.ollama.yml` |
+| **3. AI (LLM + embeddings)** | Generation model + embedding model | Ollama container, pre-pulls `qwen3:4b-instruct-2507-q4_K_M` (gen) + `nomic-embed-text` (embed, 768-dim) | hosted provider (OpenAI/Anthropic/Gemini/Mistral/Groq/Bedrock/Voyage/OpenAI-compatible), configured in-app, or host Ollama via `OLLAMA_URL` | `docker-compose.ollama.yml` |
 
 `docker-compose.yml` is just an `include:` of all three (needs Compose v2.20+).
 
@@ -278,7 +278,7 @@ Secrets at rest: Fernet in `crypto.py`, keyed off `ENCRYPTION_KEY || APP_SECRET`
 | `ALLOW_WEAK_SECRET` | `false` | Local-only bypass of weak-secret gate. |
 | `MONGO_URI` / `MONGO_URI_BUNDLED` | empty / bundled rs0 | Layer-2 endpoint; explicit value locks UI field. |
 | `OLLAMA_URL` / `OLLAMA_URL_BUNDLED` | empty / per-mode | Layer-3 endpoint. |
-| `GEN_MODEL` / `EMBED_MODEL` / `EMBED_DIM` | `qwen2.5:3b` / `nomic-embed-text` / `768` | Models. |
+| `GEN_MODEL` / `EMBED_MODEL` / `EMBED_DIM` | `qwen3:4b-instruct-2507-q4_K_M` / `nomic-embed-text` / `768` | Models. |
 | `GEN_TOTAL` | `16` | Baseline case count at "Standard" depth. |
 | `ADMIN_EMAIL` | empty | Seeds first admin; else first code-requester becomes admin. |
 | `COOKIE_SECURE` | `false` | true over HTTPS. |

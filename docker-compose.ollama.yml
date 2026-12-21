@@ -28,7 +28,7 @@ services:
       ollama: { condition: service_healthy }
     environment:
       - OLLAMA_HOST=http://ollama:11434
-    entrypoint: ["/bin/sh", "-c", "ollama pull ${EMBED_MODEL:-nomic-embed-text} && ollama pull ${GEN_MODEL:-qwen2.5:3b}"]
+    entrypoint: ["/bin/sh", "-c", "ollama pull ${EMBED_MODEL:-nomic-embed-text} && ollama pull ${GEN_MODEL:-qwen3:4b-instruct-2507-q4_K_M}"]
     networks: [warden-net]
     restart: "no"
 

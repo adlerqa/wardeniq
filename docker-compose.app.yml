@@ -51,7 +51,7 @@ services:
       - EMBED_DIM=${EMBED_DIM:-768}
       # Small default so the bundled (CPU-only in Docker) demo is usable everywhere.
       # For higher quality, use a bigger model on native Ollama or a hosted provider.
-      - GEN_MODEL=${GEN_MODEL:-qwen2.5:3b}
+      - GEN_MODEL=${GEN_MODEL:-qwen3:4b-instruct-2507-q4_K_M}
       # Seconds allowed per LLM call. Blank = built-in per-call defaults; raise it on
       # CPU-only machines where the bundled model needs minutes per call.
       - LLM_TIMEOUT_SECONDS=${LLM_TIMEOUT_SECONDS:-}
