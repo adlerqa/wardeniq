@@ -94,7 +94,8 @@ split into packages; behavior is unchanged, see docs/dev/REFACTOR_PLAN.md):
 - `app/extract.py` — PDF/DOCX/Markdown extraction and chunking.
 - `app/auth.py`, `app/email_send.py`, `app/crypto.py` — passwordless OTP,
   signed-cookie sessions, SMTP, Fernet encryption of secrets at rest.
-- `frontend/` — React UI with Vite and Tailwind CSS.
+- `frontend/` — React UI built with Vite and Tailwind CSS. Legacy screens in
+  `frontend/src/compat/` are being migrated to React.
 - `config/` — `mongod.conf`, `mongot.conf`, replica-set init.
 - `docker-compose.yml`, `run.sh`, `collect-logs.sh` — local dev entry points.
 - `tests/` — pytest suite.
@@ -142,13 +143,13 @@ of the file you are editing.
 
 Run the backend tests from the repository root with Python 3.12. The
 application image excludes `tests/` and the development dependencies, so
-use a virtual environment as in [CI](.github/workflows/ci.yml). Run the
-unit tests in UTC to match the timestamps expected by the sync tests:
+use a virtual environment as in [CI](.github/workflows/ci.yml).
 
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r app/requirements.txt -r app/requirements-dev.txt
+# Use UTC until the sync cursor timezone bug in #337 is fixed.
 TZ=UTC pytest -m "not dbintegration"
 ```
 
@@ -205,7 +206,7 @@ Guidelines:
    - How you tested it.
 5. A maintainer will review. Please respond to review comments rather than
    force-pushing over them silently.
-6. Squash-merge is preferred; the merger will squash on your behalf.
+6. A maintainer merges the PR with a merge commit, so keep your commits tidy.
 
 Please do not include unrelated formatting churn in a functional PR — it makes
 the diff hard to review.
