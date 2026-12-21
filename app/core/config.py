@@ -147,3 +147,7 @@ MAX_REPO_ARCHIVE_MB = _env_int("MAX_REPO_ARCHIVE_MB", 500)
 # often the sweep runs.
 STALE_JOB_TTL_SECONDS = int(os.getenv("STALE_JOB_TTL_SECONDS", "600"))
 STALE_JOB_SWEEP_INTERVAL_SECONDS = int(os.getenv("STALE_JOB_SWEEP_INTERVAL_SECONDS", "60"))
+# Maximum silence without real job progress before background heartbeats stop
+# refreshing `updated_at`, letting `_stale_job_sweeper` reap deadlocked workers.
+# Defaults above slow single-call CPU LLM timeouts (1800s); 0 disables the cap.
+HEARTBEAT_MAX_SILENCE_SECONDS = int(os.getenv("HEARTBEAT_MAX_SILENCE_SECONDS", "1800"))

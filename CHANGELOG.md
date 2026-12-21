@@ -76,6 +76,12 @@
 
 ### Fixed
 
+- **Hung or deadlocked workers no longer keep their heartbeat alive indefinitely (#140).**
+  `workers/heartbeat.py` now stops refreshing `updated_at` once a running job goes
+  longer than `HEARTBEAT_MAX_SILENCE_SECONDS` (default `1800`s) without advancing
+  `progress_at` (`update_job_progress()`, `merge_job_result()`, an explicit worker
+  `update_job()`, or a changing dynamic `heartbeat(..., message=...)` caption), letting
+  `sweep_stale_jobs()` mark stalled jobs failed and unblock migrations.
 - **Publishing a release now also builds the Docker image (#269).** The v0.3.0
   tag push landed inside a GitHub incident (2026-11-04 09:35-11:43 UTC) and its
   push event never started `docker-publish.yml`, so no `0.3.0` or `latest`
