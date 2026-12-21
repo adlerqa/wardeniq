@@ -14,6 +14,9 @@
 **`v0.3.0`** — early, evolving, open. Licensed **MIT**: fork it, run it
 on-prem, use it commercially, no strings.
 
+If wardenIQ looks useful, a ⭐ on the repo helps other testers find it.
+Tried it already? [Tell us what worked and what broke](https://github.com/adlerqa/wardeniq/discussions/343).
+
 <a href="https://launchnest.io/p/wardeniq" target="_blank">
   <img src="https://launchnest.io/badge/wardeniq.svg?variant=listed" alt="wardenIQ on LaunchNest" width="220" height="56" />
 </a>
@@ -231,6 +234,11 @@ Prefer to seed the admin ahead of time? Set `ADMIN_EMAIL=you@company.com` in `.e
 > generate Functional, E2E, API, and Non-functional test cases, so you can see the
 > whole flow work without writing a requirement document of your own first.
 
+> **Got it running?** We'd like to hear how it went, good or bad. Which model did you
+> use, did the test cases match your docs, and what got in the way? Two lines in
+> [this discussion](https://github.com/adlerqa/wardeniq/discussions/343) is plenty.
+> We read every reply.
+
 ---
 
 Bring your own model — Ollama, OpenAI, Anthropic, Gemini, Mistral, Groq, DeepSeek, NVIDIA, a local llama.cpp server or Bedrock, all
@@ -258,8 +266,6 @@ configured in the same place:
 
 ---
 
----
-
 ## Documentation
 
 | Guide | What's in it |
@@ -279,6 +285,9 @@ wardenIQ is MIT-licensed and contributions are genuinely welcome.
 
 - **New here?** Start with the [good first issues](https://github.com/adlerqa/wardeniq/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) — each one has context, acceptance criteria and pointers to the relevant files.
 - **Read** [CONTRIBUTING.md](CONTRIBUTING.md) for the development workflow. The whole stack runs in Docker Compose; you don't need Python, Node or MongoDB installed locally.
+- **Picked up an issue?** Star the repo while you're there. Stars are how new
+  contributors and users find the project, and they're the one number people
+  check before trying it.
 - **Found a security issue?** Don't open a public issue — see [SECURITY.md](SECURITY.md).
 
 ---
