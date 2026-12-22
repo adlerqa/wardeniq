@@ -21,6 +21,7 @@ from testgen.prompt_builder import (
     build_individual_test_repair_prompt,
     build_raw_api_spec_from_documents,
     build_repair_prompt,
+    build_ticket_gap_prompt,
     build_ui_agent_prompt,
     collect_evidence_lines,
     filter_hallucinated_entities,
@@ -33,6 +34,7 @@ from testgen.prompt_builder import (
     REASON_NO_SOURCE_GROUNDING,
     REASON_UI_RULE_NOT_IN_DOCUMENTS,
 )
+from testgen import tickets
 from testgen.lineage import (
     REUSE_SIMILARITY_API,
     REUSE_SIMILARITY_GENERAL,
@@ -54,6 +56,9 @@ SYSTEM = (
 )
 
 STEP_AUTO = 0.95
+# Tickets state exact values. A step that only means nearly the same ("City is required" for
+# "Country is required", "Select Standard" for "Select Express") must not stand in for it.
+EXACT_STEP = 0.9999
 CASE_AUTO = 0.93
 SUGGEST = 0.85
 API_METHODS = {"GET", "POST", "PUT", "PATCH", "DELETE"}
@@ -298,6 +303,84 @@ def _grounded_item_supported(item: dict, corpus: str) -> bool:
     if quote and quote in corpus:
         return True
     return bool(name and name in corpus)
+
+
+def _only_jira_sources(chunks: list) -> bool:
+    """True when every indexed chunk of the feature came from a Jira ticket."""
+    sources = [str(item.get("source") or "") for item in chunks]
+    return bool(sources) and all(source.startswith("jira:") for source in sources)
+
+
+def _drop_invented_status_codes(suites: dict) -> None:
+    """Tickets state no HTTP status, so a status_code on any case is the model's guess."""
+    for cases in suites.values():
+        for case in cases:
+            result = case.get("expected_result")
+            if isinstance(result, dict):
+                result.pop("status_code", None)
+
+
+def stale_for_tickets(case: dict) -> str | None:
+    """Why an older case cannot be carried into a version built only from tickets.
+
+    An API test or an HTTP status code in a case written before this rule was the model's
+    own guess; carrying it over would bring the invention back into the new version. So
+    would steps that never say what to expect, or a step written twice."""
+    if case.get("type") == "api":
+        return "tickets describe no API for this test to cover"
+    result = (case.get("metadata") or {}).get("expected_result")
+    if isinstance(result, dict) and "status_code" in result:
+        return "its HTTP status code is not stated in the tickets"
+    return tickets.step_problem(tickets.pairs(case.get("steps")))
+
+
+GAP_BATCH = 20      # criteria per request, so each answer fits the output limit
+GAP_REQUESTS = 3
+
+
+def _ask_for_gap_cases(llm, context, batch, held, embed, refused):
+    """One request for a batch of open criteria. Returns (accepted cases, criteria still open);
+    `refused` is updated with the reason each refused test was turned down."""
+    reply = call_llm_json_with_repair(
+        llm, SYSTEM, build_ticket_gap_prompt(context, batch, refused), max_tokens=6000,
+        timeout_seconds=resolve_timeout(240))
+    accepted, left, turned_down = tickets.accept_gap_cases(
+        _as_list(reply.get("business_tests")), batch, held, embed, _normal_steps)
+    for unit_id, why in turned_down:
+        log.info("[TestGen][tickets] no test for %s: %s", unit_id, why)
+        refused[unit_id] = why
+    return accepted, left
+
+
+def _cover_ticket_criteria(llm, context, suites, units, unit_vectors, carried, embed):
+    """Ask for a test for each ticket sentence that has none. Returns (cases added,
+    criteria still without a test); the new cases are also added to suites."""
+    held = tickets.held_cases(suites, carried, embed, _normal_steps)
+    gaps = tickets.open_criteria(units, unit_vectors, held)
+    added, still_open, refused = [], [], {}
+    asked = 0
+    for start in range(0, len(gaps), GAP_BATCH):
+        batch = gaps[start:start + GAP_BATCH]
+        if asked >= GAP_REQUESTS:
+            still_open += batch
+            continue
+        accepted, left = _ask_for_gap_cases(llm, context, batch, held, embed, refused)
+        asked += 1
+        added += accepted
+        still_open += left
+    # One more try for the sentences whose first test was refused, now told why.
+    retry = [gap for gap in still_open if gap["id"] in refused]
+    if retry and asked < GAP_REQUESTS:
+        accepted, left = _ask_for_gap_cases(llm, context, retry[:GAP_BATCH], held, embed, refused)
+        added += accepted
+        still_open = [gap for gap in still_open if gap not in retry[:GAP_BATCH]] + left
+    for number, case in enumerate(added, 1):
+        case["id"] = f"TICKET-{number}"
+        result = case.get("expected_result")
+        if isinstance(result, dict):
+            result.pop("status_code", None)
+    suites["business_tests"] = [*suites.get("business_tests", []), *added]
+    return added, still_open
 
 
 def _evidence_corpus(context: dict, rag_context: dict) -> str:
@@ -1034,7 +1117,7 @@ def _business_narrative_lines(business_context: dict | None) -> list[str]:
 
 def _category_evidence_sufficiency(
     api_surface: list, ui_components: list, business_context: dict | None,
-    feature_description: str = "", evidence_text: str = "",
+    feature_description: str = "", evidence_text: str = "", jira_only: bool = False,
 ) -> dict:
     """Per-category "is there anything to generate from" verdict. See the block comment
     above -- deterministic, embedding-independent, feature-agnostic.
@@ -1060,7 +1143,9 @@ def _category_evidence_sufficiency(
         "api": bool(_as_list(api_surface)),
         "ui": has_ui_evidence,
         "e2e": bool(str(feature_description or "").strip() or narrative),
-        "edge": bool(_as_list(api_surface)),
+        # Edge cases are state-corruption scenarios on endpoints. Tickets have no
+        # endpoints, so for them the limits and rules the tickets state are the evidence.
+        "edge": bool(_as_list(api_surface)) or (jira_only and bool(narrative)),
         "business": bool(narrative),
     }
 
@@ -1458,7 +1543,7 @@ def _semantic_reuse_compatible(candidate: dict, case: dict, test_type: str) -> b
 
 
 def _persist_case(store, embedder, feature_id, project_id, case: dict, test_type: str,
-                  origin: str = "generated", score=None) -> tuple[str, bool, int, int]:
+                  origin: str = "generated", score=None, step_reuse=STEP_AUTO) -> tuple[str, bool, int, int]:
     category = {
         "api": "api_tests",
         "ui": "ui_validations",
@@ -1480,7 +1565,7 @@ def _persist_case(store, embedder, feature_id, project_id, case: dict, test_type
     steps = _normal_steps(case)
     for step in steps:
         embedding = embedder.embed(f"{step['action']}. Expected: {step['expected']}")
-        result = store.get_or_create_step(step["action"], step["expected"], embedding, STEP_AUTO)
+        result = store.get_or_create_step(step["action"], step["expected"], embedding, step_reuse)
         step_ids.append(result["step_id"])
         if result.get("origin") == "reused":
             steps_reused += 1
@@ -1589,6 +1674,8 @@ def generate_fresh_testcases_pipeline(store, llm, embedder, params, update_job_f
     context = store.build_unified_context(feature_id, version)
     context["previousVersionTests"] = previous_cases
     context["flags"]["smokeMode"] = bool(params.get("smoke_mode"))
+    jira_only = _only_jira_sources(chunks)
+    context["flags"]["jiraOnly"] = jira_only
 
     evidence_length = len(_evidence_corpus(context, rag_context))
     if evidence_length < 200 and os.getenv("TESTGEN_ALLOW_THIN_DOCS", "").lower() not in {"1", "true", "yes"}:
@@ -1632,7 +1719,10 @@ def generate_fresh_testcases_pipeline(store, llm, embedder, params, update_job_f
         )
         if _grounded_item_supported(item, corpus)
     ]
-    explicit_apis = [
+    # Jira tickets describe behaviour, not endpoints. The APIs the model "finds" in them
+    # are its own guesses (a real run turned a cart epic into GET /orders and
+    # DELETE /carts/:id), so only an endpoint written out in a ticket (Pass 0) is kept.
+    explicit_apis = [] if jira_only else [
         item for item in filter_hallucinated_entities(_as_list(grounded.get("apis")), corpus)
         if _grounded_item_supported(item, corpus)
     ]
@@ -1653,7 +1743,9 @@ def generate_fresh_testcases_pipeline(store, llm, embedder, params, update_job_f
 
     log_progress(update_job_fn, "Pass 2: constrained CRUD inference", 20)
     inferred = []
-    if not spec_apis:
+    if jira_only:
+        log_progress(update_job_fn, "Pass 2 skipped: Jira tickets describe no endpoints to infer from", 22)
+    elif not spec_apis:
         inferred_result = call_llm_json_with_repair(
             llm, SYSTEM, build_crud_inference_prompt(entities, context), max_tokens=3000
         )
@@ -1674,7 +1766,7 @@ def generate_fresh_testcases_pipeline(store, llm, embedder, params, update_job_f
     # a category owns a generation call it should not make with nothing to ground against.
     evidence_sufficient = _category_evidence_sufficiency(
         api_surface, ui_components, context.get("businessContext"),
-        context.get("featureDescription"), evidence_text,
+        context.get("featureDescription"), evidence_text, jira_only=jira_only,
     )
     insufficient = [name for name, ok in evidence_sufficient.items() if not ok]
     if insufficient:
@@ -1769,6 +1861,7 @@ def generate_fresh_testcases_pipeline(store, llm, embedder, params, update_job_f
         )
     inherited_reused = inherited_rebuilt = 0
     inherited_rejected = []
+    left_out_for_tickets = 0
     errors = []
     fusion = {}
     if project_tests or previous_cases:
@@ -1812,6 +1905,13 @@ def generate_fresh_testcases_pipeline(store, llm, embedder, params, update_job_f
                 original = store.get_case(original["id"]) or original
         if not original:
             continue
+        if jira_only and not api_surface:
+            problem = stale_for_tickets(original)
+            if problem:
+                left_out_for_tickets += 1
+                log.info('[TestGen][fusion] not carried "%s": %s',
+                         original.get("title") or original.get("id"), problem)
+                continue
         # A test from this feature's own previous version is the same feature and is
         # carried as before. A test from another feature is carried only when this
         # feature's documents are about what it checks (see carry_gate.py): the model's
@@ -1869,6 +1969,13 @@ def generate_fresh_testcases_pipeline(store, llm, embedder, params, update_job_f
                 inherited_rebuilt += 1
             except Exception as exc:  # noqa: BLE001
                 errors.append(f"Inherited test repair failed: {exc}")
+    if left_out_for_tickets:
+        log_progress(
+            update_job_fn,
+            f"Fusion: {left_out_for_tickets} earlier test(s) not carried over because they "
+            "assert an API or HTTP status that the Jira tickets do not state",
+            34,
+        )
     if inherited_rejected:
         log_progress(
             update_job_fn,
@@ -1882,7 +1989,7 @@ def generate_fresh_testcases_pipeline(store, llm, embedder, params, update_job_f
     # feature's tests. It is only true of tests that are in this feature's suite, so with
     # nothing carried over the model's summary describes coverage this feature does not have
     # (in the real run it claimed this feature's own endpoints were "fully covered").
-    if not (inherited_reused + inherited_rebuilt):
+    if not (inherited_reused + inherited_rebuilt) or left_out_for_tickets:
         context["summaries"]["alreadyCovered"] = ""
     _mark("fusion")
 
@@ -2213,9 +2320,59 @@ def generate_fresh_testcases_pipeline(store, llm, embedder, params, update_job_f
         filter_rejections.extend((case, REASON_EDGE_SUPPRESSED) for case in suites["edge_cases"])
         suites["edge_cases"] = []
 
+    if jira_only and not api_surface:
+        _drop_invented_status_codes(suites)
+    units, unit_vectors, carried_now = [], [], []
+    ticket_report = None
+    embed_memo: dict = {}
+
+    def embed_once(text):
+        if text not in embed_memo:
+            embed_memo[text] = embedder.embed(text)
+        return embed_memo[text]
+
+    if jira_only:
+        # Tickets state their own acceptance criteria. Use them as the checklist: cases that
+        # repeat another go, the rest are labelled with the ticket line they test.
+        try:
+            units = tickets.criteria(raw_text)
+            if hasattr(store, "get_feature_cases"):
+                carried_now = store.get_feature_cases(feature_id)
+            suites, dropped, _held, unit_vectors = tickets.tidy(
+                suites, units, carried_now, embed_once, _normal_steps)
+            filter_rejections.extend(dropped)
+            count = lambda why: sum(1 for _, reason in dropped if reason == why)  # noqa: E731
+            ticket_report = {"criteria": len(units),
+                             "repeats_dropped": count(tickets.REASON_REPEAT),
+                             "not_in_tickets": count(tickets.REASON_NOT_IN_TICKETS),
+                             "no_expected_results": count(tickets.REASON_NO_RESULTS)}
+            log_progress(
+                update_job_fn,
+                f"Tickets: {len(units)} criteria read; dropped {ticket_report['repeats_dropped']} "
+                f"repeated, {ticket_report['no_expected_results']} without expected results and "
+                f"{ticket_report['not_in_tickets']} unrelated case(s)", 76)
+        except Exception as exc:  # noqa: BLE001 -- matching is an improvement, never a reason to fail
+            errors.append(f"Ticket matching failed: {exc}")
+            units = []
     suites = _budget_suites(
         suites, total, focus, smoke_mode=bool(params.get("smoke_mode"))
     )
+    if units:
+        try:
+            added, still_open = _cover_ticket_criteria(
+                llm, context, suites, units, unit_vectors, carried_now, embed_once)
+            open_ids = {item["id"] for item in still_open}
+            ticket_report.update(
+                tests_added=len(added),
+                criteria_without_test=[item["id"] for item in still_open],
+                by_ticket=tickets.coverage_by_ticket(units, open_ids),
+                open_lines=[{"id": item["id"], "text": item["text"]} for item in still_open[:20]])
+            log_progress(
+                update_job_fn,
+                f"Tickets: {len(added)} test(s) written for criteria that had none; "
+                f"{len(still_open)} still without one", 78)
+        except Exception as exc:  # noqa: BLE001
+            errors.append(f"Ticket coverage check failed: {exc}")
     generated_count = sum(len(values) for values in suites.values())
     if generated_count == 0 and inherited_reused + inherited_rebuilt == 0:
         raise RuntimeError("EmptyGenerationError: no valid test cases survived normalization and evidence guards")
@@ -2266,7 +2423,8 @@ def generate_fresh_testcases_pipeline(store, llm, embedder, params, update_job_f
         new_for_type = reused_for_type = 0
         for case in cases:
             _, reused, new_steps, reused_steps = _persist_case(
-                store, embedder, feature_id, project_id, case, type_map[suite_name]
+                store, embedder, feature_id, project_id, case, type_map[suite_name],
+                step_reuse=EXACT_STEP if jira_only else STEP_AUTO
             )
             steps_new += new_steps
             steps_reused += reused_steps
@@ -2311,6 +2469,14 @@ def generate_fresh_testcases_pipeline(store, llm, embedder, params, update_job_f
         "stage_timings": {**stage_durations(_marks),
                           "total_seconds": round(_marks[-1][1] - _marks[0][1], 3)},
     }
+    if ticket_report:
+        out["tickets"] = ticket_report
+        open_ids = ticket_report.get("criteria_without_test") or []
+        if open_ids:
+            out["warnings"] = (out.get("warnings") or []) + [
+                f"tickets: {len(open_ids)} criteria still have no test ({', '.join(open_ids[:8])}"
+                f"{'...' if len(open_ids) > 8 else ''}). Add detail to those tickets or write "
+                "the tests by hand."]
     # "Either generate only what the evidence supports, or say the evidence was
     # insufficient" -- this is that second branch made visible. An empty suite on the job
     # is otherwise indistinguishable from "the model happened to return nothing", so the

@@ -165,11 +165,14 @@ def _provider_client(repo: dict):
     return provider, github.GitHub(token, GITHUB_API)
 
 
-def _repo_list_commits(repo: dict, since_iso: str, ref: str = "", per_page: int = 50):
+def _repo_list_commits(repo: dict, since_iso: str, ref: str = "", per_page: int = 50,
+                       pages: int = 1):
     provider, client = _provider_client(repo)
     if provider == "gitlab":
-        return client.list_commits(repo["full_name"], since_iso, per_page=per_page, ref=ref)
-    return client.list_commits(repo["owner"], repo["name"], since_iso, per_page=per_page, ref=ref)
+        return client.list_commits(repo["full_name"], since_iso, per_page=per_page, ref=ref,
+                                   pages=pages)
+    return client.list_commits(repo["owner"], repo["name"], since_iso, per_page=per_page, ref=ref,
+                               pages=pages)
 
 
 def _repo_get_commit(repo: dict, sha: str, max_files: int = 40):
@@ -342,8 +345,24 @@ Evidence:
     return _fallback_feature_summary(name, raw)
 
 
+def chunks_for_index(parts, sources):
+    """Embedded chunks for the feature corpus. Each Jira ticket is chunked on its own and
+    labelled `jira:KEY`; everything else is chunked together under the first source."""
+    is_jira = [p.startswith("### Jira: ") for p in parts]
+    groups = [(sources[0] if sources else "combined",
+               "\n\n".join(p for p, j in zip(parts, is_jira) if not j))]
+    groups += [("jira:" + p.split()[2], p) for p, j in zip(parts, is_jira) if j]
+    chunks = []
+    for label, text in groups:
+        for ch in extractmod.chunk(text, max_chars=1200, overlap=150):
+            chunks.append({"source": label, "chunk_index": len(chunks),
+                           "text": ch, "embedding": state.embedder.embed(ch)})
+    return chunks
+
+
 def _gather_external(parts, sources, *, figma_urls=(), pdf_figma=(), confluence_urls=(),
-                     confluence_children=True, crawl_seeds=(), jid=None):
+                     confluence_children=True, crawl_seeds=(), jira_keys=(),
+                     jira_comments=False, jid=None):
     """Fetch external evidence (multiple Figma designs, multiple Confluence pages +
     children, and non-Figma links) and append it to `parts`/`sources` in place.
     Best-effort: a source that fails is skipped and recorded in the returned
@@ -407,6 +426,24 @@ def _gather_external(parts, sources, *, figma_urls=(), pdf_figma=(), confluence_
                                 sources.append(f"confluence:{cp.get('id')}")
                 except Exception as e:  # noqa: BLE001
                     warnings.append(f"Confluence {page_id}: {e}")
+
+    # ---- Jira tickets: each picked ticket (an epic brings its children), one section each ----
+    if jira_keys:
+        label = ", ".join(jira_keys)
+        prog(f"Reading Jira tickets: {label}", 25)
+        try:
+            tickets = jira_client().collect_tickets(jira_keys, comments=jira_comments)
+            for key, text in tickets:
+                parts.append(text)
+                sources.append(f"jira:{key}")
+            found = {key for key, _ in tickets}
+            missing = [k for k in jira_keys if k not in found]
+            if missing:
+                warnings.append(f"Jira: could not read {', '.join(missing)} (deleted, or no access)")
+            if len(tickets) >= jira.MAX_ISSUES:
+                warnings.append(f"Jira {label}: only the first {jira.MAX_ISSUES} tickets were read")
+        except Exception as e:  # noqa: BLE001
+            warnings.append(f"Jira {label}: {e}")
 
     # ---- Follow the remaining (non-Figma) links ----
     crawl_seeds = list(dict.fromkeys(crawl_seeds))

@@ -33,7 +33,7 @@ class FeaturesMixin(_Base):
     BaseStore.__init__ sets up (composed last in store/__init__.py's Store MRO)."""
 
     def create_feature(self, name, project_id, sources, text, summary, embedding, key=None,
-                       group_id=None, version=1, version_diff=None, match_key=None):
+                       group_id=None, version=1, version_diff=None, match_key=None, jira_keys=None):
         if isinstance(sources, str):
             sources = [sources]
         from extract import extract_api_endpoints
@@ -45,6 +45,8 @@ class FeaturesMixin(_Base):
                "raw_api_spec": raw_api_spec,
                "group_id": group_id, "version": version, "version_diff": version_diff or {},
                "created_at": time.time()}
+        if jira_keys:   # the tickets this version was read from, so New version can re-read them
+            doc["jira_keys"] = list(jira_keys)
         fid = str(self.features.insert_one(doc).inserted_id)
         if not group_id:   # first version: the group is itself
             self.features.update_one({"_id": ObjectId(fid)}, {"$set": {"group_id": fid}})
@@ -74,7 +76,7 @@ class FeaturesMixin(_Base):
         self.cleanup_orphaned_steps()
         return removed
 
-    def update_feature_doc(self, fid, sources, text, summary, embedding):
+    def update_feature_doc(self, fid, sources, text, summary, embedding, jira_keys=None):
         if isinstance(sources, str):
             sources = [sources]
         from extract import extract_api_endpoints
@@ -82,7 +84,7 @@ class FeaturesMixin(_Base):
         self.features.update_one({"_id": ObjectId(fid)}, {"$set": {
             "sources": sources, "source": ", ".join(sources), "text": text,
             "summary": summary, "embedding": embedding, "raw_api_spec": raw_api_spec,
-            "updated_at": time.time()}})
+            "updated_at": time.time(), **({"jira_keys": list(jira_keys)} if jira_keys else {})}})
 
     def set_version_diff(self, fid, diff):
         self.features.update_one({"_id": ObjectId(fid)}, {"$set": {"version_diff": diff}})

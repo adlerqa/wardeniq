@@ -104,6 +104,9 @@ def _new_version(monkeypatch, store, llm, diff_result=None):
             confluence_url=[],
             confluence_children=True,
             figma_url=[],
+            jira_tickets=False,
+            jira_comments=False,
+            jira_key=[],
             files=[],
         )
     )

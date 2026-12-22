@@ -7,13 +7,12 @@ import coverage as cov
 from core import state
 from core.config import ENV_FILE_PATH
 from core.deps import (
-    _gather_external, _generate_feature_summary, _oid, _write_env_var,
+    _gather_external, _generate_feature_summary, _oid, _write_env_var, chunks_for_index,
     current_embedder, current_llm, gh_client,
 )
 from core.logging_setup import get_logger
 from core.state import store  # noqa: F401  (bare name-import is safe: store is
                                # mutated, never rebound)
-from extract import chunk as chunk_doc
 from testgen.service import generate_fresh_testcases_pipeline, stage_durations
 
 from workers.registry import JOB_WORKERS, launch_job
@@ -100,7 +99,9 @@ def _ingest_worker(jid, params):
         figma_urls=params.get("figma_urls") or [], pdf_figma=params.get("pdf_figma") or [],
         confluence_urls=params.get("confluence_urls") or [],
         confluence_children=params.get("confluence_children", True),
-        crawl_seeds=params.get("crawl_seeds") or [], jid=jid)
+        crawl_seeds=params.get("crawl_seeds") or [],
+        jira_keys=params.get("jira_keys") or [], jira_comments=params.get("jira_comments", False),
+        jid=jid)
     if figma_data:
         store.set_feature_figma(fid, figma_data)
 
@@ -111,13 +112,15 @@ def _ingest_worker(jid, params):
         store.update_job(jid, status="failed", stage="error",
                          error="No readable content from the provided sources. " + "; ".join(warnings[:3]))
         return
+    if params.get("jira_keys") and len(raw) < 200:
+        store.update_job(jid, status="failed", stage="error",
+                         error=f"The Jira tickets ({', '.join(params['jira_keys'])}) have almost no text. "
+                               "Add descriptions or acceptance criteria, or attach a document too.")
+        return
     summary = _generate_feature_summary(name, raw)
     emb = state.embedder.embed(raw[:2000])
     store.update_feature_doc(fid, sources, raw, summary, emb)
-    chunks = []
-    for i, ch in enumerate(chunk_doc(raw, max_chars=1200, overlap=150)):
-        chunks.append({"source": sources[0] if sources else "combined",
-                       "chunk_index": i, "text": ch, "embedding": state.embedder.embed(ch)})
+    chunks = chunks_for_index(parts, sources)
     store.add_feature_chunks(fid, pid, chunks)
     if warnings:
         store.update_job_progress(jid, "Some sources skipped — " + "; ".join(warnings[:3]), 45)

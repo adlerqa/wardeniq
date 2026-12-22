@@ -28,13 +28,14 @@ from pydantic import BaseModel
 import coverage as cov
 import extract as extractmod
 import figma
+import jira
 from size_limits import read_upload_many
 from extract import chunk as chunk_doc, extract_text, UnsupportedDocumentError
 
 from core import state
 from core.config import GEN_TOTAL
 from core.deps import (
-    _fallback_feature_summary, _gather_external, _generate_feature_summary,
+    _fallback_feature_summary, _gather_external, _generate_feature_summary, chunks_for_index,
     current_llm, figma_client, jira_client,
 )
 from core.logging_setup import get_logger
@@ -43,6 +44,7 @@ from core.security import (
     _require_project,
 )
 from core.state import store
+from testgen.service import stale_for_tickets
 from workers.registry import launch_job
 
 log = get_logger("features")
@@ -77,6 +79,30 @@ def set_feature_match_key(fid: str, body: MatchKeyIn):
     return {"match_key": store.set_feature_match_key(fid, body.match_key)}
 
 
+MAX_PICKED_TICKETS = 100
+
+
+def _jira_keys(picked, fallback):
+    """The tickets to read: what the form picked, else `fallback` (the feature's epic key or
+    the set its last version used)."""
+    keys = [k.strip().upper() for k in picked or [] if k and k.strip()] or list(fallback or [])
+    return list(dict.fromkeys(keys))
+
+
+def _check_jira_keys(pid, keys):
+    """Ticket generation needs a configured Jira and tickets from the project's own Jira
+    project (the saved token can see more than that, so we don't trust the caller)."""
+    if not jira_client().ok():
+        raise HTTPException(400, "Jira not configured — set base URL, email & API token in Settings")
+    project_key = ((store.get_project(pid) or {}).get("jira_project_key") or "").strip()
+    if not keys:
+        raise HTTPException(400, "Pick an epic or tickets to generate from")
+    if len(keys) > MAX_PICKED_TICKETS:
+        raise HTTPException(400, f"Pick at most {MAX_PICKED_TICKETS} tickets (an epic counts as one)")
+    if not project_key or not all(jira.KEY_RE.match(k) and k.startswith(project_key + "-") for k in keys):
+        raise HTTPException(400, "Pick tickets from this project's linked Jira project")
+
+
 @router.post("/api/features")
 async def create_feature(request: Request, name: str = Form(...), project_id: str = Form(""),
                          key: str = Form(""), match_key: str = Form(""), text: str = Form(""),
@@ -84,6 +110,8 @@ async def create_feature(request: Request, name: str = Form(...), project_id: st
                          confluence_url: list[str] = Form(default=[]),
                          confluence_children: bool = Form(True),
                          figma_url: list[str] = Form(default=[]),
+                         jira_tickets: bool = Form(False), jira_comments: bool = Form(False),
+                         jira_key: list[str] = Form(default=[]),
                          files: list[UploadFile] = File(None)):
     # Check project access before reading/parsing anything.
     if project_id:
@@ -118,7 +146,7 @@ async def create_feature(request: Request, name: str = Form(...), project_id: st
             raise HTTPException(400, f"could not read a Figma file key from: {u[:80]}")
     has_figma = bool(figma_urls or pdf_figma)
     has_confluence = bool(confluence_urls)
-    external = has_figma or has_confluence or bool(crawl_seeds)
+    external = has_figma or has_confluence or bool(crawl_seeds) or jira_tickets
     # Fail fast on missing config so the user gets immediate feedback (the fetching
     # itself happens in the background job below).
     if has_figma and not figma_client().ok():
@@ -133,6 +161,10 @@ async def create_feature(request: Request, name: str = Form(...), project_id: st
     epic_key = (key or "").strip() or None
     if epic_key and store.epic_bound_group(pid, epic_key):
         raise HTTPException(409, f"Epic '{epic_key}' is already associated with another feature")
+    jira_keys = []
+    if jira_tickets:
+        jira_keys = _jira_keys(jira_key, [epic_key] if epic_key else [])
+        _check_jira_keys(pid, jira_keys)
     try:
         focus_d = _json.loads(focus) if focus else None
     except Exception:  # noqa: BLE001
@@ -142,7 +174,8 @@ async def create_feature(request: Request, name: str = Form(...), project_id: st
     summary = _generate_feature_summary(name, base_raw) if base_raw.strip() else name
     emb = state.embedder.embed((base_raw or name)[:2000])
     fid = store.create_feature(name, pid, sources, base_raw, summary, emb, key=epic_key,
-                               match_key=((match_key or "").strip().upper() or None))
+                               match_key=((match_key or "").strip().upper() or None),
+                               jira_keys=jira_keys)
 
     # Auto-upload raw document files to AWS S3 if S3 document storage is configured
     from s3_storage import s3_storage
@@ -183,6 +216,7 @@ async def create_feature(request: Request, name: str = Form(...), project_id: st
         "base_parts": parts, "base_sources": sources,
         "figma_urls": figma_urls, "pdf_figma": pdf_figma, "crawl_seeds": crawl_seeds,
         "confluence_urls": confluence_urls, "confluence_children": bool(confluence_children),
+        "jira_keys": jira_keys, "jira_comments": jira_comments,
         "focus": focus_d, "total": int(total)},
         label=f"Ingest & generate — {name}", project_id=pid, feature_id=fid)
     doc_count = len(sources) + len(confluence_urls) + len(figma_urls) + (1 if pdf_figma else 0)
@@ -247,6 +281,8 @@ async def new_version(fid: str, text: str = Form(""), name: str = Form(""), key:
                       confluence_url: list[str] = Form(default=[]),
                       confluence_children: bool = Form(True),
                       figma_url: list[str] = Form(default=[]),
+                      jira_tickets: bool = Form(False), jira_comments: bool = Form(False),
+                      jira_key: list[str] = Form(default=[]),
                       files: list[UploadFile] = File(None)):
     prev = store.get_feature(fid)
     if not prev:
@@ -278,10 +314,17 @@ async def new_version(fid: str, text: str = Form(""), name: str = Form(""), key:
         raise HTTPException(400, "Figma token not configured — add a Figma access token in Settings")
     if confluence_urls and not jira_client().ok():
         raise HTTPException(400, "Confluence not configured — set Jira base URL, email & API token in Settings")
+    jira_keys = []
+    if jira_tickets:
+        epic = (key or "").strip() or prev.get("key")
+        jira_keys = _jira_keys(jira_key, prev.get("jira_keys") or ([epic] if epic else []))
+        _check_jira_keys(prev["project_id"], jira_keys)
     figma_data, _warnings = _gather_external(
         parts, sources, figma_urls=figma_urls, pdf_figma=pdf_figma,
         confluence_urls=confluence_urls, confluence_children=bool(confluence_children),
-        crawl_seeds=crawl_seeds)
+        crawl_seeds=crawl_seeds, jira_keys=jira_keys, jira_comments=jira_comments)
+    if jira_keys and not any(x.startswith("jira:") for x in sources):
+        raise HTTPException(502, "; ".join(_warnings) or f"No tickets found for {', '.join(jira_keys)}")
     raw = "\n\n".join(parts)
     if not raw.strip():
         raise HTTPException(400, "no document text provided")
@@ -296,7 +339,7 @@ async def new_version(fid: str, text: str = Form(""), name: str = Form(""), key:
     if is_replace:
         removed = store.reset_feature_content(fid)
         summary = _generate_feature_summary(prev.get("name", "Feature"), raw)
-        store.update_feature_doc(fid, sources, raw, summary, emb)
+        store.update_feature_doc(fid, sources, raw, summary, emb, jira_keys=jira_keys)
         newfid = fid
         diff_summary = {"mode": "replace", "version": int(prev.get("version", 1)),
                         "kept": 0, "retired": [], "retired_orphans": removed}
@@ -311,13 +354,21 @@ async def new_version(fid: str, text: str = Form(""), name: str = Form(""), key:
         diff = cov.diff_versions(current_llm(), prev.get("text", ""), raw, prev_cases)
         newfid = store.create_feature(name or prev["name"], prev["project_id"], sources, raw,
                                       summary, emb, key=eff_key, match_key=prev.get("match_key"),
-                                      group_id=prev_group, version=new_v)
+                                      group_id=prev_group, version=new_v, jira_keys=jira_keys)
         keep = set(diff.get("keep", []))
+        retire = list(diff.get("retire", []))
+        by_id = {c["id"]: c for c in prev_cases}
+        if sources and all(x.startswith("jira:") for x in sources):
+            # Tickets state no API or status code: cases that assert one were the model's guess.
+            for cid in sorted(keep):
+                why = stale_for_tickets(by_id.get(cid) or {})
+                if why:
+                    keep.discard(cid)
+                    retire.append({"id": cid, "reason": why})
         for cid in keep:
             store.associate(newfid, cid, "carried", None)
-        by_id = {c["id"]: c for c in prev_cases}
         retired = [{"id": r["id"], "title": (by_id.get(r["id"]) or {}).get("title"),
-                    "reason": r.get("reason", "")} for r in diff.get("retire", [])]
+                    "reason": r.get("reason", "")} for r in retire]
         diff_summary = {"mode": "version", "version": new_v, "kept": len(keep), "retired": retired}
         if diff.get("error"):
             diff_summary["error"] = diff["error"]
@@ -325,11 +376,7 @@ async def new_version(fid: str, text: str = Form(""), name: str = Form(""), key:
     if figma_data:
         store.set_feature_figma(newfid, figma_data)
 
-    chunks = []
-    for i, ch in enumerate(chunk_doc(raw, max_chars=1200, overlap=150)):
-        chunks.append({"source": sources[0] if sources else "combined", "chunk_index": i,
-                       "text": ch, "embedding": state.embedder.embed(ch)})
-    store.add_feature_chunks(newfid, prev["project_id"], chunks)
+    store.add_feature_chunks(newfid, prev["project_id"], chunks_for_index(parts, sources))
     jid = launch_job("generate", {"feature_id": newfid, "text": raw, "focus": focus_d,
                                   "total": int(total)},
                      label=f"Generate v{diff_summary['version']} — {prev.get('name')}",
