@@ -6,12 +6,12 @@
 [![Python](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
-> **QC for AI-built software.** Point wardenIQ at your requirement docs and your
-> code. It writes a structured test suite from the docs, then continuously checks
+> **QC for AI-built software.** Point wardenIQ at your requirement docs or Jira tickets
+> and your code. It writes a structured test suite from them, then continuously checks
 > your code against those tests — so you always know **what's covered,
 > what's automated, and what's at risk.**
 
-**`v0.4.0`** — early, evolving, open. Licensed **MIT**: fork it, run it
+**`v0.5.0`** — early, evolving, open. Licensed **MIT**: fork it, run it
 on-prem, use it commercially, no strings.
 
 If wardenIQ looks useful, a ⭐ on the repo helps other testers find it.
@@ -79,6 +79,10 @@ are working on. Measuring generation quality properly is on the [roadmap](ROADMA
   many; *focus sliders* set the mix. Before you confirm, a rough **cost estimate**
   (based on document size and case count) shows what a hosted model would charge —
   local Ollama runs show no dollar figure since cost isn't meaningful there.
+- **Generate test cases from Jira** (new in v0.5.0) — pick a whole epic, or just the
+  stories, tasks and bugs you want. Every case is labelled with the ticket line it
+  tests, and when the run ends you see how many ticket lines have a test and which
+  ones still don't. See [Jira integration](docs/jira.md).
 - **Keep them clean & reusable** — cases are built from atomic **steps**; edit a step
   once and it updates everywhere. Duplicates are merged across features automatically.
 - **Version safely** — re-upload changed docs as a new **version**; still-valid cases
@@ -137,7 +141,7 @@ Then open **http://localhost:8001**. For the local trial choose the **bundled** 
 the installer asks: it adds MongoDB and a local model, so the first start takes a few
 minutes. Choose **bring your own MongoDB** to run just the app container against your
 Atlas or self-managed MongoDB. `latest` always tracks the newest release; pin a version
-with `WARDENIQ_TAG=0.4.0`. The options and the non-interactive variables are in
+with `WARDENIQ_TAG=0.5.0`. The options and the non-interactive variables are in
 [Installation & deployment](docs/installation.md#prefer-a-pre-built-image-skip-the-local-build--recommended).
 The notes below about the first launch and about Linux kernels ≥ 6.19 apply to the
 bundled mode here too.
@@ -280,7 +284,7 @@ configured in the same place:
 | **[Configuration](docs/configuration.md)** | Every `.env` value, bringing your own LLM, roles & access, accuracy knobs |
 | **[Your first run](docs/getting-started.md)** | Guided tour — project, repos, first feature, generation, Mind Map |
 | **[Architecture & internals](docs/architecture.md)** | How Mind Map reads your codebase, measuring accuracy, HA & production, project layout |
-| **[Jira integration](docs/jira.md)** | Trigger feature creation and generation from Jira issues |
+| **[Jira integration](docs/jira.md)** | Generate test cases from Jira epics and tickets, and match pull requests to a feature by its Jira key |
 | **[Troubleshooting](docs/troubleshooting.md)** | Common problems and what they mean |
 
 ---
