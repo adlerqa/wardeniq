@@ -1295,3 +1295,86 @@ async function refreshStatus() {
 }
 const dot = (ok) => `<span class="dot ${ok ? "ok" : "bad"}"></span>`;
 
+
+// ---- Jira ticket picker (New feature + New version) ----
+// An epic row selects the whole epic: everything under it is read when the job runs.
+// Its tickets can be ticked one by one instead. `box` is the container the picker draws in.
+// `onlyEpic` limits the list to that epic and its tickets (the epic the feature is linked
+// to); it is ignored when a preselected ticket sits outside it, so nothing picked vanishes.
+async function loadJiraPicker(box, pid, preselect = [], onlyEpic = "") {
+  box.innerHTML = `<div class="muted">Loading tickets…</div>`;
+  try {
+    const r = await api(`/api/projects/${pid}/jira-issues?kind=tickets`);
+    let issues = r.issues || [];
+    const inEpic = (i) => i.key === onlyEpic || i.parent_key === onlyEpic;
+    const limited = onlyEpic && preselect.every((k) => issues.some((i) => i.key === k && inEpic(i)));
+    if (limited) issues = issues.filter(inEpic);
+    if (!issues.length) {
+      box.innerHTML = `<div class="muted">No tickets found${r.project_key ? ` in ${esc(r.project_key)}` : " — link a Jira project first"}.</div>`;
+      return;
+    }
+    const epics = issues.filter((i) => i.issue_type === "Epic");
+    const epicKeys = new Set(epics.map((e) => e.key));
+    const rest = issues.filter((i) => i.issue_type !== "Epic");
+    const bound = new Set(r.bound || []);
+    const row = (i, attrs) =>
+      `<label class="jp-row" data-text="${esc(`${i.key} ${i.summary}`.toLowerCase())}">
+        <input type="checkbox" data-key="${esc(i.key)}" ${attrs}>
+        <b>${esc(i.key)}</b> ${esc(i.summary)}
+        <span class="muted">${esc(i.issue_type)}</span></label>`;
+    const group = (epic, kids) =>
+      `<div class="jp-group">${row(epic, `data-epic="1"`)}${
+        bound.has(epic.key) ? `<span class="muted"> · already has a feature</span>` : ""
+      }<div class="jp-kids">${kids.map((k) => row(k, `data-parent="${esc(epic.key)}"`)).join("")}</div></div>`;
+    box.innerHTML =
+      (limited ? `<div class="muted">Showing tickets under ${esc(onlyEpic)}, the linked epic.</div>` : "") +
+      `<input class="jp-search" placeholder="Filter tickets" aria-label="Filter tickets">
+       <div class="jp-list">` +
+      epics.map((e) => group(e, rest.filter((i) => i.parent_key === e.key))).join("") +
+      rest.filter((i) => !epicKeys.has(i.parent_key)).map((i) => row(i, "")).join("") +
+      `</div><div class="muted jp-count"></div>` +
+      (issues.length >= 300 ? `<div class="muted">Showing the 300 most recently updated tickets.</div>` : "");
+    const boxes = () => [...box.querySelectorAll("input[data-key]")];
+    const count = () => {
+      const keys = jiraPickedKeys(box);
+      box.querySelector(".jp-count").textContent = keys.length
+        ? `${keys.length} selected: ${keys.join(", ")}`
+        : "Nothing selected";
+    };
+    box.onchange = (e) => {
+      const el = e.target;
+      const epic = el.dataset.epic ? el.dataset.key : el.dataset.parent;
+      const kids = boxes().filter((b) => b.dataset.parent === epic);
+      if (el.dataset.epic) kids.forEach((k) => (k.checked = el.checked));
+      else if (epic) {
+        const head = boxes().find((b) => b.dataset.epic && b.dataset.key === epic);
+        head.checked = kids.every((k) => k.checked);
+      }
+      count();
+    };
+    box.querySelector(".jp-search").oninput = (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      const shows = (r) => !q || r.dataset.text.includes(q);
+      box.querySelectorAll(".jp-kids .jp-row, .jp-list > .jp-row").forEach((r) => (r.hidden = !shows(r)));
+      box.querySelectorAll(".jp-group").forEach((g) => {
+        const head = g.querySelector(".jp-row");
+        const kidShown = [...g.querySelectorAll(".jp-kids .jp-row")].some((r) => !r.hidden);
+        g.hidden = !(shows(head) || kidShown);
+      });
+    };
+    boxes().forEach((b) => (b.checked = preselect.includes(b.dataset.key)));
+    boxes().filter((b) => b.dataset.epic && b.checked).forEach((h) =>
+      boxes().filter((k) => k.dataset.parent === h.dataset.key).forEach((k) => (k.checked = true)));
+    count();
+  } catch (e) {
+    box.innerHTML = `<span class="err">${esc(e.message)}</span>`;
+  }
+}
+// The keys to send: a ticked epic stands for everything under it; otherwise the ticked tickets.
+function jiraPickedKeys(box) {
+  const boxes = [...box.querySelectorAll("input[data-key]:checked")];
+  const wholeEpics = new Set(boxes.filter((b) => b.dataset.epic).map((b) => b.dataset.key));
+  return boxes
+    .filter((b) => b.dataset.epic || !wholeEpics.has(b.dataset.parent))
+    .map((b) => b.dataset.key);
+}

@@ -56,6 +56,26 @@ def create_project(body: ProjectIn):
             "confluence_space_key": body.confluence_space_key}
 
 
+@router.post("/api/demo-project")
+def create_demo_project(request: Request):
+    """Load the bundled demo project (sample PRD + ready-made test cases), or return
+    the existing one. Lives outside /api/projects/{pid} so the gateway does not read
+    "demo" as a project id."""
+    from core import state
+    from demo_project import DemoEmbeddingUnavailable, create_demo_project as _create_demo
+
+    try:
+        result = _create_demo(store, state.embedder)
+    except DemoEmbeddingUnavailable as exc:
+        raise HTTPException(503, str(exc)) from exc
+    if not result["created"]:
+        # Someone already loaded it: only hand it back to a user who may open it.
+        _require_project(request, result["project_id"])
+    else:
+        _audit(request, "project.demo_created", target=result["project_id"])
+    return result
+
+
 @router.get("/api/projects")
 def list_projects(request: Request):
     # Only projects the current user may access (admins / all_projects see everything).

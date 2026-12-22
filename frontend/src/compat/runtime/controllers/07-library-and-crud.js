@@ -281,6 +281,24 @@ $("#d-rename").onclick = async () => {
   toast("Renamed");
 };
 // ---- new version ----
+// Each source card's checkbox and the panel holding that source's fields.
+const VERSION_SOURCES = {
+  "#vm-jira-tickets": "#vm-panel-jira",
+  "#vm-src-docs": "#vm-panel-docs",
+  "#vm-src-links": "#vm-panel-links",
+};
+Object.entries(VERSION_SOURCES).forEach(([card, panel]) => {
+  $(card).onchange = () => {
+    $(panel).hidden = !$(card).checked;
+    if (card === "#vm-jira-tickets" && $(card).checked) loadVersionJiraPicker();
+  };
+});
+// The picker starts from the tickets this feature was last read from.
+async function loadVersionJiraPicker() {
+  const f = await api(`/api/features/${currentFeature}`);
+  const last = f.jira_keys || (f.key ? [f.key] : []);
+  await loadJiraPicker($("#vm-jira-picker"), f.project_id || currentProject, last, f.key || "");
+}
 $("#d-newver").onclick = () => {
   if (!currentFeature) return;
   $("#vm-feat").textContent =
@@ -290,6 +308,11 @@ $("#d-newver").onclick = () => {
   if ($("#vm-confluence")) $("#vm-confluence").value = "";
   if ($("#vm-figma")) $("#vm-figma").value = "";
   $("#vm-replace").checked = false;
+  Object.entries(VERSION_SOURCES).forEach(([card, panel]) => {
+    $(card).checked = false;
+    $(panel).hidden = true;
+  });
+  $("#vm-jira-comments").checked = false;
   $("#vm-msg").textContent = "";
   $("#vmodal").classList.add("show");
 };
@@ -308,26 +331,34 @@ $("#vm-go").onclick = async () => {
       .split(/[\s,]+/)
       .map((s) => s.trim())
       .filter(Boolean);
-  const vConfl = splitLinks($("#vm-confluence"));
-  const vFigma = splitLinks($("#vm-figma"));
-  if (
-    !$("#vm-file").files.length &&
-    !$("#vm-text").value.trim() &&
-    !vConfl.length &&
-    !vFigma.length
-  ) {
+  // A source whose card is not ticked is left out, even if its fields still hold something.
+  const vFiles = $("#vm-src-docs").checked ? [...$("#vm-file").files] : [];
+  const vLinks = $("#vm-src-links").checked;
+  const vText = vLinks ? $("#vm-text").value : "";
+  const vConfl = vLinks ? splitLinks($("#vm-confluence")) : [];
+  const vFigma = vLinks ? splitLinks($("#vm-figma")) : [];
+  const vJira = $("#vm-jira-tickets").checked;
+  const vJiraKeys = vJira ? jiraPickedKeys($("#vm-jira-picker")) : [];
+  if (vJira && !vJiraKeys.length) {
+    $("#vm-msg").innerHTML = `<span class="err">Tick an epic or some tickets to re-read.</span>`;
+    return;
+  }
+  if (!vFiles.length && !vText.trim() && !vConfl.length && !vFigma.length && !vJira) {
     $("#vm-msg").innerHTML =
-      `<span class="err">Upload a doc, paste text, or add a Confluence/Figma link.</span>`;
+      `<span class="err">Pick a source and fill it in: Jira tickets, documents, or links and text.</span>`;
     return;
   }
   $("#vm-go").disabled = true;
   $("#vm-msg").textContent = "uploading + diffing against previous version…";
   const fd = new FormData();
-  for (const f of $("#vm-file").files) fd.append("files", f);
-  fd.append("text", $("#vm-text").value);
+  vFiles.forEach((f) => fd.append("files", f));
+  fd.append("text", vText);
   fd.append("replace", $("#vm-replace").checked ? "true" : "false");
   vConfl.forEach((u) => fd.append("confluence_url", u));
   vFigma.forEach((u) => fd.append("figma_url", u));
+  fd.append("jira_tickets", vJira);
+  vJiraKeys.forEach((k) => fd.append("jira_key", k));
+  fd.append("jira_comments", $("#vm-jira-comments").checked);
   try {
     const r = await api(`/api/features/${currentFeature}/versions`, {
       method: "POST",

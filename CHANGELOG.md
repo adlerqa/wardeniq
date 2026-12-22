@@ -2,8 +2,109 @@
 
 ## Unreleased
 
+### Changed
+
+- **The bundled Ollama default is now `qwen3:4b-instruct-2507-q4_K_M` (#331).**
+  A fresh install pulls and uses it for generation instead of `qwen2.5:3b`: in the
+  local-model benchmark it invented the fewest facts (4% of cases against 18%), had
+  the best pull-request precision (0.89 against 0.78) and finished pull-request jobs
+  about three times faster, at a 2.5 GB download instead of 1.9 GB. Installs that set
+  `GEN_MODEL` explicitly are unaffected. `qwen2.5:3b` stays in the model dropdown as
+  the lighter option for machines with less than 8 GB RAM.
+
+### Fixed
+
+- **The GitHub poller no longer shifts its sync cursor by the server's UTC offset.**
+  `last_synced` was computed by reading GitHub's UTC `...Z` timestamps as local time,
+  so on a server whose timezone is not UTC (or across a daylight-saving change) the
+  cursor stopped matching GitHub's `updated_at` values and a sync could skip a PR
+  or ingest it again. Docker installs default to UTC and were not affected.
+  Timestamps are now read as UTC. The test suite also no longer fails when run
+  on a machine that is not set to UTC.
+  A cursor already stored by a non-UTC server stays off once after upgrading: west of UTC,
+  a PR updated within a few hours of the last pre-upgrade sync can be skipped once; east of
+  UTC it is ingested again once.
+
+## v0.5.0 — 2026-12-22
+
 ### Added
 
+- **Generate test cases from a Jira epic's tickets (#241).** On the New feature page, pick
+  "Jira tickets" among the source cards (beside Documents, Links and text, and Test sheet) and
+  choose what to read: a whole epic, or single stories, tasks and bugs from a searchable list
+  (ticking an epic ticks everything under it; untick a ticket to leave it out). wardenIQ reads
+  each picked ticket and its sub-tasks (description, acceptance criteria, linked issues,
+  optionally comments) and builds the feature from them, alone or beside documents. Each
+  ticket is its own section and keeps a `jira:KEY` label in the index. "New version" has the
+  same source cards and picker, starting from the tickets the last version used. Only epics
+  from the project's linked Jira project are accepted, and at most 500 tickets are read. When
+  the tickets are the only source, API discovery is skipped: tickets name no endpoints, and
+  the model used to supply routes, status codes and request values of its own. Cases now come
+  only from what the tickets state, and a New version no longer carries over earlier API tests
+  or HTTP status codes that the tickets never stated. The tickets' own scope lines, business
+  rules and acceptance criteria are then used as a checklist. A case is dropped when its steps
+  never say what to expect, when it repeats another case (the same steps, or the same line
+  tested twice without stating a number or message the other lacks) or when it matches no
+  ticket line; steps repeated inside one case are kept once. Every case saved is labelled with
+  the ticket line it tests. A line counts as tested only by a case that also states its
+  numbers and quoted messages (a case about £49.99 does not cover "free at £50.00 or more"; a
+  sentence with no numbers needs a case that shares at least half of its key words), and an
+  earlier case with placeholder or repeated steps no longer counts as coverage. Each line that
+  still has no test gets one from a second, narrow request that hands the model only those
+  lines and refuses any case that adds a number the line does not contain, leaves one out, or
+  repeats another case; a refused line is asked for once more with the reason. While the run
+  goes, the New feature page shows it as five plain steps; when it ends, it shows how many
+  ticket lines have a test, per ticket, and quotes the lines still without one (they are also
+  in the run's warnings). Steps are shared between cases only when word for word the same.
+  Matching uses the embedding model already configured; nothing extra to install.
+
+### Changed
+
+- **Hosted model lists refreshed (checked 2026-12-18 against each provider's models,
+  pricing and deprecation pages).** Settings now offers the current models:
+  - **OpenAI:** `gpt-6.2-sol` (first in the list), `gpt-6.3-astra`, `gpt-6.1-terra`, `gpt-6-luna`,
+    and the GPT-5 models still served with no shutdown date: `gpt-5.6-sol`, `gpt-5.6-terra`,
+    `gpt-5.6-luna`, `gpt-5.4-mini`.
+    Removed: `gpt-5` and `gpt-5-mini` (shut down 2026-12-11), and `gpt-4o`, `gpt-4o-mini`, `gpt-4.1`,
+    `gpt-4.1-mini` (shut down 2027-01-14).
+  - **Anthropic:** `claude-opus-5-5`, `claude-fable-5-2`, `claude-sonnet-5-5`, `claude-haiku-5-5`, plus
+    the still-active `claude-opus-4-8`, `claude-sonnet-5`, `claude-haiku-4-5`. Removed: `claude-opus-4-6`,
+    `claude-sonnet-4-6` (older, still active) and `claude-3-5-haiku-latest` (retired 2026-02-19).
+  - **Gemini:** `gemini-3.8-flash`, `gemini-4-carbon`, `gemini-4-neon`, `gemini-4-hydrogen`,
+    `gemini-3.1-pro-preview`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`. Removed: `gemini-2.5-pro` and
+    `gemini-2.5-flash` (shut down 2026-12-01; Google reroutes them), `gemini-3.5-flash` (deprecated,
+    rerouted to `gemini-3.6-flash`) and `gemini-3.1-flash-lite` (shuts down 2027-05-07). The shut-down
+    `text-embedding-004` is no longer offered as a Gemini embedding model.
+
+  A saved model that is no longer listed stays selected. Default prices were added for every new id,
+  and prices for removed ids are kept so past usage is still costed. Sonnet 5 stays at $2/$10, which is
+  now its standard price.
+
+### Fixed
+
+- **Newer models on AWS Bedrock no longer fail on `temperature`.** Bedrock calls always sent a
+  temperature, which Claude 4.7 and later reject with a `ValidationException`. The first such
+  rejection now drops the parameter and retries once, and later calls for that model leave it
+  out, as the OpenAI-compatible path already did. Other errors are raised unchanged.
+
+## v0.4.0 — 2026-12-21
+
+### Added
+
+- **One-click demo project.** A first run used to need a generation model before there was
+  anything to look at, and a small local model can take a long time to write a suite. The
+  Projects page now has a "Load demo project" button (in the toolbar and in the empty
+  state). It adds "Demo: Password reset": the sample password-reset PRD as a feature and
+  17 test cases across API, UI, functional, end-to-end and non-functional types, so a new
+  user can browse cases, steps, coverage and the feature views straight away. The cases
+  were written ahead of time from the sample PRD, not by the user's model, and the
+  confirmation says so. They are saved through the same code path as generated cases
+  (tagged `demo`, lineage `demo`), so they behave like any other case and the project can
+  be deleted as usual. Only the embedding model is needed, which the default install
+  downloads first; if it is not answering yet the button says to try again in a few
+  minutes and nothing is written. Loading it twice opens the existing demo project.
+  New `POST /api/demo-project`; it refuses to hand an existing demo project to a user
+  scoped away from it.
 - **A warning before a long generation on a CPU.** On a machine with no GPU the bundled
   model can take from about 20 minutes to over an hour for a full run, and nothing said so
   until it was under way. The Generate page now shows an amber notice as soon as it opens,
@@ -39,13 +140,12 @@
 
 ### Changed
 
-- **The bundled Ollama default is now `qwen3:4b-instruct-2507-q4_K_M` (#331).**
-  A fresh install pulls and uses it for generation instead of `qwen2.5:3b`: in the
-  local-model benchmark it invented the fewest facts (4% of cases against 18%), had
-  the best pull-request precision (0.89 against 0.78) and finished pull-request jobs
-  about three times faster, at a 2.5 GB download instead of 1.9 GB. Installs that set
-  `GEN_MODEL` explicitly are unaffected. `qwen2.5:3b` stays in the model dropdown as
-  the lighter option for machines with less than 8 GB RAM.
+- **Database indexes for the most frequent lookups (#179).** At startup the app now also
+  indexes test-case associations by `test_case_id`, feature chunks by `feature_id`, features
+  by `project_id` and by `group_id`, code chunks by `repo_id`, and jobs by `project_id` and
+  `type`. These fields are filtered on all the time and had no index, so MongoDB read the
+  whole collection each time. Creating an index that already exists does nothing, so an
+  existing database just gains them on the next start.
 - **`app/test_plan.py` is now `app/testplan.py`, and dead code is removed (#199).**
   The module rename (with its two import sites) avoids pytest collecting it
   as a test module. Also removed: the shadowed `derive_row_fields`
@@ -69,6 +169,18 @@
 
 ### Fixed
 
+- **The Embeddings and SMTP settings no longer say a field is required when it is not
+  (#268).** The Embeddings key and endpoint fields said "API token is required" and
+  "Endpoint URL is required" for every provider, although the bundled Ollama needs neither.
+  They now depend on the chosen provider, as the LLM card already did: a key is required
+  only for hosted providers that need one, the endpoint only for OpenAI-compatible, and both
+  say "Leave blank to keep current" once a value is saved. The SMTP password field said
+  "API token is required"; it now says "SMTP password or app password".
+- **Viewers no longer see Users and Configuration in the sidebar, and a long email no
+  longer runs into the header (#184).** The sidebar's button style overrode the `hidden`
+  attribute, so the admin-only items stayed visible to viewers (the API already refused
+  them). The email in the header is cut off with an ellipsis, and hovering it shows the
+  full address.
 - **Publishing a release now also builds the Docker image (#269).** The v0.3.0
   tag push landed inside a GitHub incident (2026-11-04 09:35-11:43 UTC) and its
   push event never started `docker-publish.yml`, so no `0.3.0` or `latest`

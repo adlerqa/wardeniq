@@ -6,7 +6,13 @@ export default function ProjectListPanel() {
         <div>
           <h2>Projects</h2>
         </div>
-        <button className="go" id="proj-new-btn">+ New project</button>
+        <div style={{ display: "flex", gap: "8px" }}>
+          <button className="ghost" id="proj-demo-btn" type="button" hidden
+                  title="Adds an example project with a sample PRD and ready-made test cases. No generation model needed.">
+            Load demo project
+          </button>
+          <button className="go" id="proj-new-btn">+ New project</button>
+        </div>
       </div>
       <div id="proj-create-card" className="card create-project-card" style={{ display: "none" }}>
         <div className="page-toolbar" style={{ marginBottom: "18px" }}>

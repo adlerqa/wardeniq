@@ -42,6 +42,7 @@ def list_accessible_jira_projects():
     if not j.ok():
         raise HTTPException(400, "Jira not configured in Settings")
     try:
+        j.myself()   # a bad token isn't an error to Jira's project list, it just returns nothing
         projects = j.list_projects()
         for p in projects:
             p["in_use"] = bool(store.jira_project_in_use(p.get("key")))
@@ -56,17 +57,20 @@ def list_accessible_confluence_spaces():
     if not j.ok():
         raise HTTPException(400, "Jira/Confluence not configured in Settings")
     try:
+        j.myself()
         return {"spaces": j.list_confluence_spaces()}
     except Exception as e:  # noqa: BLE001
         raise _ext_error("Confluence", e)
 
 
 @router.get("/api/projects/{pid}/jira-issues")
-def list_project_jira_issues(pid: str, exclude_feature_id: str | None = None):
+def list_project_jira_issues(pid: str, exclude_feature_id: str | None = None, kind: str = "epic"):
     """Epics available to associate with a feature: every Epic in the linked Jira
     project MINUS any Epic already bound to a feature (1 Epic : 1 feature).
     `exclude_feature_id` keeps the epic already bound to that feature visible
-    (so its own selection shows when editing / re-versioning)."""
+    (so its own selection shows when editing / re-versioning).
+    kind=tickets lists the epics, stories, tasks and bugs to pick tickets from; `bound`
+    names the epics that already have a feature (they stay pickable as a source)."""
     p = store.get_project(pid)
     if not p:
         raise HTTPException(404, "project not found")
@@ -82,8 +86,11 @@ def list_project_jira_issues(pid: str, exclude_feature_id: str | None = None):
         if f:
             exclude_group = f.get("group_id", f.get("id"))
     try:
-        epics = j.list_project_epics(project_key)
         bound = store.bound_epic_keys(pid, exclude_group_id=exclude_group)
+        if kind == "tickets":
+            return {"project_key": project_key, "issues": j.list_pickable_tickets(project_key),
+                    "bound": sorted(bound)}
+        epics = j.list_project_epics(project_key)
         available = [e for e in epics if e.get("key") not in bound]
         return {"project_key": project_key, "issues": available}
     except Exception as e:  # noqa: BLE001

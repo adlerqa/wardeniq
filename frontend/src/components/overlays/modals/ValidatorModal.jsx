@@ -1,5 +1,12 @@
 import "./modal css/validator-modal.css";
 
+// Each card turns a source on; its fields open in the matching panel below the cards.
+const VERSION_SOURCES = [
+  ["vm-jira-tickets", "Jira tickets", "Re-read the epic or tickets"],
+  ["vm-src-docs", "Documents", "Updated PRD, HLD, LLD files"],
+  ["vm-src-links", "Links and text", "Confluence, Figma or pasted text"],
+];
+
 /**
  * ValidatorModal
  *
@@ -87,168 +94,147 @@ export default function ValidatorModal() {
             BODY
         ====================================================== */}
         <div className="validator-modal-body">
-          {/* DOCUMENTS */}
           <section className="validator-form-section">
             <div className="validator-section-heading">
               <div>
-                <h3>Updated documents</h3>
-                <p>
-                  Upload one or more files containing the latest requirement
-                  changes.
-                </p>
+                <h3>Where does the new version come from?</h3>
+                <p>Pick one or more. The cases are compared with the current version.</p>
               </div>
-
-              <span className="validator-section-badge">
-                Multiple files
-              </span>
+            </div>
+            <div className="fc-sources">
+              {VERSION_SOURCES.map(([id, title, hint]) => (
+                <label className="fc-source" htmlFor={id} key={id}>
+                  <input type="checkbox" id={id} />
+                  <span className="fc-source-title">{title}</span>
+                  <span className="muted">{hint}</span>
+                </label>
+              ))}
             </div>
 
-            <div className="validator-field">
-              <label htmlFor="vm-file">
-                Modified documents
+            <div className="fc-panel" id="vm-panel-jira" hidden>
+              <div className="muted">Starts from the tickets the last version used. Tick or untick to change them.</div>
+              <div id="vm-jira-picker" className="jira-picker"></div>
+              <label htmlFor="vm-jira-comments" className="fc-check">
+                <input type="checkbox" id="vm-jira-comments" />
+                Include ticket comments
               </label>
-
-              <input
-                type="file"
-                id="vm-file"
-                multiple
-                accept=".pdf,.docx,.md,.txt,.markdown"
-                className="validator-file-input"
-              />
-
-              <div className="validator-field-hint">
-                <svg
-                  viewBox="0 0 24 24"
-                  width="14"
-                  height="14"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <circle cx="12" cy="12" r="9" />
-                  <path d="M12 11v5" />
-                  <path d="M12 8h.01" />
-                </svg>
-
-                <span>
-                  Links inside PDFs and their sub-links are fetched
-                  automatically when publicly accessible.
-                </span>
-              </div>
-            </div>
-          </section>
-
-          {/* REQUIREMENT TEXT */}
-          <section className="validator-form-section">
-            <div className="validator-section-heading compact">
-              <div>
-                <h3>Requirement text</h3>
-                <p>
-                  Optionally paste updated requirements directly.
-                </p>
-              </div>
-
-              <span className="validator-optional">
-                Optional
-              </span>
             </div>
 
-            <div className="validator-field">
-              <textarea
-                id="vm-text"
-                placeholder="Paste the updated requirement text here..."
-              />
-            </div>
-          </section>
-
-          {/* EXTERNAL SOURCES */}
-          <section className="validator-form-section">
-            <div className="validator-section-heading">
-              <div>
-                <h3>External sources</h3>
-                <p>
-                  Add supporting requirement or design links.
-                </p>
-              </div>
-
-              <span className="validator-optional">
-                Optional
-              </span>
-            </div>
-
-            <div className="validator-source-grid">
-              {/* Confluence */}
+            <div className="fc-panel" id="vm-panel-docs" hidden>
               <div className="validator-field">
-                <label htmlFor="vm-confluence">
-                  <span className="validator-label-icon confluence">
-                    <svg
-                      viewBox="0 0 24 24"
-                      width="14"
-                      height="14"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M8 4h8l4 4v12H4V4z" />
-                      <path d="M16 4v5h5" />
-                    </svg>
-                  </span>
-
-                  Confluence pages
+                <label htmlFor="vm-file">
+                  Modified documents
                 </label>
 
-                <textarea
-                  id="vm-confluence"
-                  rows="2"
-                  placeholder="https://your-org.atlassian.net/wiki/..."
+                <input
+                  type="file"
+                  id="vm-file"
+                  multiple
+                  accept=".pdf,.docx,.md,.txt,.markdown"
+                  className="validator-file-input"
                 />
 
-                <span className="validator-input-note">
-                  One link per line · child pages included
-                </span>
-              </div>
+                <div className="validator-field-hint">
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="14"
+                    height="14"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 11v5" />
+                    <path d="M12 8h.01" />
+                  </svg>
 
-              {/* Figma */}
-              <div className="validator-field">
-                <label htmlFor="vm-figma">
-                  <span className="validator-label-icon figma">
-                    <svg
-                      viewBox="0 0 24 24"
-                      width="14"
-                      height="14"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <circle cx="8" cy="6" r="3" />
-                      <circle cx="16" cy="6" r="3" />
-                      <circle cx="8" cy="12" r="3" />
-                      <circle cx="16" cy="12" r="3" />
-                      <circle cx="8" cy="18" r="3" />
-                    </svg>
+                  <span>
+                    Links inside PDFs and their sub-links are fetched
+                    automatically when publicly accessible.
                   </span>
+                </div>
+              </div>
+            </div>
 
-                  Figma designs
-                </label>
+            <div className="fc-panel" id="vm-panel-links" hidden>
+              <div className="validator-source-grid">
+                {/* Confluence */}
+                <div className="validator-field">
+                  <label htmlFor="vm-confluence">
+                    <span className="validator-label-icon confluence">
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="14"
+                        height="14"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M8 4h8l4 4v12H4V4z" />
+                        <path d="M16 4v5h5" />
+                      </svg>
+                    </span>
 
-                <textarea
-                  id="vm-figma"
-                  rows="2"
-                  placeholder="https://www.figma.com/file/<key>/..."
-                />
+                    Confluence pages
+                  </label>
 
-                <span className="validator-input-note">
-                  One link per line · requires Figma token
-                </span>
+                  <textarea
+                    id="vm-confluence"
+                    rows="2"
+                    placeholder="https://your-org.atlassian.net/wiki/..."
+                  />
+
+                  <span className="validator-input-note">
+                    One link per line · child pages included
+                  </span>
+                </div>
+
+                {/* Figma */}
+                <div className="validator-field">
+                  <label htmlFor="vm-figma">
+                    <span className="validator-label-icon figma">
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="14"
+                        height="14"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <circle cx="8" cy="6" r="3" />
+                        <circle cx="16" cy="6" r="3" />
+                        <circle cx="8" cy="12" r="3" />
+                        <circle cx="16" cy="12" r="3" />
+                        <circle cx="8" cy="18" r="3" />
+                      </svg>
+                    </span>
+
+                    Figma designs
+                  </label>
+
+                  <textarea
+                    id="vm-figma"
+                    rows="2"
+                    placeholder="https://www.figma.com/file/<key>/..."
+                  />
+
+                  <span className="validator-input-note">
+                    One link per line · requires Figma token
+                  </span>
+                </div>
+              </div>
+              <div className="validator-field">
+                <label htmlFor="vm-text">Requirement text</label>
+                <textarea id="vm-text" placeholder="Paste the updated requirement text here..." />
               </div>
             </div>
           </section>
