@@ -39,7 +39,7 @@ export default function LlmSettingsCard() {
       <div className="cfg-field">
         <label htmlFor="cfg-llm-model-select">
           Model
-          <span className="fi" tabIndex="0" data-tip="The model identifier. Ollama: qwen3:4b-instruct-2507-q4_K_M. OpenAI: gpt-4o. Anthropic: claude-sonnet-4-6. AWS Bedrock: the full model ID or inference-profile ARN, e.g. anthropic.claude-3-5-sonnet-20241022-v2:0. Model choice affects quality, cost and speed; see Choosing a model in docs/configuration.md.">i</span>
+          <span className="fi" tabIndex="0" data-tip="The model identifier. Ollama: qwen3:4b-instruct-2507-q4_K_M. OpenAI: gpt-6.2-sol. Anthropic: claude-sonnet-5-5. Gemini: gemini-3.8-flash. AWS Bedrock: the full model ID or inference-profile ARN, e.g. anthropic.claude-3-5-sonnet-20241022-v2:0. Model choice affects quality, cost and speed; see Choosing a model in docs/configuration.md.">i</span>
         </label>
         <select id="cfg-llm-model-select"></select>
         <input id="cfg-llm-model" placeholder="Enter model name / Bedrock model ID..." style={{ display: "none", marginTop: "6px" }} />

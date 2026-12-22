@@ -1,0 +1,60 @@
+name: Bug report
+description: Report a problem you can reproduce in wardenIQ.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. For vulnerabilities, follow [SECURITY.md](https://github.com/adlerqa/wardeniq/blob/main/SECURITY.md) to report privately.
+  - type: input
+    id: version
+    attributes:
+      label: Version, commit SHA, or Docker image tag
+    validations:
+      required: true
+  - type: dropdown
+    id: installation
+    attributes:
+      label: Install mode
+      options:
+        - Bundled local trial
+        - External MongoDB (cloud or self-hosted)
+        - Other (describe in the steps below)
+    validations:
+      required: true
+  - type: input
+    id: provider
+    attributes:
+      label: LLM provider and model
+      description: Leave out credentials and private URLs. Enter N/A if unrelated.
+      placeholder: Ollama with qwen2.5:3b
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Use sample data and mention whether you used a pre-built image or built from source.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Redacted logs (optional)
+      description: |
+        Run `bash collect-logs.sh` or `.\collect-logs.ps1` on Windows from the repository root.
+        Review the files in `logs/` and paste only the relevant lines.
+        Remove credentials, tokens, private URLs, personal data, and document contents.
+      render: text
