@@ -115,6 +115,12 @@
 
 ### Changed
 
+- **Database indexes for the most frequent lookups (#179).** At startup the app now also
+  indexes test-case associations by `test_case_id`, feature chunks by `feature_id`, features
+  by `project_id` and by `group_id`, code chunks by `repo_id`, and jobs by `project_id` and
+  `type`. These fields are filtered on all the time and had no index, so MongoDB read the
+  whole collection each time. Creating an index that already exists does nothing, so an
+  existing database just gains them on the next start.
 - **`app/test_plan.py` is now `app/testplan.py`, and dead code is removed (#199).**
   The module rename (with its two import sites) avoids pytest collecting it
   as a test module. Also removed: the shadowed `derive_row_fields`
@@ -138,6 +144,18 @@
 
 ### Fixed
 
+- **The Embeddings and SMTP settings no longer say a field is required when it is not
+  (#268).** The Embeddings key and endpoint fields said "API token is required" and
+  "Endpoint URL is required" for every provider, although the bundled Ollama needs neither.
+  They now depend on the chosen provider, as the LLM card already did: a key is required
+  only for hosted providers that need one, the endpoint only for OpenAI-compatible, and both
+  say "Leave blank to keep current" once a value is saved. The SMTP password field said
+  "API token is required"; it now says "SMTP password or app password".
+- **Viewers no longer see Users and Configuration in the sidebar, and a long email no
+  longer runs into the header (#184).** The sidebar's button style overrode the `hidden`
+  attribute, so the admin-only items stayed visible to viewers (the API already refused
+  them). The email in the header is cut off with an ellipsis, and hovering it shows the
+  full address.
 - **Publishing a release now also builds the Docker image (#269).** The v0.3.0
   tag push landed inside a GitHub incident (2026-11-04 09:35-11:43 UTC) and its
   push event never started `docker-publish.yml`, so no `0.3.0` or `latest`
