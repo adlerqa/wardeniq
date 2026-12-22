@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.5.0 — 2026-12-22
+
 ### Added
 
 - **Generate test cases from a Jira epic's tickets (#241).** On the New feature page, pick
