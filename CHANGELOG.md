@@ -30,6 +30,16 @@
   temperature, which Claude 4.7 and later reject with a `ValidationException`. The first such
   rejection now drops the parameter and retries once, and later calls for that model leave it
   out, as the OpenAI-compatible path already did. Other errors are raised unchanged.
+- **The GitHub poller no longer shifts its sync cursor by the server's UTC offset.**
+  `last_synced` was computed by reading GitHub's UTC `...Z` timestamps as local time,
+  so on a server whose timezone is not UTC (or across a daylight-saving change) the
+  cursor stopped matching GitHub's `updated_at` values and a sync could skip a PR
+  or ingest it again. Docker installs default to UTC and were not affected.
+  Timestamps are now read as UTC. The test suite also no longer fails when run
+  on a machine that is not set to UTC.
+  A cursor already stored by a non-UTC server stays off once after upgrading: west of UTC,
+  a PR updated within a few hours of the last pre-upgrade sync can be skipped once; east of
+  UTC it is ingested again once.
 
 ## v0.4.0 — 2026-12-21
 
@@ -107,13 +117,6 @@
 
 ### Fixed
 
-- **The GitHub poller no longer shifts its sync cursor by the server's UTC offset.**
-  `last_synced` was computed by reading GitHub's UTC `...Z` timestamps as local time,
-  so on a server whose timezone is not UTC (or across a daylight-saving change) the
-  cursor stopped matching GitHub's `updated_at` values and a sync could skip a PR
-  or ingest it again. Docker installs default to UTC and were not affected.
-  Timestamps are now read as UTC. The test suite also no longer fails when run
-  on a machine that is not set to UTC.
 - **Publishing a release now also builds the Docker image (#269).** The v0.3.0
   tag push landed inside a GitHub incident (2026-11-04 09:35-11:43 UTC) and its
   push event never started `docker-publish.yml`, so no `0.3.0` or `latest`
