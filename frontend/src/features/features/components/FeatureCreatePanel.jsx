@@ -1,4 +1,20 @@
-/** FeatureCreatePanel for features. */
+const FOCUS_ROWS = [
+  ["functional", "Functional"],
+  ["ui", "UI validations"],
+  ["e2e", "End-to-end"],
+  ["api", "API"],
+  ["nfr", "Edge & reliability"],
+];
+
+// Each card turns a source on; its fields open in the matching panel below the cards.
+const SOURCES = [
+  ["f-jira-tickets", "Jira tickets", "A whole epic or single stories", <span key="s" className="fc-chip" id="fc-jira-state"></span>],
+  ["fc-src-docs", "Documents", "PRD, HLD, LLD, architecture"],
+  ["fc-src-links", "Links and text", "Confluence, Figma or pasted text"],
+  ["fc-src-sheet", "Test sheet", "Cases you already keep in CSV or XLSX"],
+];
+
+/** New feature: pick sources, adjust the test mix, generate. */
 export default function FeatureCreatePanel() {
   return (
     <div id="feature-create-page" className="stage-page create-feature-form" hidden>
@@ -7,102 +23,131 @@ export default function FeatureCreatePanel() {
       </div>
       <div className="card">
         <h2>New feature</h2>
-        <div className="sub">Upload requirement, design, API, or architecture docs and/or paste text. All sources are embedded for RAG; the pipeline generates business, end-to-end, API, UI-validation, and edge/reliability coverage.</div>
+        <div className="sub">Choose what wardenIQ should read, adjust the test mix if you want, then generate.</div>
         <select id="f-project" hidden></select>
-        <div className="feature-create-fields">
+        <div id="fc-form">
+          <ol className="fc-steps">
+            <li><button type="button" id="fc-step-1" aria-current="step"><b>1</b> Sources</button></li>
+            <li><button type="button" id="fc-step-2"><b>2</b> Test mix <span className="muted">(optional)</span></button></li>
+          </ol>
+          <div className="fc-layout">
+            <div className="fc-main">
+              <section id="fc-step-sources">
+                <label htmlFor="f-name">Feature name</label>
+                <input id="f-name" placeholder="e.g. Checkout payment" />
+
+                <h3 className="fc-h">Where should the tests come from?</h3>
+                <div className="fc-sources">
+                  {SOURCES.map(([id, title, hint, extra]) => (
+                    <label className="fc-source" htmlFor={id} key={id}>
+                      <input type="checkbox" id={id} />
+                      <span className="fc-source-title">{title}{extra}</span>
+                      <span className="muted">{hint}</span>
+                    </label>
+                  ))}
+                </div>
+
+                <div className="fc-panel" id="fc-panel-jira" hidden>
+                  <div className="muted">Tick an epic to read all of its tickets, or tick single tickets.</div>
+                  <div id="f-jira-picker" className="jira-picker"></div>
+                  <label htmlFor="f-jira-comments" className="fc-check">
+                    <input type="checkbox" id="f-jira-comments" />
+                    Include ticket comments
+                  </label>
+                </div>
+
+                <div className="fc-panel" id="fc-panel-docs" hidden>
+                  <label htmlFor="f-file">Upload documents <span className="muted">(PDF, DOCX, MD, TXT; several at once is fine)</span></label>
+                  <input type="file" id="f-file" accept=".pdf,.docx,.md,.txt,.markdown" multiple />
+                  <div className="muted fc-note" id="f-filelist"></div>
+                  <div className="muted fc-note">Links inside PDFs (and their sub-links) are fetched too, public web only.</div>
+                </div>
+
+                <div className="fc-panel" id="fc-panel-links" hidden>
+                  <label htmlFor="f-confluence">Confluence page links <span className="muted">(one per line; child pages included)</span></label>
+                  <textarea id="f-confluence" rows="2" placeholder="https://your-org.atlassian.net/wiki/spaces/…/pages/123456/…"></textarea>
+                  <label htmlFor="f-figma">Figma design links <span className="muted">(one per line; needs a Figma token in Configuration)</span></label>
+                  <textarea id="f-figma" rows="2" placeholder="https://www.figma.com/design/<key>/…"></textarea>
+                  <label htmlFor="f-text">Requirement text</label>
+                  <textarea id="f-text" placeholder="Paste requirements, acceptance criteria or extra context"></textarea>
+                </div>
+
+                <div className="fc-panel" id="fc-panel-sheet" hidden>
+                  <label htmlFor="f-sheet">Test sheet <span className="muted">(CSV or XLSX)</span></label>
+                  <input type="file" id="f-sheet" accept=".csv,.xlsx,.xlsm,.tsv" />
+                  <div className="muted fc-note">
+                    Each row is scored against this feature: matches join the generated suite, the rest stay in the project library.{" "}
+                    <a href="#" id="f-sheet-template">Download template</a>
+                  </div>
+                </div>
+
+                <details className="fc-advanced">
+                  <summary>Advanced: link this feature to a Jira epic for PR matching</summary>
+                  <div className="feature-create-fields">
+                    <div>
+                      <label htmlFor="f-key">Linked epic</label>
+                      <select id="f-key">
+                        <option value="">No Jira epic</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label htmlFor="f-match-key">PR match tag</label>
+                      <input id="f-match-key" placeholder="e.g. HOLDS" />
+                    </div>
+                  </div>
+                  <div className="feature-create-jira-status" id="f-key-status"></div>
+                </details>
+
+                <button type="button" className="ghost fc-next" id="fc-next">Continue to test mix</button>
+              </section>
+
+              <section id="fc-step-mix" hidden>
+                <h3 className="fc-h">Test mix</h3>
+                <div className="muted">How much weight each kind of test gets, not a fixed count. Leave it as it is for a balanced suite.</div>
+                <div id="focus-ctrl" className="focus-panel">
+                  {FOCUS_ROWS.map(([t, name]) => (
+                    <div className="focus-row" key={t}>
+                      <label htmlFor={`foc-${t}`}>{name}</label>
+                      <input className="focus-range" type="range" min="0" max="100" defaultValue="20" id={`foc-${t}`} />
+                      <b className="focus-value" id={`foc-${t}-v`}>20%</b>
+                    </div>
+                  ))}
+                  <div className="focus-total">
+                    <span>Changing one kind takes from or gives to the largest other kind first.</span>
+                    <span>Total <b id="foc-total">100%</b></span>
+                  </div>
+                </div>
+                <button type="button" className="ghost fc-next" id="fc-back">Back to sources</button>
+              </section>
+            </div>
+
+            <aside className="fc-rail">
+              <h3 className="fc-h">What wardenIQ will read</h3>
+              <ul className="fc-summary" id="fc-summary"></ul>
+              <div className="muted fc-note" id="f-cost-estimate"></div>
+              <button className="go" id="f-go">Generate test cases</button>
+              <div className="muted fc-note" id="f-status"></div>
+            </aside>
+          </div>
+        </div>
+
+        <section id="fc-run" className="fc-run" hidden>
           <div>
-            <label>Feature name</label>
-            <input id="f-name" placeholder="e.g: Login" />
+            <h3 className="fc-h" id="fc-run-title">Generating test cases</h3>
+            <div className="fc-bar"><span id="fc-run-bar"></span></div>
+            <ol className="fc-run-steps" id="fc-run-steps"></ol>
+            <div className="fc-note" id="fc-run-result"></div>
+            <div className="fc-run-actions">
+              <button type="button" className="go" id="fc-open" hidden>Open the test cases</button>
+              <button type="button" className="ghost" id="fc-again" hidden></button>
+            </div>
+            <details className="fc-advanced">
+              <summary>Technical log</summary>
+              <div className="job-log" id="f-log"></div>
+            </details>
           </div>
-          <div>
-            <label htmlFor="f-key">Ticket key (optional)</label>
-            <select id="f-key">
-              <option value="">No Jira ticket</option>
-            </select>
-          </div>
-          <div>
-            <label>PR match tag (optional)</label>
-            <input id="f-match-key" placeholder="e.g. HOLDS" />
-          </div>
-        </div>
-        <div className="feature-create-jira-status" id="f-key-status">A linked Jira ticket lets PRs auto-link by branch/title.</div>
-        <label>
-          Upload documents
-          <span className="muted" style={{ fontWeight: "400" }}>(PRD, HLD, LLD, architecture — PDF, DOCX, MD, TXT · you can select several)</span>
-        </label>
-        <input type="file" id="f-file" accept=".pdf,.docx,.md,.txt,.markdown" multiple />
-        <div className="muted" id="f-filelist" style={{ fontSize: "11px" }}></div>
-        <div className="muted" style={{ fontSize: "11px", marginTop: "4px" }}>Links inside PDFs (and their sub-links) are fetched automatically — public web only.</div>
-        <label>
-          Or paste requirement text
-          <span className="muted" style={{ fontWeight: "400" }}>(optional)</span>
-        </label>
-        <textarea id="f-text" placeholder="Paste requirements, acceptance criteria, or extra context here…"></textarea>
-        <label style={{ marginTop: "14px" }}>
-          Confluence page link
-          <span className="muted" style={{ fontWeight: "400" }}>(optional · one URL per line · uses your Jira/Atlassian token; child pages included)</span>
-        </label>
-        <textarea id="f-confluence" rows="2" placeholder={`https://your-org.atlassian.net/wiki/spaces/…/pages/123456/…
-https://your-org.atlassian.net/wiki/spaces/…/pages/789012/…`}></textarea>
-        <label style={{ marginTop: "10px" }}>
-          Figma design link
-          <span className="muted" style={{ fontWeight: "400" }}>(optional · one URL per line · needs a Figma token in Configuration)</span>
-        </label>
-        <textarea id="f-figma" rows="2" placeholder={`https://www.figma.com/file/<key>/…
-https://www.figma.com/design/<key>/…`}></textarea>
-        <label style={{ marginTop: "14px" }}>
-          Import test sheet
-          <span className="muted" style={{ fontWeight: "400" }}>(optional · CSV / XLSX)</span>
-        </label>
-        <input type="file" id="f-sheet" accept=".csv,.xlsx,.xlsm,.tsv" />
-        <div className="muted" style={{ fontSize: "11px", marginTop: "4px" }}>
-          Already keep test cases in a spreadsheet? Attach it — wardenIQ scores every row against this feature, promotes matches into the generated suite, and keeps the rest in your project library for other features to reuse.
-          <a href="#" id="f-sheet-template">Download template</a>
-        </div>
-        <label style={{ marginTop: "10px" }}>
-          Test type mix
-          <span className="muted" style={{ fontWeight: "400" }}>— how much emphasis each category gets (not a fixed count)</span>
-        </label>
-        <div id="focus-ctrl" className="focus-panel">
-          <div className="focus-row">
-            <span>Functional</span>
-            <input className="focus-range" type="range" min="0" max="100" defaultValue="20" id="foc-functional" />
-            <b className="focus-value" id="foc-functional-v">20%</b>
-          </div>
-          <div className="focus-row">
-            <span>UI validations</span>
-            <input className="focus-range" type="range" min="0" max="100" defaultValue="20" id="foc-ui" />
-            <b className="focus-value" id="foc-ui-v">20%</b>
-          </div>
-          <div className="focus-row">
-            <span>End-to-end</span>
-            <input className="focus-range" type="range" min="0" max="100" defaultValue="20" id="foc-e2e" />
-            <b className="focus-value" id="foc-e2e-v">20%</b>
-          </div>
-          <div className="focus-row">
-            <span>API</span>
-            <input className="focus-range" type="range" min="0" max="100" defaultValue="20" id="foc-api" />
-            <b className="focus-value" id="foc-api-v">20%</b>
-          </div>
-          <div className="focus-row">
-            <span>Edge &amp; reliability</span>
-            <input className="focus-range" type="range" min="0" max="100" defaultValue="20" id="foc-nfr" />
-            <b className="focus-value" id="foc-nfr-v">20%</b>
-          </div>
-          <div className="focus-total">
-            <span>Changing one category adjusts the largest other category first.</span>
-            <span>
-              Total
-              <b id="foc-total">100%</b>
-            </span>
-          </div>
-        </div>
-        <div className="muted" id="f-cost-estimate" style={{ fontSize: "11px", marginTop: "10px" }}></div>
-        <button className="go" id="f-go" style={{ marginTop: "12px" }}>Generate test cases</button>
-        <div className="feature-create-live">
-          <div className="muted" id="f-status"></div>
-          <div className="job-log" id="f-log"></div>
-        </div>
+          <aside className="fc-rail" id="fc-coverage" hidden></aside>
+        </section>
       </div>
     </div>
   );

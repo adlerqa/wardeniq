@@ -11,10 +11,13 @@ async function loadFeatureTicketOptions() {
   const pid = $("#f-project").value || currentProject || "";
   const select = $("#f-key");
   const status = $("#f-key-status");
+  const chip = $("#fc-jira-state");
   if (!select || !status) return;
   select.innerHTML = `<option value="">No Jira epic</option>`;
   status.textContent =
     "Associate an Epic so PRs auto-link to this feature (ticket → epic → feature). Each Epic maps to one feature only.";
+  chip.textContent = "Not linked";
+  chip.className = "fc-chip";
   if (!pid) return;
   try {
     const r = await api(`/api/projects/${pid}`);
@@ -23,6 +26,8 @@ async function loadFeatureTicketOptions() {
       status.textContent = "No Jira project is linked to this project.";
       return;
     }
+    chip.textContent = jiraProjectKey;
+    chip.className = "fc-chip ok";
     status.textContent = `Loading available Epics from ${jiraProjectKey}…`;
     const issues = await api(`/api/projects/${pid}/jira-issues`);
     const items = issues.issues || [];
@@ -40,14 +45,91 @@ async function loadFeatureTicketOptions() {
     status.innerHTML = `<span class="err">${esc(e.message)}</span>`;
   }
 }
+// Fills the ticket picker; the epic linked under Advanced is ticked in it to start with.
+async function refreshFeatureJiraPicker() {
+  if (!$("#f-jira-tickets").checked) return;
+  const pid = $("#f-project").value || currentProject || "";
+  const epic = $("#f-key").value;
+  await loadJiraPicker($("#f-jira-picker"), pid, epic ? [epic] : [], epic);
+  renderFeatureSummary();
+}
+$("#f-key").onchange = refreshFeatureJiraPicker;
+// Each source card's checkbox and the panel holding that source's fields.
+const FEATURE_SOURCES = {
+  "#f-jira-tickets": "#fc-panel-jira",
+  "#fc-src-docs": "#fc-panel-docs",
+  "#fc-src-links": "#fc-panel-links",
+  "#fc-src-sheet": "#fc-panel-sheet",
+};
+Object.entries(FEATURE_SOURCES).forEach(([card, panel]) => {
+  $(card).onchange = () => {
+    $(panel).hidden = !$(card).checked;
+    if (card === "#f-jira-tickets") refreshFeatureJiraPicker();
+    renderFeatureSummary();
+  };
+});
+function showFeatureStep(n) {
+  $("#fc-step-sources").hidden = n !== 1;
+  $("#fc-step-mix").hidden = n !== 2;
+  $("#fc-step-1").ariaCurrent = n === 1 ? "step" : null;
+  $("#fc-step-2").ariaCurrent = n === 2 ? "step" : null;
+}
+$("#fc-step-1").onclick = $("#fc-back").onclick = () => showFeatureStep(1);
+$("#fc-step-2").onclick = $("#fc-next").onclick = () => showFeatureStep(2);
+const linkList = (el) =>
+  ((el && el.value) || "")
+    .split(/[\s,]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+// The list beside the form of what the run will read, one line per ticked source.
+function renderFeatureSummary() {
+  const on = (card) => $(card).checked;
+  const lines = [];
+  const add = (title, detail) => lines.push(`<li><b>${esc(title)}</b>${esc(detail)}</li>`);
+  if (on("#f-jira-tickets")) {
+    const keys = jiraPickedKeys($("#f-jira-picker"));
+    add("Jira tickets", keys.length ? keys.join(", ") : "Nothing ticked yet");
+  }
+  if (on("#fc-src-docs")) {
+    const n = $("#f-file").files.length;
+    add("Documents", n ? `${n} file(s)` : "No file chosen yet");
+  }
+  if (on("#fc-src-links")) {
+    const parts = [
+      [linkList($("#f-confluence")).length, "Confluence link(s)"],
+      [linkList($("#f-figma")).length, "Figma link(s)"],
+    ]
+      .filter(([n]) => n)
+      .map(([n, what]) => `${n} ${what}`);
+    if ($("#f-text").value.trim()) parts.push("pasted text");
+    add("Links and text", parts.join(", ") || "Nothing added yet");
+  }
+  if (on("#fc-src-sheet")) {
+    const sheet = $("#f-sheet").files[0];
+    add("Test sheet", sheet ? sheet.name : "No file chosen yet");
+  }
+  const onlyTickets = lines.length === 1 && on("#f-jira-tickets");
+  $("#fc-summary").innerHTML = lines.length
+    ? lines.join("") +
+      (onlyTickets
+        ? `<li class="muted">Tickets only: every test traces to a ticket line, and no API routes or status codes are made up.</li>`
+        : "")
+    : `<li class="muted">Pick at least one source.</li>`;
+}
 async function showFeatureCreate() {
   $("#feature-list-page").hidden = true;
   $("#feature-create-page").hidden = false;
   $("#detail-card").hidden = true;
+  $("#fc-form").hidden = false;
+  $("#fc-run").hidden = true;
   $("#f-name").value = "";
-  $("#f-key").innerHTML = `<option value="">No Jira ticket</option>`;
-  $("#f-file").value = "";
-  $("#f-text").value = "";
+  $("#f-key").innerHTML = `<option value="">No Jira epic</option>`;
+  Object.entries(FEATURE_SOURCES).forEach(([card, panel]) => {
+    $(card).checked = false;
+    $(panel).hidden = true;
+  });
+  $("#f-jira-comments").checked = false;
+  ["#f-file", "#f-text", "#f-confluence", "#f-figma", "#f-sheet"].forEach((id) => ($(id).value = ""));
   $("#f-filelist").textContent = "";
   $("#f-status").textContent = "";
   $("#f-log").textContent = "";
@@ -55,6 +137,8 @@ async function showFeatureCreate() {
   if ($("#f-cost-estimate")) $("#f-cost-estimate").textContent = "";
   scheduleCostEstimate(); // lets a "runs on CPU" warning show before any document is added
   if ($("#f-match-key")) $("#f-match-key").value = "";
+  showFeatureStep(1);
+  renderFeatureSummary();
   await loadFeatureTicketOptions();
   updateBackbar();
 }
@@ -64,13 +148,18 @@ if ($("#feature-create-back"))
   $("#feature-create-back").onclick = showFeatureList;
 $("#f-file").onchange = () => {
   renderFeatureFileList();
+  renderFeatureSummary();
   scheduleCostEstimate();
 };
+["#f-confluence", "#f-figma"].forEach((id) => $(id).addEventListener("input", renderFeatureSummary));
+$("#f-sheet").onchange = renderFeatureSummary;
+// After the picker's own change handler has ticked or cleared an epic's tickets.
+$("#f-jira-picker").addEventListener("change", () => setTimeout(renderFeatureSummary));
 // Renders the selected files as individually removable rows (issue #108: there was
 // previously no way to drop one unwanted file short of reselecting all of them).
 // A native <input type="file"> FileList is read-only, so removal works by rebuilding
 // it via DataTransfer and reassigning input.files -- the existing upload path (further
-// below, `for (const f of $("#f-file").files) ...`) already reads from that same
+// below, the Generate handler's `$("#f-file").files`) already reads from that same
 // input element, so it picks up the change with no other code path touched.
 function renderFeatureFileList() {
   const files = [...$("#f-file").files];
@@ -95,9 +184,13 @@ window.rmUploadFile = (i) => {
   });
   input.files = dt.files;
   renderFeatureFileList();
+  renderFeatureSummary();
   scheduleCostEstimate();
 };
-if ($("#f-text")) $("#f-text").addEventListener("input", scheduleCostEstimate);
+if ($("#f-text")) {
+  $("#f-text").addEventListener("input", scheduleCostEstimate);
+  $("#f-text").addEventListener("input", renderFeatureSummary);
+}
 
 // ---- pre-run cost estimate (issue #22) ----
 // Uses File.size as a rough stand-in for extracted character count (files aren't
@@ -224,22 +317,21 @@ $("#f-go").onclick = async () => {
     return;
   }
   const pid = $("#f-project").value || currentProject || "";
-  const splitLinks = (el) =>
-    ((el && el.value) || "")
-      .split(/[\s,]+/)
-      .map((s) => s.trim())
-      .filter(Boolean);
-  const conflList = splitLinks($("#f-confluence"));
-  const figmaList = splitLinks($("#f-figma"));
-  if (
-    !$("#f-file").files.length &&
-    !$("#f-text").value.trim() &&
-    !conflList.length &&
-    !figmaList.length
-  ) {
-    fail(
-      "Add at least one source — upload a document, paste requirement text, or add a Confluence/Figma link.",
-    );
+  // A source whose card is not ticked is left out, even if its fields still hold something.
+  const files = $("#fc-src-docs").checked ? [...$("#f-file").files] : [];
+  const links = $("#fc-src-links").checked;
+  const text = links ? $("#f-text").value : "";
+  const conflList = links ? linkList($("#f-confluence")) : [];
+  const figmaList = links ? linkList($("#f-figma")) : [];
+  const useJira = $("#f-jira-tickets").checked;
+  const jiraKeys = useJira ? jiraPickedKeys($("#f-jira-picker")) : [];
+  if (useJira && !jiraKeys.length) {
+    fail("Tick an epic or some tickets to generate from.");
+    return;
+  }
+  if (!files.length && !text.trim() && !conflList.length && !figmaList.length && !useJira) {
+    fail("Pick a source and fill it in: Jira tickets, documents, or links and text.");
+    showFeatureStep(1);
     return;
   }
   const fd = new FormData();
@@ -250,11 +342,14 @@ $("#f-go").onclick = async () => {
     "match_key",
     (($("#f-match-key") && $("#f-match-key").value) || "").trim(),
   );
-  for (const f of $("#f-file").files) fd.append("files", f);
-  fd.append("text", $("#f-text").value);
+  files.forEach((f) => fd.append("files", f));
+  fd.append("text", text);
   fd.append("focus", JSON.stringify(focusVals()));
   conflList.forEach((u) => fd.append("confluence_url", u));
   figmaList.forEach((u) => fd.append("figma_url", u));
+  fd.append("jira_tickets", useJira);
+  jiraKeys.forEach((k) => fd.append("jira_key", k));
+  fd.append("jira_comments", $("#f-jira-comments").checked);
   $("#f-go").disabled = true;
   setBusy("#f-go", true);
   $("#f-status").innerHTML =
@@ -263,12 +358,10 @@ $("#f-go").onclick = async () => {
   $("#f-log").textContent = "Starting generation…";
   try {
     const r = await api("/api/features", { method: "POST", body: fd });
-    $("#f-status").innerHTML =
-      `<span class="ok">✓ ${r.doc_count} document(s) accepted · ${r.chunks} chunk(s) prepared.</span> Live progress below.`;
+    $("#f-status").textContent = "";
     toast("Generation started");
     // Optional sheet import alongside ingest — fires its own job.
-    const sheet =
-      $("#f-sheet") && $("#f-sheet").files && $("#f-sheet").files[0];
+    const sheet = $("#fc-src-sheet").checked && $("#f-sheet").files[0];
     if (sheet && r.feature_id && pid) {
       try {
         const sfd = new FormData();
@@ -737,23 +830,107 @@ function filterSummaryLine(res) {
     .join(", ");
   return `${f.generated} generated, ${f.persisted} persisted (${breakdown})`;
 }
+// The run as five plain steps, matched on the stage names the pipeline logs. A step is
+// reached once one of its stages shows up; reading the sources is everything before.
+const RUN_STEPS = [
+  ["Read the sources", null],
+  ["Understand the feature", /^Pass [012]/],
+  ["Write test cases", /^DAG layer/],
+  ["Check them against the sources", /^(RAG validation|Tickets:)/],
+  ["Save and label", /^Persisting/],
+];
+function runStepIndex(j) {
+  const stages = (j.logs || []).map((l) => l.stage || "");
+  let at = 0;
+  RUN_STEPS.forEach(([, start], i) => {
+    if (start && stages.some((s) => start.test(s))) at = i;
+  });
+  return at;
+}
+// Ticket lines with a test, per ticket, and the lines still without one (Jira-only runs).
+function ticketCoverageHtml(t) {
+  const rows = t.by_ticket || [];
+  const lines = rows.reduce((n, r) => n + r.lines, 0);
+  const tested = rows.reduce((n, r) => n + r.with_test, 0);
+  const bar = (n, of) =>
+    `<div class="fc-bar"><span style="width:${of ? Math.round((100 * n) / of) : 0}%"></span></div>`;
+  const openCount = (t.criteria_without_test || []).length;
+  const open = t.open_lines || [];
+  return (
+    `<h3 class="fc-h">Ticket lines with a test</h3>
+    <div class="fc-cov-total"><b>${tested}</b> of ${lines}</div>${bar(tested, lines)}
+    <ul class="fc-cov">${rows
+      .map((r) => `<li><span>${esc(r.key)}</span><span class="muted">${r.with_test} of ${r.lines}</span>${bar(r.with_test, r.lines)}</li>`)
+      .join("")}</ul>` +
+    (openCount
+      ? `<div class="fc-open"><b>${openCount === 1 ? "1 line has" : `${openCount} lines have`} no test yet</b>
+        <ul>${open.map((o) => `<li><span class="muted">${esc(o.id)}</span> ${esc(o.text)}</li>`).join("")}</ul>
+        <span class="muted">Add detail to the ticket, or write these tests by hand.</span></div>`
+      : "") +
+    `<div class="muted fc-note">${t.repeats_dropped || 0} repeated case(s) removed, ${t.tests_added || 0} test(s) written for lines that had none.</div>`
+  );
+}
+function renderGenRun(j) {
+  const res = j.result || {};
+  const running = j.status === "running";
+  const failed = j.status === "failed";
+  const at = running || failed ? runStepIndex(j) : RUN_STEPS.length;
+  $("#fc-run-title").textContent = running
+    ? "Generating test cases"
+    : failed
+      ? "Generation failed"
+      : "Test cases are ready";
+  $("#fc-run-bar").style.width = `${Math.round(((at + (running ? 0.5 : 0)) / RUN_STEPS.length) * 100)}%`;
+  $("#fc-run-steps").innerHTML = RUN_STEPS.map(([name], i) => {
+    const state = i < at ? "done" : i > at ? "todo" : running ? "now" : "failed";
+    const detail = state === "now" ? `<span class="muted">${esc(j.stage || "")}</span>` : "";
+    return `<li class="${state}"><b>${esc(name)}</b>${detail}</li>`;
+  }).join("");
+  const filterLine = filterSummaryLine(res);
+  const coverageShown = !running && !!(res.tickets && res.tickets.by_ticket);
+  // The coverage panel lists the untested lines, so its one-line warning would repeat it.
+  const warnings = (res.warnings || []).filter((w) => !(coverageShown && w.startsWith("tickets:")));
+  const list = (items, cls) =>
+    items && items.length ? `<div class="${cls}">${esc(items.join("; "))}</div>` : "";
+  $("#fc-run-result").innerHTML = running
+    ? ""
+    : failed
+      ? `<div class="err">${esc(j.error || "unknown error")}</div>`
+      : `<div class="ok">${res.cases_new || 0} new and ${res.cases_reused || 0} reused test cases saved.</div>` +
+        (filterLine ? `<div class="muted">${esc(filterLine)}</div>` : "") +
+        list(warnings, "warn") +
+        list(res.errors, "err");
+  const coverage = $("#fc-coverage");
+  coverage.hidden = !coverageShown;
+  if (coverageShown) coverage.innerHTML = ticketCoverageHtml(res.tickets);
+  $("#fc-open").hidden = running || failed;
+  $("#fc-again").hidden = running;
+  $("#fc-again").textContent = failed ? "Back to the form" : "Start another feature";
+}
+// Swaps the form for the run view; the form keeps its values in case the run fails.
+function showGenRun(fid) {
+  $("#fc-form").hidden = true;
+  $("#fc-run").hidden = false;
+  renderGenRun({ status: "running", stage: "Starting generation…", logs: [] });
+  $("#fc-open").onclick = () => openFeature(fid);
+  $("#fc-again").onclick = () => {
+    if ($("#fc-again").textContent === "Back to the form") {
+      $("#fc-run").hidden = true;
+      $("#fc-form").hidden = false;
+    } else showFeatureCreate();
+  };
+}
 function watchGen(jobId, fid) {
   if (!jobId) {
     $("#f-go").disabled = false;
     setBusy("#f-go", false);
     return;
   }
+  showGenRun(fid);
   watchJob(jobId, (j) => {
     const res = j.result || {};
     renderJobLog("#f-log", j);
-    const line = `${res.cases_new || 0} new + ${res.cases_reused || 0} reused cases · ${res.steps_new || 0} new + ${res.steps_reused || 0} reused steps`;
-    const filterLine = filterSummaryLine(res);
-    $("#f-status").innerHTML =
-      j.status === "running"
-        ? `<span class="muted">${esc(j.stage)}</span> — ${line}`
-        : j.status === "failed"
-          ? `<span class="err">✕ Generation failed: ${esc(j.error || "unknown error")}</span>`
-          : `<span class="ok">✓ Done</span> — ${line}${filterLine ? `<br><span class="muted">${esc(filterLine)}</span>` : ""}${res.warnings && res.warnings.length ? `<br><span class="warn">${esc(res.warnings.join("; "))}</span>` : ""}${res.errors && res.errors.length ? `<br><span class="err">${esc(res.errors.join("; "))}</span>` : ""}`;
+    renderGenRun(j);
     if (j.status !== "running") {
       $("#f-go").disabled = false;
       setBusy("#f-go", false);
@@ -765,7 +942,6 @@ function watchGen(jobId, fid) {
         toast(
           `Generation complete — ${res.cases_new || 0} new, ${res.cases_reused || 0} reused test cases.`,
         );
-      if (fid) openFeature(fid);
     }
   });
 }

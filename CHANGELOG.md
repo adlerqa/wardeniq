@@ -2,6 +2,37 @@
 
 ## Unreleased
 
+### Added
+
+- **Generate test cases from a Jira epic's tickets (#241).** On the New feature page, pick
+  "Jira tickets" among the source cards (beside Documents, Links and text, and Test sheet) and
+  choose what to read: a whole epic, or single stories, tasks and bugs from a searchable list
+  (ticking an epic ticks everything under it; untick a ticket to leave it out). wardenIQ reads
+  each picked ticket and its sub-tasks (description, acceptance criteria, linked issues,
+  optionally comments) and builds the feature from them, alone or beside documents. Each
+  ticket is its own section and keeps a `jira:KEY` label in the index. "New version" has the
+  same source cards and picker, starting from the tickets the last version used. Only epics
+  from the project's linked Jira project are accepted, and at most 500 tickets are read. When
+  the tickets are the only source, API discovery is skipped: tickets name no endpoints, and
+  the model used to supply routes, status codes and request values of its own. Cases now come
+  only from what the tickets state, and a New version no longer carries over earlier API tests
+  or HTTP status codes that the tickets never stated. The tickets' own scope lines, business
+  rules and acceptance criteria are then used as a checklist. A case is dropped when its steps
+  never say what to expect, when it repeats another case (the same steps, or the same line
+  tested twice without stating a number or message the other lacks) or when it matches no
+  ticket line; steps repeated inside one case are kept once. Every case saved is labelled with
+  the ticket line it tests. A line counts as tested only by a case that also states its
+  numbers and quoted messages (a case about £49.99 does not cover "free at £50.00 or more"; a
+  sentence with no numbers needs a case that shares at least half of its key words), and an
+  earlier case with placeholder or repeated steps no longer counts as coverage. Each line that
+  still has no test gets one from a second, narrow request that hands the model only those
+  lines and refuses any case that adds a number the line does not contain, leaves one out, or
+  repeats another case; a refused line is asked for once more with the reason. While the run
+  goes, the New feature page shows it as five plain steps; when it ends, it shows how many
+  ticket lines have a test, per ticket, and quotes the lines still without one (they are also
+  in the run's warnings). Steps are shared between cases only when word for word the same.
+  Matching uses the embedding model already configured; nothing extra to install.
+
 ### Changed
 
 - **Hosted model lists refreshed (checked 2026-12-18 against each provider's models,
