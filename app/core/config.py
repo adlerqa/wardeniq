@@ -31,7 +31,7 @@ OLLAMA_URL_BUNDLED = os.getenv("OLLAMA_URL_BUNDLED", "http://ollama:11434")
 ENV_FILE_PATH = os.getenv("ENV_FILE_PATH", "/app/.env")
 EMBED_MODEL = os.getenv("EMBED_MODEL", "nomic-embed-text")
 EMBED_DIM = int(os.getenv("EMBED_DIM", "768"))
-GEN_MODEL = os.getenv("GEN_MODEL", "qwen2.5:3b")
+GEN_MODEL = os.getenv("GEN_MODEL", "qwen3:4b-instruct-2507-q4_K_M")
 # Phase 6 (docs/dev/REFACTOR_PLAN.md): moved here (documented deviation, same reasoning as the
 # other core/config.py constants) because both main.py's own generate-job code and the
 # new api/routes/jira_atlassian.py router's inbound jira_webhook need it.

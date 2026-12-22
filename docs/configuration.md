@@ -306,7 +306,7 @@ large database.
 
 ## Bring your own LLM
 
-The default provider is **Ollama** (`qwen2.5:3b` for generation, `nomic-embed-text`
+The default provider is **Ollama** (`qwen3:4b-instruct-2507-q4_K_M` for generation, `nomic-embed-text`
 for embeddings). Ollama is included and pre-pulled only in the **bundled** stack; in
 the published-image (bring-your-own) flow it points at an Ollama you run yourself on
 the host — or switch to a hosted provider, below. Either way, remember to set **both**
@@ -342,15 +342,18 @@ These are guidance, not guarantees.
 
 | If you want... | Use | Why |
 |---|---|---|
-| To try wardenIQ, or the fastest local run | `qwen2.5:3b` (the bundled default) | Keeps about 27 test cases per run in about 6 minutes. About a quarter of what it writes is duplicates, and it covers fewer requirements than the 7B. |
-| A balanced local model (recommended) | `qwen3:4b-instruct-2507-q4_K_M` | In a second, larger benchmark (four documents, five real pull requests, a 16 GB Mac, single runs) it had the fewest invented facts of the four models run through the app (4% of cases, against 18% for `qwen2.5:3b` and 24% for `qwen2.5:7b`), the best pull-request precision (0.89) and the quickest pull-request jobs (7 to 8 minutes). It is a 2.5 GB download. |
+| The lightest local run, for machines with less than 8 GB RAM | `qwen2.5:3b` | Keeps about 27 test cases per run in about 6 minutes. About a quarter of what it writes is duplicates, and it covers fewer requirements than the 7B. |
+| A balanced local model (the bundled default, recommended) | `qwen3:4b-instruct-2507-q4_K_M` | In a second, larger benchmark (four documents, five real pull requests, a 16 GB Mac, single runs) it had the fewest invented facts of the four models run through the app (4% of cases, against 18% for `qwen2.5:3b` and 24% for `qwen2.5:7b`), the best pull-request precision (0.89) and the quickest pull-request jobs (7 to 8 minutes). It is a 2.5 GB download. |
 | More requirement coverage on one document | `qwen2.5:7b` | It had the highest requirement coverage in the first evaluation (one document, table below), but not in the second benchmark, where its pull-request jobs took longer and it invented more facts than `qwen3:4b-instruct`. It is no longer in the dropdown; a saved choice is kept. |
 | To avoid | `llama3.2:3b`, `gemma3:4b` | `llama3.2:3b` copies the prompt's own examples and lost more than half of what it wrote. `gemma3:4b` wrote few cases and sometimes returned replies the pipeline could not parse. |
 
 The smallest model that gave usable output in this evaluation is `qwen2.5:3b`. Hosted
 providers (OpenAI, Anthropic, Bedrock) were **not** benchmarked, so this page makes no
-claim about them. The bundled default is unchanged: the numbers show a trade-off
-between speed and quality, not a clear reason to ship a larger download to everyone.
+claim about them. The bundled default is `qwen3:4b-instruct-2507-q4_K_M`: in the
+second benchmark it invented the fewest facts and finished pull-request jobs fastest,
+at a 2.5 GB download instead of 1.9 GB. On a machine with less than 8 GB RAM, set
+`GEN_MODEL=qwen2.5:3b` for the lighter model; an explicitly set `GEN_MODEL` is
+never overridden.
 
 ### Local models by memory
 
@@ -361,8 +364,8 @@ the operating system. The same `ollama pull <model>` works on Windows, macOS and
 
 | Memory | Model | Download | Licence | Evaluated |
 |---|---|---|---|---|
-| Up to 8 GB | `qwen2.5:3b` (default) | 1.9 GB | Qwen Research Licence (not Apache; read its terms before commercial use) | Yes |
-| Up to 8 GB | `qwen3:4b-instruct-2507-q4_K_M` (recommended) | 2.5 GB | Apache 2.0 | Yes |
+| Up to 8 GB | `qwen2.5:3b` (lighter option) | 1.9 GB | Qwen Research Licence (not Apache; read its terms before commercial use) | Yes |
+| Up to 8 GB | `qwen3:4b-instruct-2507-q4_K_M` (default, recommended) | 2.5 GB | Apache 2.0 | Yes |
 | 32 GB | `qwen3:30b-a3b-instruct-2507-q4_K_M` | 19 GB | Apache 2.0 | No |
 
 The two rows marked "Yes" have been run through the evaluations. **The 30B model is a
@@ -606,7 +609,7 @@ startup and secrets.
 | `APP_SECRET` | `change-me-in-production` | Signs sessions/OTPs **and** encrypts stored secrets. **Change it.** |
 | `APP_ENV` | `development` | Set `production` to enforce hard startup gates (strong secret, `COOKIE_SECURE=true`, SMTP configured) and hide API docs |
 | `SESSION_SECRET` / `ENCRYPTION_KEY` | _(empty)_ | Optional: split `APP_SECRET`'s two roles. Blank = both fall back to `APP_SECRET` |
-| `GEN_MODEL` | `qwen2.5:3b` | Ollama generation model (swap in a bigger/hosted model for quality) |
+| `GEN_MODEL` | `qwen3:4b-instruct-2507-q4_K_M` | Ollama generation model (swap in a bigger/hosted model for quality) |
 | `EMBED_MODEL` / `EMBED_DIM` | `nomic-embed-text` / `768` | Embedding model + dimensions |
 | `LLM_TIMEOUT_SECONDS` | _(unset = built-in per-call defaults)_ | Timeout in seconds for every LLM call, on every provider. Unset, each call keeps its built-in default: 180 to 300 s for test generation, 300 s for Ollama and 120 s for hosted providers elsewhere. AWS Bedrock is the exception: unset, it keeps the AWS SDK's own 60 s connect/read timeout, and the SDK retries a timed-out call (up to 5 attempts in total), so a Bedrock call can wait several times the timeout. Set one value to replace all of them. On CPU-only machines raise it (for example `1800`); see [Timeouts and incomplete runs](#timeouts-and-incomplete-runs) |
 | `EMBED_TIMEOUT_SECONDS` | _(unset = `LLM_TIMEOUT_SECONDS` if set, otherwise 120)_ | Timeout in seconds for one embedding call (Ollama, OpenAI-compatible providers and Voyage; AWS Bedrock keeps the AWS SDK's own timeout). It used to be a fixed 120 s that no setting changed. Unset, `LLM_TIMEOUT_SECONDS` applies if you set it, so on a slow CPU one setting is enough; set this to give embeddings a different limit. When a call is cut off, creating a feature answers HTTP 504 with a message that names this setting, instead of a bare 500 |

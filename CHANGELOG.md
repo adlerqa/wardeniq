@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Changed
+
+- **The bundled Ollama default is now `qwen3:4b-instruct-2507-q4_K_M` (#331).**
+  A fresh install pulls and uses it for generation instead of `qwen2.5:3b`: in the
+  local-model benchmark it invented the fewest facts (4% of cases against 18%), had
+  the best pull-request precision (0.89 against 0.78) and finished pull-request jobs
+  about three times faster, at a 2.5 GB download instead of 1.9 GB. Installs that set
+  `GEN_MODEL` explicitly are unaffected. `qwen2.5:3b` stays in the model dropdown as
+  the lighter option for machines with less than 8 GB RAM.
+
 ### Fixed
 
 - **The GitHub poller no longer shifts its sync cursor by the server's UTC offset.**

@@ -551,8 +551,8 @@ const OLLAMA_MODEL_GROUPS = [
 ];
 const PREDEFINED_MODELS = {
   ollama: [
-    { group: "8gb", id: "qwen2.5:3b", label: "Qwen 2.5 3B · 1.9 GB — built-in default, fastest, invents more details" },
-    { group: "8gb", id: "qwen3:4b-instruct-2507-q4_K_M", label: "Qwen 3 4B Instruct · 2.5 GB — recommended: fewest invented details in our tests" },
+    { group: "8gb", id: "qwen3:4b-instruct-2507-q4_K_M", label: "Qwen 3 4B Instruct · 2.5 GB — built-in default, recommended: fewest invented details in our tests" },
+    { group: "8gb", id: "qwen2.5:3b", label: "Qwen 2.5 3B · 1.9 GB — lighter option for machines under 8 GB RAM, fastest, invents more details" },
     { group: "32gb", id: "qwen3:30b-a3b-instruct-2507-q4_K_M", label: "Qwen 3 30B-A3B Instruct · 19 GB — large mixture-of-experts, not yet measured by us" },
   ],
   groq: [
@@ -616,8 +616,8 @@ const PREDEFINED_MODELS = {
   // ignores the name in the request, so this choice tells the user which command to run.
   // Every repo and its Q4_K_M file was checked on Hugging Face.
   llamacpp: [
-    { group: "8gb", id: "Qwen/Qwen2.5-3B-Instruct-GGUF:Q4_K_M", label: "Qwen 2.5 3B · 1.9 GB — fastest, invents more details" },
     { group: "8gb", id: "unsloth/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M", label: "Qwen 3 4B Instruct · 2.5 GB — recommended: fewest invented details in our tests" },
+    { group: "8gb", id: "Qwen/Qwen2.5-3B-Instruct-GGUF:Q4_K_M", label: "Qwen 2.5 3B · 1.9 GB — lighter option for machines under 8 GB RAM, fastest, invents more details" },
     { group: "32gb", id: "unsloth/Qwen3-30B-A3B-Instruct-2507-GGUF:Q4_K_M", label: "Qwen 3 30B-A3B Instruct · 19 GB — large mixture-of-experts, not yet measured by us" },
   ],
   // DeepSeek and NVIDIA: fixed endpoints, short lists of fast models. The ids come from each
@@ -639,7 +639,7 @@ const PREDEFINED_MODELS = {
 const MODEL_GUIDANCE = {
   ollama:
     "Not sure which model? On local Ollama, pick the group that matches your computer's RAM " +
-    "(or GPU memory). qwen2.5:3b is the fast default. In our tests Qwen 3 4B Instruct invented " +
+    "(or GPU memory). Qwen 3 4B Instruct is the built-in default: in our tests it invented " +
     "the fewest details and finished pull-request analysis fastest; larger models (7B and 8B) " +
     "were slower at pull-request analysis without a clear gain. Every model still invented some details, so review the " +
     "output. The 30B model is untested. See “Choosing a model” in docs/configuration.md.",
