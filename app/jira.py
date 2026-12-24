@@ -3,10 +3,12 @@ import base64
 import random
 import re
 import time
+from urllib.parse import parse_qs, urlsplit
 
 import httpx
 
 MAX_ISSUES = 500   # per epic, so one huge epic can't flood a generation run
+MAX_SPACE_PAGES = 20   # 250 spaces each
 KEY_RE = re.compile(r"^[A-Z][A-Z0-9_]+-\d+$")
 
 
@@ -275,17 +277,20 @@ class Jira:
             return ""
 
     def list_confluence_spaces(self):
-        """Confluence shares the Atlassian Cloud auth — base_url typically points to
-        the Jira site. We use the wiki path on the same site."""
-        if not self.ok():
-            return []
-        try:
-            r = httpx.get(f"{self.base}/wiki/rest/api/space",
-                          headers=self._headers(),
-                          params={"limit": 50, "type": "global"}, timeout=20.0)
-            r.raise_for_status()
-            data = r.json() or {}
-            return [{"key": s.get("key"), "name": s.get("name")}
-                    for s in (data.get("results") or [])]
-        except Exception:  # noqa: BLE001
-            return []
+        """Every current space the account can see, team spaces before personal ones.
+        Confluence shares the Atlassian Cloud auth and lives under /wiki on the same site.
+        Errors propagate: an empty list means there are no visible spaces, nothing else."""
+        spaces, cursor = [], None
+        for _ in range(MAX_SPACE_PAGES):
+            params = {"limit": 250, "status": "current", "sort": "name"}
+            if cursor:
+                params["cursor"] = cursor
+            data = self._get("/wiki/api/v2/spaces", params)
+            spaces += data.get("results") or []
+            # Only the cursor is taken from the link, so credentials stay on self.base.
+            next_link = (data.get("_links") or {}).get("next") or ""
+            cursor = (parse_qs(urlsplit(next_link).query).get("cursor") or [None])[0]
+            if not cursor:
+                break
+        spaces.sort(key=lambda s: s.get("type") == "personal")   # stable: keeps name order
+        return [{"key": s.get("key"), "name": s.get("name")} for s in spaces]
