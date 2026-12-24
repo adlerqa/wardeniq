@@ -59,6 +59,7 @@ function harness(repos) {
     esc: (s) => String(s),
     repoKindClass: () => "be",
     repoKindLabel: (k) => k,
+    repoKindOptions: () => "",
     document: {
       querySelectorAll: (sel) => {
         if (sel === "nav button") return navButtons;

@@ -235,6 +235,13 @@ def _is_app_repo(repo: dict | None) -> bool:
     return bool(repo) and (repo.get("repo_type") or "app") == "app"
 
 
+def _has_scannable_tests(repo: dict | None) -> bool:
+    """A dedicated test repo, or an app repo whose tests live in the same repository."""
+    if not repo:
+        return False
+    return repo.get("repo_type") == "test" or bool(repo.get("contains_tests"))
+
+
 def _oid(s):
     # Not in docs/dev/REFACTOR_PLAN.md's explicit deps.py list, but moved here (rather than
     # left in main.py) because _implementation_repo_docs (below, which IS listed)
@@ -248,7 +255,8 @@ def _implementation_repo_docs(project_id: str, repo_ids=None):
     """Implementation repos only.
 
     Test repos are reserved for automation coverage and must not participate in
-    commit analysis, code coverage / mind map, or code generation flows.
+    commit analysis, code coverage / mind map, or code generation flows. An app repo
+    flagged `contains_tests` is still an implementation repo.
     """
     repo_ids = repo_ids or []
     if repo_ids:

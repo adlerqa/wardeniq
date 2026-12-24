@@ -34,7 +34,7 @@ import gitlab as gitlab_mod
 from background.poller import sync_repo
 from core.config import GITHUB_API, GITHUB_TOKEN, GITLAB_BASE_URL
 from core.deps import (
-    _ext_error, _oid, _repo_list_branches, _webhook_base_url,
+    _ext_error, _is_app_repo, _oid, _repo_list_branches, _webhook_base_url,
     project_github_token, project_gitlab_token,
 )
 from core.logging_setup import get_logger
@@ -138,12 +138,14 @@ def list_git_accessible_repos(request: Request, provider: str = "github", page: 
 
 # ---- project repos (with webhook registration) -----------------------------
 # Repo "kind" is a display/badge classification, independent of repo_type (app/test,
-# which governs webhooks). Canonical values: BE, FE, test, infra. "other" is a legacy
-# value kept only so pre-existing repos still render; it is no longer offered in the UI.
-_REPO_KINDS = {"BE", "FE", "test", "infra"}
+# which governs webhooks). Canonical values: BE, FE, mono, test, infra. "mono" is a single
+# repository holding the whole application, with no backend/frontend split. "other" is a
+# legacy value kept only so pre-existing repos still render; it is no longer offered in the UI.
+_REPO_KINDS = {"BE", "FE", "mono", "test", "infra"}
 _REPO_KIND_ALIASES = {
     "be": "BE", "backend": "BE",
     "fe": "FE", "frontend": "FE",
+    "mono": "mono", "monorepo": "mono", "fullstack": "mono", "full-stack": "mono",
     "test": "test", "tests": "test", "testing": "test",
     "infra": "infra", "infrastructure": "infra",
     "other": "other",   # legacy passthrough
@@ -151,7 +153,7 @@ _REPO_KIND_ALIASES = {
 
 
 def _normalize_repo_kind(kind: str | None) -> str:
-    """Coerce an incoming kind to a canonical value (BE/FE/test/infra, or legacy
+    """Coerce an incoming kind to a canonical value (BE/FE/mono/test/infra, or legacy
     'other'), defaulting to BE. Accepts case-insensitive names/aliases so the API is
     forgiving regardless of how the client spells it."""
     k = (kind or "").strip()
@@ -165,8 +167,11 @@ class RepoIn(BaseModel):
     url: str | None = None
     repo_full_name: str | None = None
     label: str | None = None
-    kind: str = "BE"                  # BE | FE | test | infra  (badge; 'other' = legacy)
+    kind: str = "BE"                  # BE | FE | mono | test | infra  (badge; 'other' = legacy)
     repo_type: str = "app"            # app | test  (webhook behavior — separate axis)
+    # App repo whose automated tests live in the same repository, so it is scanned for
+    # tests too. Omit to leave an already-connected repo's setting alone.
+    contains_tests: bool | None = None
     git_provider: str = "github"      # github | gitlab
     default_branch: str = "main"
 
@@ -302,7 +307,8 @@ def add_repo(pid: str, body: RepoIn, request: Request):
                          _normalize_repo_kind(body.kind), body.default_branch,
                          repo_type=repo_type, git_provider=provider,
                          label=label,
-                         webhook_id=webhook_id, webhook_secret_enc=webhook_secret_enc)
+                         webhook_id=webhook_id, webhook_secret_enc=webhook_secret_enc,
+                         contains_tests=body.contains_tests)
     if repo_type == "app":
         threading.Thread(target=sync_repo, args=(rid,), daemon=True).start()
     return {"repo_id": rid, "full_name": full_name, "watching": True,
@@ -334,6 +340,43 @@ def repo_branches(rid: str):
 def set_watch(rid: str, body: dict):
     store.set_repo_watch(rid, bool((body or {}).get("watch", True)))
     return {"ok": True}
+
+
+class KindIn(BaseModel):
+    kind: str
+
+
+@router.post("/api/repos/{rid}/kind")
+def set_kind(rid: str, body: KindIn):
+    """Change the kind (BE/FE/mono/test/infra) of a repo that is already connected."""
+    if not store.get_repo(rid):
+        raise HTTPException(404, "repo not found")
+    # Unlike connecting, a typo must not silently turn into the BE default here.
+    if body.kind.strip().lower() not in _REPO_KIND_ALIASES:
+        raise HTTPException(400, f"unknown repo kind '{body.kind}'")
+    kind = _normalize_repo_kind(body.kind)
+    store.set_repo_kind(rid, kind)
+    return {"ok": True, "kind": kind}
+
+
+class ContainsTestsIn(BaseModel):
+    contains_tests: bool
+
+
+@router.post("/api/repos/{rid}/contains-tests")
+def set_contains_tests(rid: str, body: ContainsTestsIn):
+    """Use an app repo as a test repo as well (or stop doing so), for projects whose
+    tests live next to the code. It stays an app repo either way."""
+    repo = store.get_repo(rid)
+    if not repo:
+        raise HTTPException(404, "repo not found")
+    if not _is_app_repo(repo):
+        raise HTTPException(400, "this is already a dedicated test repo")
+    if not body.contains_tests and repo.get("scan_status") == "running":
+        # The running scan would write its results back after we cleared them.
+        raise HTTPException(409, "a test scan is running on this repo — try again when it finishes")
+    store.set_repo_contains_tests(rid, body.contains_tests)
+    return {"ok": True, "contains_tests": body.contains_tests}
 
 
 @router.post("/api/repos/{rid}/sync")

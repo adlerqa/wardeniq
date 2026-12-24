@@ -17,19 +17,28 @@ _TEST_FILE_RE = re.compile(
     re.IGNORECASE,
 )
 
+# In a repo that also holds application code these folders are usually product code or
+# docs (src/features/login/, docs/features/), so there the folder alone proves nothing.
+_AMBIGUOUS_TEST_DIR_RE = re.compile(r"(?:^|/)(?:features?|stories|scenarios)(?=/)",
+                                    re.IGNORECASE)
+
 _SKIP_DIRS = re.compile(r"(?:^|/)(?:node_modules|\.git|dist|build|out|\.next|coverage)/")
 _ALLOWED_EXT = re.compile(r"\.(?:ts|tsx|js|jsx|py|rb|java|kt|go|cs|feature|md|json)$", re.IGNORECASE)
 MAX_FILES = 400
 MAX_FILE_BYTES = 200_000
 
 
-def is_test_path(p: str) -> bool:
+def is_test_path(p: str, mixed_repo: bool = False) -> bool:
+    """`mixed_repo`: the repo holds application code as well as tests, so folder names
+    that only mean "tests" inside a dedicated test repo are not enough on their own."""
     if not p:
         return False
     if _SKIP_DIRS.search(p):
         return False
     if not _ALLOWED_EXT.search(p):
         return False
+    if mixed_repo:
+        p = _AMBIGUOUS_TEST_DIR_RE.sub("", p)
     return bool(_TEST_FILE_RE.search(p))
 
 
@@ -134,9 +143,11 @@ def extract_tests(path: str, content: str, framework: str) -> list[dict]:
 
 
 # ---------------------------------------------------------------- tar walk
-def files_from_tarball(tar_bytes: bytes) -> Iterable[tuple[str, str]]:
+def files_from_tarball(tar_bytes: bytes,
+                       mixed_repo: bool = False) -> Iterable[tuple[str, str]]:
     """Yield (relative_path, content_text) for likely test files in a GitHub
-    tarball. Skips non-test paths, dotfiles, vendored deps, oversize files."""
+    tarball. Skips non-test paths, dotfiles, vendored deps, oversize files.
+    `mixed_repo` — see is_test_path()."""
     yielded = 0
     with tarfile.open(fileobj=size_limits.as_fileobj(tar_bytes), mode="r:gz") as tar:
         for member in tar:
@@ -145,7 +156,7 @@ def files_from_tarball(tar_bytes: bytes) -> Iterable[tuple[str, str]]:
             # GitHub tarballs root is `owner-repo-<sha>/`; strip first segment.
             parts = member.name.split("/", 1)
             rel = parts[1] if len(parts) == 2 else parts[0]
-            if not is_test_path(rel):
+            if not is_test_path(rel, mixed_repo):
                 continue
             if (member.size or 0) > MAX_FILE_BYTES:
                 continue

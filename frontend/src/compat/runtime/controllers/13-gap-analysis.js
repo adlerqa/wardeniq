@@ -625,7 +625,7 @@ async function loadGapAuto() {
     const repos = r.test_repos || [];
     if (!repos.length) {
       $("#gap-auto-repos").innerHTML =
-        `<div class="muted">No <b>Test</b> repos connected on this project. Add one from the project detail page (type = Test).</div>`;
+        `<div class="muted">No repos with tests on this project. On the project detail page, connect a <b>Test</b> repo, or click <b>Use for tests</b> on an app repo if your tests live in the same repository.</div>`;
       $("#gap-auto-summary").textContent = "";
       return;
     }
@@ -661,7 +661,7 @@ async function loadGapAuto() {
     const haveScan = (r.total_generated || 0) > 0 && (r.items || []).length;
     if (!haveScan) {
       $("#gap-auto-summary").textContent = repos.length
-        ? "Rescan a test repo to populate coverage."
+        ? "Rescan a repo to populate coverage."
         : "";
       return;
     }

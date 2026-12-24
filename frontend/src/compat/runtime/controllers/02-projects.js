@@ -213,17 +213,22 @@ if ($("#f-project"))
   };
 
 // Repo "kind" = display/badge classification (independent of app/test repo_type).
-// Canonical: BE, FE, test, infra. "other" is legacy — still rendered, never offered.
+// Canonical: BE, FE, mono, test, infra. "mono" = one repo for the whole app, no
+// backend/frontend split. "other" is legacy — still rendered, never offered.
 const REPO_KINDS = [
+  ["mono", "Single repo (mono)"],
   ["BE", "Backend"],
   ["FE", "Frontend"],
   ["test", "Test"],
   ["infra", "Infrastructure"],
 ];
+// Preselected when connecting an app repo; also listed first above.
+const DEFAULT_APP_REPO_KIND = "mono";
 function repoKindLabel(k) {
   const m = {
     BE: "BE",
     FE: "FE",
+    mono: "Mono",
     test: "Test",
     infra: "Infra",
     other: "Other",
@@ -233,11 +238,33 @@ function repoKindLabel(k) {
 function repoKindClass(k) {
   return (k || "BE").toLowerCase();
 }
-function repoKindOptions(sel) {
-  return REPO_KINDS.map(
-    ([v, lab]) =>
-      `<option value="${v}"${v === sel ? " selected" : ""}>${lab}</option>`,
-  ).join("");
+// `role` is the repo's repo_type. "Test" is a kind for test-only repos: an app repo that
+// also holds tests is marked by contains_tests, and its kind describes the app.
+function repoKindOptions(sel, role) {
+  const kinds = REPO_KINDS.filter(([v]) => v !== "test" || role === "test");
+  // A stored kind that is no longer offered stays visible until another is picked.
+  const current = kinds.some(([v]) => v === sel)
+    ? ""
+    : `<option value="" selected disabled>${esc(repoKindLabel(sel))}</option>`;
+  return (
+    current +
+    kinds
+      .map(
+        ([v, lab]) =>
+          `<option value="${v}"${v === sel ? " selected" : ""}>${lab}</option>`,
+      )
+      .join("")
+  );
+}
+// Connect-repository form: keep Kind consistent with the chosen Type.
+function syncRepoKindToType() {
+  const kind = $("#repo-kind");
+  const testOnly = $("#repo-type").value === "test";
+  const testOption = kind.querySelector('option[value="test"]');
+  testOption.hidden = testOption.disabled = !testOnly;
+  if (testOnly) kind.value = "test";
+  else if (kind.value === "test" || !kind.value)
+    kind.value = DEFAULT_APP_REPO_KIND;
 }
 // Kinds that appear in Mind Map / Change impact analysis but are NOT pre-selected —
 // infrastructure code, so the user opts it in rather than out. (Test-TYPE repos are
@@ -247,11 +274,13 @@ function repoAnalysisDefaultChecked(k) {
   return !REPO_KINDS_ANALYSIS_OPT_IN.has((k || "").toLowerCase());
 }
 
-// New Project — multi-step form state
+// New Project — multi-step form state. The same repo may be in BOTH lists: that is how
+// a project without a separate test repo says its tests live next to the code.
 const NEW_PROJ = {
   provider: "github",
   appRepos: [], // [{full_name, label, kind}]
   testRepos: [],
+  kinds: {}, // full_name -> app kind picked in the wizard, also before "add"
   available: [], // last loaded list
 };
 
@@ -259,6 +288,7 @@ function _resetNewProj() {
   NEW_PROJ.provider = "github";
   NEW_PROJ.appRepos = [];
   NEW_PROJ.testRepos = [];
+  NEW_PROJ.kinds = {};
   NEW_PROJ.available = [];
   $("#new-proj-name").value = "";
   $("#new-proj-desc").value = "";
@@ -274,6 +304,34 @@ function _resetNewProj() {
   document.querySelectorAll(".cp-prov").forEach((b) => {
     b.classList.toggle("active", b.dataset.provider === "github");
   });
+}
+
+// Picker order: repos selected in this section, then repos selected in the other one
+// (the likely pick when one repo plays both roles), then the rest as loaded.
+function _sortCpRepos(available, staged, otherStaged) {
+  const rank = (r) =>
+    staged.has(r.full_name) ? 0 : otherStaged.has(r.full_name) ? 1 : 2;
+  return available
+    .map((r, i) => [rank(r), i, r])
+    .sort((a, b) => a[0] - b[0] || a[1] - b[1])
+    .map((x) => x[2]);
+}
+
+// One request per repository. A repo picked in both sections is connected once, as an
+// app repo (webhook, code analysis) that is also scanned for tests.
+function _newProjRepoPayloads(appRepos, testRepos) {
+  const appNames = new Set(appRepos.map((r) => r.full_name));
+  const testNames = new Set(testRepos.map((r) => r.full_name));
+  return [
+    ...appRepos.map((r) => ({
+      ...r,
+      repo_type: "app",
+      contains_tests: testNames.has(r.full_name),
+    })),
+    ...testRepos
+      .filter((r) => !appNames.has(r.full_name))
+      .map((r) => ({ ...r, repo_type: "test", contains_tests: false })),
+  ];
 }
 
 function _renderCpRepoPickers() {
@@ -294,26 +352,45 @@ function _renderCpRepoPickers() {
       return;
     }
     const stagedMap = stagedMapFor(sectionKey);
-    // Show staged first, then everything not staged in either section
     const lines = [];
-    NEW_PROJ.available.forEach((r) => {
+    _sortCpRepos(NEW_PROJ.available, staged, otherStaged).forEach((r) => {
       const isStaged = staged.has(r.full_name);
       const usedElsewhere = otherStaged.has(r.full_name);
-      if (usedElsewhere) return;
+      // A repo in both sections has one name (edited on its app row) and one kind
+      // (shown on both rows, kept in step by the change handler).
+      const sharedTestRow = isStaged && usedElsewhere && sectionKey === "test";
+      const elsewhereNote = !usedElsewhere
+        ? ""
+        : sectionKey === "test"
+          ? isStaged
+            ? "Same repo as your app: its test files will be scanned"
+            : "Selected as an app repo. Add it here if your tests live in it too"
+          : isStaged
+            ? "Also scanned for tests"
+            : "Selected as a test repo. Add it here if it holds your app code too";
       const stagedRepo = stagedMap.get(r.full_name);
+      const kind =
+        sectionKey === "app" || sharedTestRow
+          ? NEW_PROJ.kinds[r.full_name] || DEFAULT_APP_REPO_KIND
+          : (stagedRepo && stagedRepo.kind) || "test";
+      const kindSelect = `<select class="cp-repo-kind-input" data-key="${sectionKey}" data-fn="${esc(r.full_name)}" title="Kind" aria-label="Kind of ${esc(r.full_name)}" style="flex:0 0 160px;width:160px;font-size:12px;padding:5px 8px">${repoKindOptions(kind, sectionKey === "app" || sharedTestRow ? "app" : "test")}</select>`;
+      // App rows offer the kind before "add"; a plain test row once it is added.
+      const kindInActions = sharedTestRow || (sectionKey === "app" && !isStaged);
       lines.push(`<div class="cp-repo-row${isStaged ? " staged" : ""}">
         <div class="cp-repo-main">
           <div class="cp-repo-name"><b>${esc(r.full_name)}</b> <span class="cp-repo-meta">${r.private ? "private" : "public"}${r.default_branch ? " · " + esc(r.default_branch) : ""}</span></div>
+          ${elsewhereNote ? `<div class="cp-repo-note">${elsewhereNote}</div>` : ""}
           ${
-            isStaged
+            isStaged && !sharedTestRow
               ? `<div class="cp-repo-fields" style="display:flex;gap:8px;align-items:center;margin-top:6px">
                  <input class="cp-repo-label-input" data-key="${sectionKey}" data-fn="${esc(r.full_name)}" value="${esc((stagedRepo && stagedRepo.label) || "")}" placeholder="Display name (e.g. Backend API)" style="flex:1"/>
-                 <select class="cp-repo-kind-input" data-key="${sectionKey}" data-fn="${esc(r.full_name)}" title="Kind" style="flex:0 0 130px;font-size:12px;padding:5px 8px">${repoKindOptions((stagedRepo && stagedRepo.kind) || (sectionKey === "test" ? "test" : "BE"))}</select>
+                 ${kindSelect}
                </div>`
               : ``
           }
         </div>
         <div class="cp-repo-actions">
+        ${kindInActions ? kindSelect : ""}
         ${
           isStaged
             ? `<button type="button" class="cp-repo-remove" data-key="${sectionKey}" data-fn="${esc(r.full_name)}">remove</button>`
@@ -357,7 +434,8 @@ document.addEventListener("click", (e) => {
     bucket.push({
       full_name: fn,
       label: (fn.split("/").pop() || fn).replace(/[-_]+/g, " "),
-      kind: key === "test" ? "test" : "BE",
+      kind:
+        key === "test" ? "test" : NEW_PROJ.kinds[fn] || DEFAULT_APP_REPO_KIND,
     });
   }
   _renderCpRepoPickers();
@@ -367,10 +445,19 @@ document.addEventListener("click", (e) => {
 document.addEventListener("change", (e) => {
   const t = e.target.closest(".cp-repo-kind-input");
   if (!t) return;
-  const bucket =
-    t.dataset.key === "app" ? NEW_PROJ.appRepos : NEW_PROJ.testRepos;
-  const repo = bucket.find((r) => r.full_name === t.dataset.fn);
-  if (repo) repo.kind = t.value;
+  const fn = t.dataset.fn;
+  const appRepo = NEW_PROJ.appRepos.find((r) => r.full_name === fn);
+  const testRepo = NEW_PROJ.testRepos.find((r) => r.full_name === fn);
+  if (t.dataset.key === "test" && !appRepo) {
+    if (testRepo) testRepo.kind = t.value;
+    return;
+  }
+  NEW_PROJ.kinds[fn] = t.value;
+  if (appRepo) appRepo.kind = t.value;
+  if (appRepo && testRepo)
+    document.querySelectorAll(".cp-repo-kind-input").forEach((s) => {
+      if (s.dataset.fn === fn) s.value = t.value;
+    });
 });
 
 document.addEventListener("input", (e) => {
@@ -392,6 +479,7 @@ document.querySelectorAll(".cp-prov").forEach((btn) => {
     NEW_PROJ.available = [];
     NEW_PROJ.appRepos = [];
     NEW_PROJ.testRepos = [];
+    NEW_PROJ.kinds = {};
     $("#new-proj-pat").placeholder =
       NEW_PROJ.provider === "gitlab" ? "glpat-..." : "ghp_...";
     $("#new-proj-pat-status").textContent = "";
@@ -609,10 +697,10 @@ if ($("#proj-create-save"))
           title: "Project created, but PAT wasn't saved",
         });
       }
-      const allRepos = [
-        ...NEW_PROJ.appRepos.map((r) => ({ ...r, repo_type: "app" })),
-        ...NEW_PROJ.testRepos.map((r) => ({ ...r, repo_type: "test" })),
-      ];
+      const allRepos = _newProjRepoPayloads(
+        NEW_PROJ.appRepos,
+        NEW_PROJ.testRepos,
+      );
       let connected = 0;
       if (allRepos.length)
         $("#proj-create-status").innerHTML =
@@ -626,8 +714,11 @@ if ($("#proj-create-save"))
               repo_full_name: r.full_name,
               label: (r.label || "").trim() || r.full_name,
               repo_type: r.repo_type,
+              contains_tests: r.contains_tests,
               git_provider: NEW_PROJ.provider,
-              kind: r.kind || (r.repo_type === "test" ? "test" : "BE"),
+              kind:
+                r.kind ||
+                (r.repo_type === "test" ? "test" : DEFAULT_APP_REPO_KIND),
             }),
           });
           connected += 1;
@@ -864,10 +955,13 @@ if ($("#pd-pat-clear"))
     }
   };
 
+if ($("#repo-type")) $("#repo-type").onchange = syncRepoKindToType;
+
 if ($("#repo-add"))
   $("#repo-add").onclick = async () => {
     const url = $("#repo-url").value.trim();
     if (!url || !currentProject) return;
+    const type = $("#repo-type") ? $("#repo-type").value : "app";
     try {
       await api(`/api/projects/${currentProject}/repos`, {
         method: "POST",
@@ -875,7 +969,9 @@ if ($("#repo-add"))
         body: JSON.stringify({
           url,
           kind: $("#repo-kind").value,
-          repo_type: $("#repo-type") ? $("#repo-type").value : "app",
+          repo_type: type === "test" ? "test" : "app",
+          // Sent only when chosen, so re-connecting a repo never clears its setting.
+          ...(type === "app+tests" ? { contains_tests: true } : {}),
           git_provider: PD_PROVIDER,
         }),
       });
@@ -1012,6 +1108,7 @@ async function loadRepos() {
             <div style="font-weight: 600; font-size: 13.5px; color: var(--text);">${esc(rp.full_name)}</div>
             <div style="display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap;">
               <span class="badge ${repoKindClass(rp.kind)}" style="font-size: 10px;">${esc(repoKindLabel(rp.kind))}</span>
+              ${rp.repo_type !== "test" && rp.contains_tests ? `<span class="badge test" style="font-size: 10px;" title="This app repo is also scanned for automated tests">+ Tests</span>` : ""}
               <span class="badge" style="font-size: 10px;">${rp.pr_count} PRs</span>
               <span style="font-size: 10.5px; display: flex; align-items: center; gap: 4px;" class="muted">
                 <span class="dot ${rp.watch ? "ok" : ""}" style="margin: 0; width: 6px; height: 6px;"></span>
@@ -1021,10 +1118,14 @@ async function loadRepos() {
           </div>
         </div>
         
-        <div style="display: flex; gap: 6px; align-items: center;">
+        <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+          <select aria-label="Kind of ${esc(rp.full_name)}" title="Kind" onchange="setRepoKind('${rp.id}',this.value)" style="width: 160px; font-size: 11.5px; padding: 5px 8px;">${repoKindOptions(rp.kind, rp.repo_type)}</select>
           ${rp.repo_type === "test"
             ? `<button class="go" style="padding: 6px 12px; font-size: 12px; display: flex; align-items: center; gap: 4px;" disabled title="Code Analysis covers app repos only">Analyze</button>`
             : `<button class="go" style="padding: 6px 12px; font-size: 12px; display: flex; align-items: center; gap: 4px;" onclick="gotoAnalyze('${rp.id}','${currentProject}')">Analyze</button>`}
+          ${rp.repo_type === "test"
+            ? ""
+            : `<button class="ghost" style="padding: 5px 10px; font-size: 11.5px;" onclick="setRepoContainsTests('${rp.id}',${!rp.contains_tests})" title="${rp.contains_tests ? "Stop scanning this repo for automated tests" : "No separate test repo? Scan this repo for automated tests too"}">${rp.contains_tests ? "Don't use for tests" : "Use for tests"}</button>`}
           <button class="ghost" style="padding: 5px 10px; font-size: 11.5px;" onclick="syncRepo('${rp.id}')">Sync</button>
           <button class="ghost" style="padding: 5px 10px; font-size: 11.5px;" onclick="toggleWatch('${rp.id}',${!rp.watch})">
             ${rp.watch ? "Pause" : "Resume"}
@@ -1107,6 +1208,36 @@ window.toggleWatch = async (id, w) => {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ watch: w }),
   });
+  loadRepos();
+};
+window.setRepoKind = async (id, kind) => {
+  try {
+    await api(`/api/repos/${id}/kind`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind }),
+    });
+    toast("Repo kind updated");
+  } catch (e) {
+    toast(e.message, { type: "err", title: "Couldn't update repository" });
+  }
+  loadRepos();
+};
+window.setRepoContainsTests = async (id, on) => {
+  try {
+    await api(`/api/repos/${id}/contains-tests`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ contains_tests: on }),
+    });
+    toast(
+      on
+        ? "This repo is now used for tests too. Rescan it from Gap Analysis to pick them up."
+        : "This repo is no longer scanned for tests",
+    );
+  } catch (e) {
+    toast(e.message, { type: "err", title: "Couldn't update repository" });
+  }
   loadRepos();
 };
 async function loadSyncStatus() {

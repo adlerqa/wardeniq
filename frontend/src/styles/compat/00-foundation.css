@@ -966,6 +966,10 @@ main {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.cp-repo-note {
+  color: var(--accent2);
+  font-size: 11px;
+}
 .cp-repo-label-input {
   height: 34px;
   padding: 7px 10px;

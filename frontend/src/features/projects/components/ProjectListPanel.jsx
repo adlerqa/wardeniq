@@ -96,7 +96,7 @@ export default function ProjectListPanel() {
               <h3>App repositories</h3>
               <span className="muted">(optional)</span>
             </div>
-            <div className="sub" style={{ margin: "0 0 8px" }}>Repositories that contain your application code. Webhooks are registered on these so PRs trigger coverage automatically.</div>
+            <div className="sub" style={{ margin: "0 0 8px" }}>Repositories that contain your application code. Webhooks are registered on these so PRs trigger coverage automatically. Kind starts as <b>Single repo (mono)</b>; change it if your backend, frontend or infrastructure have their own repos.</div>
             <div className="cp-repo-picker" id="new-proj-app-picker">
               <div className="muted cp-repo-empty">Load repositories above to pick.</div>
             </div>
@@ -111,7 +111,7 @@ export default function ProjectListPanel() {
               <h3>Test repositories</h3>
               <span className="muted">(optional)</span>
             </div>
-            <div className="sub" style={{ margin: "0 0 8px" }}>Repositories that contain your automated tests (Playwright, Cypress, etc.). wardenIQ scans them for existing coverage — no webhook is added.</div>
+            <div className="sub" style={{ margin: "0 0 8px" }}>Repositories that contain your automated tests (Playwright, Cypress, etc.). wardenIQ scans them for existing coverage — no webhook is added. No separate test repo? Add your app repo here as well; it&apos;s listed first once selected.</div>
             <div className="cp-repo-picker" id="new-proj-test-picker">
               <div className="muted cp-repo-empty">Load repositories above to pick.</div>
             </div>

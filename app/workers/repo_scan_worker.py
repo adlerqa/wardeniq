@@ -7,7 +7,10 @@ from core import state
 from core.config import (
     GITHUB_API, GITLAB_BASE_URL, IMPORT_SEMANTIC_MATCH, IMPORT_SEMANTIC_THRESHOLD, STEP_AUTO,
 )
-from core.deps import current_llm, project_github_token, project_gitlab_token
+from core.deps import (
+    _has_scannable_tests, _is_app_repo, current_llm, project_github_token,
+    project_gitlab_token,
+)
 from core.logging_setup import get_logger
 from core.state import store  # noqa: F401  (bare name-import is safe: store is
                                # mutated, never rebound)
@@ -22,8 +25,8 @@ log = get_logger("repo_scan")
 
 
 def _test_repo_scan_worker(jid, params):
-    """Scan a connected test repo, extract test titles, run hybrid matching
-    against generated cases.
+    """Scan a connected test repo (or an app repo that contains its own tests),
+    extract test titles, run hybrid matching against generated cases.
 
     Params:
       repo_id (required)       — which test repo to scan
@@ -40,9 +43,9 @@ def _test_repo_scan_worker(jid, params):
         return
     pid = repo["project_id"]
     provider = repo.get("git_provider", "github")
-    if repo.get("repo_type") != "test":
+    if not _has_scannable_tests(repo):
         store.update_job(jid, status="failed", stage="error",
-                         error="rescan only applies to test repos")
+                         error="rescan only applies to repos that contain tests")
         return
     store.set_repo_scan_status(repo_id, "running", scan_error="")
 
@@ -123,7 +126,8 @@ def _test_repo_scan_worker(jid, params):
     matched_total = 0
     try:
         store.update_job_progress(jid, "Parsing test files…", 35)
-        for rel, text in auto_cov.files_from_tarball(tar_bytes):
+        for rel, text in auto_cov.files_from_tarball(
+                tar_bytes, mixed_repo=_is_app_repo(repo)):
             files_seen += 1
             fw = auto_cov.detect_framework(rel, text)
             for t in auto_cov.extract_tests(rel, text, fw):
