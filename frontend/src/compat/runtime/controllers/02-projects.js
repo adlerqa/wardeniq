@@ -524,8 +524,10 @@ async function loadConfluenceSpacesForCreate() {
             `<option value="${esc(s.key)}" data-name="${esc(s.name)}">${esc(s.key)} — ${esc(s.name)}</option>`,
         )
         .join("");
-    $("#new-proj-confluence-status").textContent =
-      `${(r.spaces || []).length} space(s) available`;
+    const count = (r.spaces || []).length;
+    $("#new-proj-confluence-status").textContent = count
+      ? `${count} space(s) available`
+      : "The Atlassian account in Settings can't see any Confluence spaces";
   } catch (e) {
     $("#new-proj-confluence-status").innerHTML =
       `<span class="err">${esc(e.message)}</span>`;

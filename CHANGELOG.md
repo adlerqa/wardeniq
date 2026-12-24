@@ -29,6 +29,12 @@
 - **Removing a repo now also removes the tests scanned from it.** They stayed behind when a repo was
   removed or its project deleted, and kept counting towards the project's automation coverage on
   later scans.
+- **Confluence spaces show up when creating a project.** The list only asked for spaces of type
+  "global", so collaboration, onboarding and personal spaces were left out, and sites that have
+  only those showed "0 space(s) available". It also stopped at 50. It now has every current space
+  the account can see, personal spaces last, read from Confluence's v2 API because the old
+  endpoint is deprecated. A Confluence failure (no access, a timeout) now shows its reason
+  instead of an empty list.
 - **The GitHub poller no longer shifts its sync cursor by the server's UTC offset.**
   `last_synced` was computed by reading GitHub's UTC `...Z` timestamps as local time,
   so on a server whose timezone is not UTC (or across a daylight-saving change) the
