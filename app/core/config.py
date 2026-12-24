@@ -6,6 +6,7 @@ and the DEFAULT_ADMIN_PASSWORD policy check. Consumers should import the exact
 names they need explicitly (avoid `from core.config import *`) so ruff's
 dead-import signal keeps working.
 """
+import math
 import os
 
 import auth
@@ -147,3 +148,27 @@ MAX_REPO_ARCHIVE_MB = _env_int("MAX_REPO_ARCHIVE_MB", 500)
 # often the sweep runs.
 STALE_JOB_TTL_SECONDS = int(os.getenv("STALE_JOB_TTL_SECONDS", "600"))
 STALE_JOB_SWEEP_INTERVAL_SECONDS = int(os.getenv("STALE_JOB_SWEEP_INTERVAL_SECONDS", "60"))
+# Maximum silence without real job progress before background heartbeats stop
+# refreshing `updated_at`, letting `_stale_job_sweeper` reap deadlocked workers.
+# Defaults to max(1800, LLM_TIMEOUT_SECONDS) so slow single-call CPU LLM timeouts
+# are never swept prematurely; 0 disables the cap.
+def _default_heartbeat_max_silence():
+    raw_silence = (os.getenv("HEARTBEAT_MAX_SILENCE_SECONDS") or "").strip()
+    if raw_silence:
+        try:
+            return int(raw_silence)
+        except ValueError:
+            pass
+    raw_llm = (os.getenv("LLM_TIMEOUT_SECONDS") or "").strip()
+    llm_timeout = 0
+    if raw_llm:
+        try:
+            parsed = float(raw_llm)
+            if math.isfinite(parsed) and parsed > 0:
+                llm_timeout = math.ceil(parsed)
+        except ValueError:
+            pass
+    return max(1800, llm_timeout)
+
+
+HEARTBEAT_MAX_SILENCE_SECONDS = _default_heartbeat_max_silence()

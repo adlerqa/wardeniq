@@ -4,6 +4,12 @@
 
 ### Fixed
 
+- **Hung or deadlocked workers no longer keep their heartbeat alive indefinitely (#140).**
+  `workers/heartbeat.py` now stops refreshing `updated_at` once a running job goes
+  longer than `HEARTBEAT_MAX_SILENCE_SECONDS` (default `max(1800, LLM_TIMEOUT_SECONDS)`s)
+  without advancing `progress_at` (`update_job_progress()`, `merge_job_result()`, an
+  explicit worker `update_job()`, or a changing dynamic `heartbeat(..., message=...)`
+  caption), letting `sweep_stale_jobs()` mark stalled jobs failed and unblock migrations.
 - **The GitHub poller no longer shifts its sync cursor by the server's UTC offset.**
   `last_synced` was computed by reading GitHub's UTC `...Z` timestamps as local time,
   so on a server whose timezone is not UTC (or across a daylight-saving change) the
