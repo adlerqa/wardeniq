@@ -26,7 +26,7 @@ function wizard(names) {
   const $ = (s) => document.querySelector(s);
   const api = new Function(
     "$", "document", "esc",
-    `${wizardSrc}; return { NEW_PROJ, _renderCpRepoPickers, _newProjRepoPayloads, repoKindOptions, syncRepoKindToType };`,
+    `${wizardSrc}; return { NEW_PROJ, _renderCpRepoPickers, _newProjRepoPayloads, repoKindOptions, syncRepoKindToType, resetConnectRepoForm };`,
   )($, document, (s) => String(s));
   api.NEW_PROJ.available = names.map((full_name) => ({ full_name }));
   api._renderCpRepoPickers();
@@ -119,6 +119,31 @@ test("connect form: Kind follows Type", () => {
   assert.deepEqual(choose("app+tests"), ["mono", true]);
   $("#repo-kind").value = "BE";
   assert.deepEqual(choose("app"), ["BE", true]);
+});
+
+test("connect form: opening a project resets the Type and Kind left by the last one", async () => {
+  const { $, api } = wizard([]);
+  const openSrc = source.slice(
+    source.indexOf("window.openProjectSettings = async"),
+    source.indexOf("window.selectProject"),
+  );
+  const window = {};
+  new Function(
+    "window", "$", "document", "api", "resetConnectRepoForm",
+    `let currentProject, PD_PROVIDER;
+     const showProjectDetail = () => {}, loadProjects = async () => {},
+       renderBreadcrumbs = () => {}, refreshProjectPatStatus = () => {};
+     ${openSrc}`,
+  )(window, $, { querySelectorAll: () => [] }, async () => ({}), api.resetConnectRepoForm);
+
+  const form = () => [$("#repo-type").value, $("#repo-kind").value, $("#repo-kind").options[2].disabled];
+  for (const [type, kind] of [["test", "test"], ["app", "BE"], ["app+tests", "mono"]]) {
+    $("#repo-type").value = type;
+    api.syncRepoKindToType();
+    $("#repo-kind").value = kind;
+    await window.openProjectSettings("next");
+    assert.deepEqual(form(), ["app", "mono", true], `after ${type} / ${kind}`);
+  }
 });
 
 test("separate app and test repos are still connected separately", () => {

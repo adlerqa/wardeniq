@@ -145,6 +145,7 @@ window.openProjectFeatures = async (pid) => {
 };
 window.openProjectSettings = async (pid) => {
   currentProject = pid;
+  resetConnectRepoForm();
   showProjectDetail();
   await loadProjects();
   renderBreadcrumbs();
@@ -265,6 +266,14 @@ function syncRepoKindToType() {
   if (testOnly) kind.value = "test";
   else if (kind.value === "test" || !kind.value)
     kind.value = DEFAULT_APP_REPO_KIND;
+}
+// The form is shared by every project page, so the last project's Type and Kind would
+// otherwise carry over and connect the next repo as the wrong type.
+function resetConnectRepoForm() {
+  if (!$("#repo-type") || !$("#repo-kind")) return;
+  $("#repo-type").value = "app";
+  $("#repo-kind").value = DEFAULT_APP_REPO_KIND;
+  syncRepoKindToType();
 }
 // Kinds that appear in Mind Map / Change impact analysis but are NOT pre-selected —
 // infrastructure code, so the user opts it in rather than out. (Test-TYPE repos are
