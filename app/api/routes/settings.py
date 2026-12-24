@@ -85,7 +85,8 @@ def _jira_token_status(s: dict) -> tuple[bool, bool, str]:
 EMBED_MODEL_OPTIONS = {
     "ollama": [{"id": "nomic-embed-text", "dim": 768}, {"id": "mxbai-embed-large", "dim": 1024}],
     "openai": [{"id": "text-embedding-3-small", "dim": 1536}, {"id": "text-embedding-3-large", "dim": 3072}],
-    "gemini": [{"id": "gemini-embedding-001", "dim": 3072}, {"id": "text-embedding-004", "dim": 768}],
+    # text-embedding-004 was shut down by Google on 2026-01-14, so it is no longer offered.
+    "gemini": [{"id": "gemini-embedding-001", "dim": 3072}],
     "voyage": [{"id": "voyage-3", "dim": 1024}, {"id": "voyage-3-lite", "dim": 512},
                {"id": "voyage-3-large", "dim": 1024}],
     "openai-compatible": [],

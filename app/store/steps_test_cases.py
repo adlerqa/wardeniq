@@ -684,6 +684,7 @@ class StepsTestCasesMixin(_Base):
             steps = self.resolve_steps(c.get("step_ids", []))
             out.append({"id": str(c["_id"]), "title": c.get("title"), "type": c.get("type"),
                         "priority": c.get("priority"), "display_id": c.get("display_id"),
+                        "metadata": {"expected_result": (c.get("metadata") or {}).get("expected_result")},
                         "steps": [f"{s['action']} -> {s['expected']}" for s in steps]})
         return out
 

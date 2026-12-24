@@ -121,10 +121,19 @@ DEFAULT_BASE = {
 KEYLESS_PROVIDERS = {"llamacpp", "openai-compatible"}
 
 
-# Models that reject an explicit `temperature` (GPT-5 / o-series and similar only
+# Models that reject an explicit `temperature` (GPT-5+ / GPT-6 / o-series and similar only
 # allow the provider default). Learned at runtime on the first rejection, then
 # reused so we never waste a second call on the same model in this process.
 _NO_CUSTOM_TEMPERATURE: set[str] = set()
+
+
+def _rejects_temperature(err: Exception) -> bool:
+    """True when a Bedrock (botocore ClientError) failure is a validation error about
+    the temperature parameter, e.g. Claude 4.7+ refusing a non-default value."""
+    error = (getattr(err, "response", None) or {}).get("Error") or {}
+    code = error.get("Code", "")
+    message = (error.get("Message") or str(err)).lower()
+    return code == "ValidationException" and "temperature" in message
 
 
 def _friendly_model_error(provider: str, model: str, r) -> RuntimeError:
@@ -215,12 +224,26 @@ class LLM:
         # Converse is model-agnostic across Claude / Llama / Mistral / Titan / Nova,
         # so switching Bedrock models needs no code change.
         client = self._bedrock_client(timeout_seconds)
-        resp = client.converse(
-            modelId=self.model,
-            system=[{"text": system + " Respond with a single JSON object only."}],
-            messages=[{"role": "user", "content": [{"text": user}]}],
-            inferenceConfig={"temperature": temperature, "maxTokens": max_tokens or DEFAULT_MAX_TOKENS},
-        )
+        inference = {"maxTokens": max_tokens or DEFAULT_MAX_TOKENS}
+        # Claude 4.7 and later (and other newer models) answer a non-default
+        # temperature with a ValidationException. Same approach as the OpenAI path:
+        # drop it on the first rejection, remember the model, and retry once.
+        if self.model not in _NO_CUSTOM_TEMPERATURE:
+            inference["temperature"] = temperature
+        request = {
+            "modelId": self.model,
+            "system": [{"text": system + " Respond with a single JSON object only."}],
+            "messages": [{"role": "user", "content": [{"text": user}]}],
+            "inferenceConfig": inference,
+        }
+        try:
+            resp = client.converse(**request)
+        except Exception as e:  # noqa: BLE001 — botocore is imported lazily
+            if "temperature" not in inference or not _rejects_temperature(e):
+                raise
+            _NO_CUSTOM_TEMPERATURE.add(self.model)
+            retry_inference = {k: v for k, v in inference.items() if k != "temperature"}
+            resp = client.converse(**{**request, "inferenceConfig": retry_inference})
         u = resp.get("usage") or {}
         usage.record(self.model, u.get("inputTokens", 0), u.get("outputTokens", 0), kind="llm")
         parts = (resp.get("output", {}).get("message", {}) or {}).get("content", []) or []

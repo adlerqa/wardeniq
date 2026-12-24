@@ -33,9 +33,8 @@ jobs:
         run: ruff check app tests
 
       - name: Type check (informational)
-        # app/ isn't annotated consistently yet (~25 errors as of writing, in
-        # sheet_import.py / testgen/service.py / email_send.py / validator.py).
-        # Surfaced for visibility; not a merge gate until those are fixed.
+        # Keep annotation gaps visible while the app is being typed.
+        # This check is informational and does not block a merge.
         continue-on-error: true
         run: mypy app --ignore-missing-imports
 

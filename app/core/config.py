@@ -6,6 +6,7 @@ and the DEFAULT_ADMIN_PASSWORD policy check. Consumers should import the exact
 names they need explicitly (avoid `from core.config import *`) so ruff's
 dead-import signal keeps working.
 """
+import math
 import os
 
 import auth
@@ -50,7 +51,7 @@ MINDMAP_SAMPLES = max(1, int(os.getenv("MINDMAP_SAMPLES", "1")))
 # windows. The former rank/chunk/per-file rationing knobs are gone — they existed only to
 # choose what to throw away.)
 DB_NAME = os.getenv("DB_NAME", "wardeniq")
-VERSION = "0.3.0"
+VERSION = "0.5.0"
 AUTO_SETUP = os.getenv("AUTO_SETUP", "true").lower() == "true"
 STEP_AUTO = float(os.getenv("STEP_AUTO_REUSE", "0.95"))
 CASE_AUTO = float(os.getenv("CASE_AUTO_REUSE", "0.93"))
@@ -149,5 +150,25 @@ STALE_JOB_TTL_SECONDS = int(os.getenv("STALE_JOB_TTL_SECONDS", "600"))
 STALE_JOB_SWEEP_INTERVAL_SECONDS = int(os.getenv("STALE_JOB_SWEEP_INTERVAL_SECONDS", "60"))
 # Maximum silence without real job progress before background heartbeats stop
 # refreshing `updated_at`, letting `_stale_job_sweeper` reap deadlocked workers.
-# Defaults above slow single-call CPU LLM timeouts (1800s); 0 disables the cap.
-HEARTBEAT_MAX_SILENCE_SECONDS = int(os.getenv("HEARTBEAT_MAX_SILENCE_SECONDS", "1800"))
+# Defaults to max(1800, LLM_TIMEOUT_SECONDS) so slow single-call CPU LLM timeouts
+# are never swept prematurely; 0 disables the cap.
+def _default_heartbeat_max_silence():
+    raw_silence = (os.getenv("HEARTBEAT_MAX_SILENCE_SECONDS") or "").strip()
+    if raw_silence:
+        try:
+            return int(raw_silence)
+        except ValueError:
+            pass
+    raw_llm = (os.getenv("LLM_TIMEOUT_SECONDS") or "").strip()
+    llm_timeout = 0
+    if raw_llm:
+        try:
+            parsed = float(raw_llm)
+            if math.isfinite(parsed) and parsed > 0:
+                llm_timeout = math.ceil(parsed)
+        except ValueError:
+            pass
+    return max(1800, llm_timeout)
+
+
+HEARTBEAT_MAX_SILENCE_SECONDS = _default_heartbeat_max_silence()

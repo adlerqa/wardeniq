@@ -163,6 +163,25 @@ def build_version_transition_block(context: dict) -> str:
     impact_str = f"\nVERSION IMPACT SIGNALS:\n{json.dumps(impact, indent=2)}" if impact else ""
     return f"\nVERSION TRANSITION INTELLIGENCE:\n{summary or 'This generation is version-aware. Respect version changes before reusing coverage.'}{impact_str}\n"
 
+
+def build_jira_only_notice(context: dict) -> str:
+    """Added to the prompts when Jira tickets are the only source of the feature.
+
+    Tickets say what a user can do and what must hold; they name no routes, tables or
+    status codes. The prompts below still ask for backend_assertions, a status_code and
+    mutating-endpoint edge cases, so a model with nothing to put there makes them up."""
+    if not (context.get("flags") or {}).get("jiraOnly"):
+        return ""
+    return """
+SOURCE IS JIRA TICKETS ONLY. These rules win over every conflicting rule in this prompt.
+- The tickets are the only evidence. They describe no API, database, service or status codes, so write none: no routes, HTTP methods, status codes, table or field names, tokens, or sample IDs and SKUs.
+- Where a rule asks for a status_code, backend_assertions or database changes and the tickets do not state them, leave status_code out and keep the array to one item that restates the outcome the ticket gives. A minimum test count does not apply.
+- Every test must trace to one sentence in a ticket (an acceptance criterion, a business rule or the story itself) and use its numbers and wording. A situation no ticket mentions gets no test, however likely it seems.
+- Edge cases are only the limits, boundaries and exceptions a ticket states. Do not invent concurrency, retries, outages or failure injection. If no ticket states one, return an empty edge_cases array.
+- Write the steps of every test, end-to-end tests included, as a "steps" array of objects with "content" (what the tester does) and "expectedResult" (what is observed, in the ticket's own wording and numbers). Do not use ui_journey_steps, and do not write the same step twice.
+- A validation rule (a required field, a format, a length, a limit) is a business or UI test, never an edge case.
+"""
+
 def build_rag_evidence_block(rag_context: dict | None, top_k: int = 8,
                              shown: dict | None = None, label: str = "") -> str:
     """The retrieved evidence as text for a prompt.
@@ -1384,7 +1403,7 @@ def build_ui_agent_prompt(
 FEATURE SCOPE:
 Generate UI validations ONLY for this feature: "{context.get("featureName", "Unnamed Feature")}".
 Feature goal: "{context.get("featureDescription") or 'See the evidence summary in the system context.'}".{sibling_avoid}
-Only include fields that belong to this feature's screens. Fields from other features make the response invalid.{no_field_notice}
+Only include fields that belong to this feature's screens. Fields from other features make the response invalid.{no_field_notice}{build_jira_only_notice(context)}
 
 {output_contract_header('Generate UI validations')}
 
@@ -1495,6 +1514,7 @@ def build_e2e_agent_prompt(
     cross_feature_journeys = context.get("crossFeatureJourneys") or []
     cross_feature_budget_percent = float(context.get("generationHints", {}).get("crossFeatureBudgetPercent") or 20)
     version_transition_block = build_version_transition_block(context)
+    jira_only_notice = build_jira_only_notice(context)
     
     max_e2e = 3 if smoke_mode else min(max(math.ceil(discovered_api_surface / 3), 8), 20)
     max_edge = 2 if smoke_mode else min(max(math.ceil(api_count / 4), 6), 14)
@@ -1516,7 +1536,7 @@ FEATURE SCOPE:
 You are generating tests ONLY for this feature: "{context.get("featureName", "Unnamed Feature")}".
 Feature goal: "{context.get("featureDescription") or 'See the evidence summaries in the evidence pool.'}".
 Every test must be directly relevant to this feature. Tests for other features make the response invalid.
-{version_transition_block}
+{version_transition_block}{jira_only_notice}
 {covered_str}
 You are the Senior E2E and Business Test Agent in a QA pipeline.
 Your task is to build a lean regression suite that complements existing coverage.
@@ -1649,6 +1669,51 @@ The values below are examples — replace each one with real values from the evi
     }}
   ]
 }}""".strip()
+
+def build_ticket_gap_prompt(context: dict, criteria: list, refused: dict | None = None) -> str:
+    """One test for each ticket sentence that has none. The model is handed the sentences
+    themselves and may use nothing else, so there is nothing for it to make up. On a second
+    try, `refused` says why the first test for a sentence was not accepted."""
+    refused = refused or {}
+    listing = "\n".join(
+        f'- {item["id"]}: {item["text"]}'
+        + (f' (your last test for this line was refused: {refused[item["id"]]})' if item["id"] in refused else "")
+        for item in criteria)
+    return f"""{output_contract_header('Generate one test case for each uncovered Jira criterion')}
+
+FEATURE SCOPE:
+You are writing tests ONLY for this feature: "{context.get("featureName", "Unnamed Feature")}".
+
+Each line below is one sentence from a Jira ticket. None of them has a test yet.
+Write exactly one test for each line, in the same order.
+
+RULES — violations make the response invalid:
+- Set "unit" to the id at the start of the line (for example "EC-21#4").
+- Use only what the sentence says: its numbers, limits, wording and outcome. Add no route, status code, field name, example value, error text or rule that the sentence does not contain.
+- "title" is a short plain phrase naming the behaviour. "intent" restates the sentence in your own words without changing its meaning.
+- "steps" has 2 to 4 objects, each with "content" (what the tester does or the starting state) and "expectedResult" (what is observed). The last step's "expectedResult" is the outcome the sentence states.
+- Copy every number, amount, limit and quoted message from the sentence into the test exactly as written. Do not round, reword or leave one out. A boundary value (for example exactly £50.00) is a test of its own.
+- Every step has its own "expectedResult" that says what is observed. Do not write the same step twice.
+- If a sentence cannot be tested as written, leave it out. Fewer tests is correct.
+
+CRITERIA:
+{listing}
+
+OUTPUT SCHEMA:
+{{
+  "business_tests": [
+    {{
+      "unit": "<id of the line>",
+      "title": "<short phrase>",
+      "intent": "<the sentence restated>",
+      "priority": "High, Medium or Low",
+      "steps": [
+        {{ "content": "<what the tester does>", "expectedResult": "<what is observed>" }}
+      ]
+    }}
+  ]
+}}""".strip()
+
 
 def build_e2e_fallback_prompt(
     context: dict,
@@ -1792,6 +1857,7 @@ def build_business_test_prompt(context: dict, rag_context: dict = None, top_k: i
 
 You are a Senior QA Engineer generating business rule test cases.
 {count_instruction}
+{build_jira_only_notice(context)}
 
 FIELD VALUE RULES — violations make the entire response invalid:
 - {enum_constraint('test_suite', ['Smoke', 'Regression', 'Chaos'])}
@@ -1872,7 +1938,7 @@ def build_repair_prompt(params: dict) -> str:
 You are the Semantic Repair Agent in a QA pipeline.
 Your job is to output the smallest possible patch that fixes the listed coverage gaps.
 
-{covered_str}{version_transition_block}
+{covered_str}{version_transition_block}{build_jira_only_notice(unified_context)}
 SCOPE RULES:
 Output only what is needed to fix the listed gaps. Adding tests beyond the listed gaps makes the response invalid.
 Removing tests not mentioned in the gaps also makes the response invalid.

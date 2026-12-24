@@ -7,10 +7,14 @@ captions), while halting heartbeats after `max_silence` without progress so
 `sweep_stale_jobs()` can fail hung/deadlocked workers and unblock migrations.
 """
 
+import os
+import subprocess
+import sys
 import threading
 import time
 
 import mongomock
+import pytest
 from store import Store
 from workers import heartbeat as hb_mod
 from workers import registry
@@ -164,3 +168,34 @@ def test_hung_launch_job_no_longer_blocks_migration_after_reap(monkeypatch):
         assert s.has_running_job() is None
     finally:
         release.set()
+
+
+@pytest.mark.parametrize(
+    "llm_timeout,explicit_silence,expected",
+    [
+        ("", "", "1800"),
+        ("600", "", "1800"),
+        ("3600", "", "3600"),
+        ("3600.2", "", "3601"),
+        ("3600", "900", "900"),
+        ("3600", "0", "0"),
+    ],
+)
+def test_heartbeat_max_silence_respects_llm_timeout_and_override(
+    llm_timeout, explicit_silence, expected
+):
+    app_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "../app"))
+    env = {
+        **os.environ,
+        "LLM_TIMEOUT_SECONDS": llm_timeout,
+        "HEARTBEAT_MAX_SILENCE_SECONDS": explicit_silence,
+    }
+    out = subprocess.run(
+        [sys.executable, "-c", "from core.config import HEARTBEAT_MAX_SILENCE_SECONDS; print(HEARTBEAT_MAX_SILENCE_SECONDS)"],
+        cwd=app_dir,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+    assert out == expected

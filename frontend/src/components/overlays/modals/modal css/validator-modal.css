@@ -1142,3 +1142,7 @@
 .validator-modal-dialog {
   max-width: 700px;
 }
+/* Pasted text sits under the Confluence and Figma fields in the Links and text panel. */
+.validator-source-grid + .validator-field {
+  margin-top: 14px;
+}

@@ -107,8 +107,13 @@ def _ts(iso):
     if not iso:
         return 0
     try:
-        from datetime import datetime
-        return datetime.strptime(iso, "%Y-%m-%dT%H:%M:%SZ").timestamp()
+        from datetime import datetime, timezone
+        # GitHub timestamps are UTC ("...Z"). strptime() returns a naive
+        # datetime and .timestamp() would read it as *local* time, shifting
+        # every cursor by the server's UTC offset (and by an hour across a
+        # daylight-saving change). Mark it as UTC first.
+        return datetime.strptime(iso, "%Y-%m-%dT%H:%M:%SZ").replace(
+            tzinfo=timezone.utc).timestamp()
     except Exception:  # noqa: BLE001
         return 0
 
