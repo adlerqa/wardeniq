@@ -26,6 +26,9 @@
 
 ### Fixed
 
+- **The Connect repository form resets Type and Kind for each project.** They kept the last choice
+  when you opened another project, so after connecting a test repo in one project, an app repo in
+  the next could be connected as a test repo by mistake.
 - **Removing a repo now also removes the tests scanned from it.** They stayed behind when a repo was
   removed or its project deleted, and kept counting towards the project's automation coverage on
   later scans.
