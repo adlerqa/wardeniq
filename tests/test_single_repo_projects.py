@@ -63,7 +63,9 @@ class FakeCollection:
     def update_one(self, query, update):
         for d in self.docs:
             if self._matches(d, query):
-                d.update(update["$set"])
+                d.update(update.get("$set", {}))
+                for k in update.get("$unset", {}):
+                    d.pop(k, None)
                 return
 
     def delete_one(self, query):
@@ -122,9 +124,13 @@ def test_turning_the_flag_off_drops_only_that_repos_scanned_tests(store):
 def test_scanned_tests_last_only_while_the_repo_is_a_test_source(store, first, change, kept):
     rid = store.add_repo("p", "o", "r", "u", "BE", **first)
     store.db["test_repo_cases"].docs = [{"repo_id": rid}, {"repo_id": "other"}]
+    store.set_repo_scan_status(rid, "done", scan_cases_count=1, last_scan_at=1.0)
     change(store, rid)
     left = [d["repo_id"] for d in store.db["test_repo_cases"].docs]
     assert left == ([rid, "other"] if kept else ["other"])
+    for repo in store.repos.docs:   # none left after a delete
+        assert ("scan_status" in repo, "scan_cases_count" in repo, "last_scan_at" in repo) \
+            == (kept, kept, kept)
 
 
 @pytest.mark.parametrize("repo,is_app,scannable", [

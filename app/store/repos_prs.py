@@ -45,8 +45,12 @@ class ReposPrsMixin(_Base):
 
     def _drop_scanned_tests(self, rid):
         """Forget the tests scanned from a repo. Matching runs over every scanned test
-        in the project, so rows left behind would keep counting as coverage."""
+        in the project, so rows left behind would keep counting as coverage. The scan
+        status goes too, or a re-enabled repo would claim tests it no longer has."""
         self.db["test_repo_cases"].delete_many({"repo_id": rid})
+        self.repos.update_one({"_id": ObjectId(rid)}, {"$unset": {
+            k: "" for k in ("scan_status", "scan_status_updated_at", "scan_error",
+                            "scan_files_found", "scan_cases_count", "last_scan_at")}})
 
     def delete_repo(self, rid):
         self.prs.delete_many({"repo_id": rid})
