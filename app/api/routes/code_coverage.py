@@ -28,7 +28,9 @@ from pydantic import BaseModel, Field
 import automation as auto_cov
 import coverage as cov
 
-from core.deps import _ext_error, _implementation_repo_docs, _is_app_repo, _oid
+from core.deps import (
+    _ext_error, _has_scannable_tests, _implementation_repo_docs, _is_app_repo, _oid,
+)
 from core.logging_setup import get_logger
 from core.security import (
     _require_code_coverage_run_project, _require_commit_analysis_project, _require_pr_project,
@@ -388,8 +390,8 @@ def rescan_test_repo(pid: str, rid: str, feature_id: str | None = None):
     repo = store.get_repo(rid)
     if not repo or repo.get("project_id") != pid:
         raise HTTPException(404, "repo not found in this project")
-    if repo.get("repo_type") != "test":
-        raise HTTPException(400, "rescan only applies to test repos")
+    if not _has_scannable_tests(repo):
+        raise HTTPException(400, "rescan only applies to repos that contain tests")
     if feature_id:
         f = store.get_feature(feature_id)
         if not f or f.get("project_id") != pid:

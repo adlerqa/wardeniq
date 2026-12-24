@@ -2,8 +2,33 @@
 
 ## Unreleased
 
+### Added
+
+- **Single-repo projects, and projects without a separate test repo.** A repository could be
+  connected as an app repo or a test repo, never both, and its kind had to be Backend or
+  Frontend. Now:
+  - **Kind** has a **Single repo (mono)** option for one repository with no backend/frontend split.
+    It is listed first and is the default when connecting an app repo in the UI. The wizard shows
+    Kind on every app repo row, before the repo is added, and it can now be changed on the project
+    page after a repo is connected. The **Test** kind is offered only for test-only repos, so a
+    repo that holds the app and its tests is never labelled as just Test.
+  - In the create-project wizard, a repo selected as an app repo stays available under **Test
+    repositories**, sorted to the top. Picking it in both connects it once: it keeps its webhook
+    and code analysis, and is also scanned for tests in Gap Analysis.
+  - For repos already connected, the project page has a **Use for tests** button, and **App +
+    tests in the same repo** as a type when connecting one.
+  - When an app repo is scanned, `features/`, `stories/` and `scenarios/` folders no longer count
+    as tests by themselves, since they usually hold product code or docs there. Dedicated test
+    repos are scanned as before.
+
+  API: `POST /api/projects/{pid}/repos` accepts `contains_tests`, and admins can change it with
+  `POST /api/repos/{rid}/contains-tests`, and a repo's kind with `POST /api/repos/{rid}/kind`.
+
 ### Fixed
 
+- **Removing a repo now also removes the tests scanned from it.** They stayed behind when a repo was
+  removed or its project deleted, and kept counting towards the project's automation coverage on
+  later scans.
 - **The GitHub poller no longer shifts its sync cursor by the server's UTC offset.**
   `last_synced` was computed by reading GitHub's UTC `...Z` timestamps as local time,
   so on a server whose timezone is not UTC (or across a daylight-saving change) the

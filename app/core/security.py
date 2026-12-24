@@ -85,6 +85,8 @@ _ADMIN_ONLY_ROUTES = (
     ("DELETE", re.compile(r"^/api/projects/[^/]+$")),                 # delete a project
     ("DELETE", re.compile(r"^/api/repos/[^/]+$")),                    # delete a repo
     ("POST",   re.compile(r"^/api/repos/[^/]+/watch$")),             # start/stop watching a repo
+    ("POST",   re.compile(r"^/api/repos/[^/]+/contains-tests$")),    # also scan an app repo for tests
+    ("POST",   re.compile(r"^/api/repos/[^/]+/kind$")),              # change a repo's kind
     ("DELETE", re.compile(r"^/api/features/[^/]+$")),                 # delete a feature
     ("DELETE", re.compile(r"^/api/test-cases/[^/]+$")),              # delete a test case
     ("DELETE", re.compile(r"^/api/features/[^/]+/test-cases/[^/]+$")),# unlink case from feature

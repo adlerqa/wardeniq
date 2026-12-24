@@ -43,28 +43,42 @@ class ReposPrsMixin(_Base):
         except Exception:  # noqa: BLE001
             pass
 
+    def _drop_scanned_tests(self, rid):
+        """Forget the tests scanned from a repo. Matching runs over every scanned test
+        in the project, so rows left behind would keep counting as coverage."""
+        self.db["test_repo_cases"].delete_many({"repo_id": rid})
+
     def delete_repo(self, rid):
         self.prs.delete_many({"repo_id": rid})
+        self._drop_scanned_tests(rid)
         self.repos.delete_one({"_id": ObjectId(rid)})
         return {"deleted_repo": rid}
 
     def add_repo(self, project_id, owner, name, url, kind, default_branch="main",
                  repo_type="app", git_provider="github", label="", webhook_id=None,
-                 webhook_secret_enc=""):
+                 webhook_secret_enc="", contains_tests=None):
+        """`contains_tests` marks an app repo whose automated tests live in the same
+        repository (monorepo / no separate test repo). None = not specified: False on
+        insert, and left as it is when the repo is already connected."""
         full = f"{owner}/{name}"
         doc = {"project_id": project_id, "owner": owner, "name": name, "full_name": full,
                "url": url, "kind": kind, "label": label or full,
                "repo_type": repo_type, "git_provider": git_provider,
                "default_branch": default_branch, "watch": True,
                "webhook_id": webhook_id, "webhook_secret_enc": webhook_secret_enc,
+               "contains_tests": contains_tests,
                "last_synced": 0, "created_at": time.time()}
         existing = self.repos.find_one({"project_id": project_id, "full_name": full,
                                         "git_provider": git_provider})
         if existing:
-            self.repos.update_one({"_id": existing["_id"]},
-                                  {"$set": {k: v for k, v in doc.items() if v is not None
-                                            and k not in ("created_at",)}})
+            changes = {k: v for k, v in doc.items() if v is not None
+                       and k not in ("created_at",)}
+            self.repos.update_one({"_id": existing["_id"]}, {"$set": changes})
+            merged = {**existing, **changes}
+            if merged["repo_type"] != "test" and not merged.get("contains_tests"):
+                self._drop_scanned_tests(str(existing["_id"]))
             return str(existing["_id"])
+        doc["contains_tests"] = bool(contains_tests)
         return str(self.repos.insert_one(doc).inserted_id)
 
     def get_repo(self, rid):
@@ -111,6 +125,17 @@ class ReposPrsMixin(_Base):
 
     def set_repo_watch(self, repo_id, watch):
         self.repos.update_one({"_id": ObjectId(repo_id)}, {"$set": {"watch": bool(watch)}})
+
+    def set_repo_contains_tests(self, repo_id, contains_tests):
+        """Turn an app repo's "tests live here too" flag on/off. Turning it off drops
+        the tests scanned from it, which would otherwise keep matching cases."""
+        self.repos.update_one({"_id": ObjectId(repo_id)},
+                              {"$set": {"contains_tests": bool(contains_tests)}})
+        if not contains_tests:
+            self._drop_scanned_tests(repo_id)
+
+    def set_repo_kind(self, repo_id, kind):
+        self.repos.update_one({"_id": ObjectId(repo_id)}, {"$set": {"kind": kind}})
 
     def set_repo_webhook(self, repo_id, webhook_id, webhook_secret_enc):
         self.repos.update_one({"_id": ObjectId(repo_id)}, {"$set": {
@@ -206,7 +231,9 @@ class ReposPrsMixin(_Base):
             q["$or"] = [{"repo_type": "app"}, {"repo_type": {"$in": [None, ""]}},
                         {"repo_type": {"$exists": False}}]
         elif repo_type == "test":
-            q["repo_type"] = "test"
+            # Every repo to scan for tests: dedicated test repos, plus app repos that
+            # hold their own tests (those stay in the "app" list as well).
+            q["$or"] = [{"repo_type": "test"}, {"contains_tests": True}]
         if git_provider:
             q["git_provider"] = git_provider
         out = []

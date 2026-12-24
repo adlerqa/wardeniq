@@ -140,6 +140,7 @@ async function openGitRepoPicker(pid, reload) {
             repo_full_name: p.value,
             default_branch: p.dataset.def || "main",
             repo_type: "app",
+            kind: DEFAULT_APP_REPO_KIND,
           }),
         });
         ok++;
