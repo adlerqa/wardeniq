@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### Generally available
+
+- **wardenIQ 1.0 is generally available.** It is supported and maintained by the AdlerQA team
+  and built to run in production. From 1.0 on, releases follow semantic versioning: minor and
+  patch releases keep your data, `.env` settings and API working, and apply database changes
+  automatically on start. Breaking changes come only in a major release, with upgrade steps
+  here. The README has a new **Support & releases** section, `SECURITY.md` lists the supported
+  versions (1.x), and `docs/installation.md` has an **Upgrading** guide (back up, pull, restart,
+  roll back). The beta and "early, evolving" wording is gone from the README, roadmap, docs
+  site and config comments.
+- Manual runs of the Docker publish workflow now default to the `edge` tag instead of `beta`.
+  `latest` and `X.Y.Z` are still published only from version tags. Installs that pinned
+  `adlerqa/wardeniq:beta` should move to `latest` or a version (see
+  [Configuration](docs/configuration.md)).
+
+
 ### Added
 
 - **Code coverage from a feature's Jira ticket, not only from linked PRs.** **Check ticket

@@ -1,7 +1,7 @@
 # wardenIQ roadmap
 
-wardenIQ is beta and moving fast. This is what we're building and, more usefully, **where
-you can help**. Everything here is tracked as a GitHub issue — the roadmap is the narrative,
+wardenIQ is generally available (v1.0) and actively developed. This is what we're building
+next and, more usefully, **where you can help**. Everything here is tracked as a GitHub issue — the roadmap is the narrative,
 the issues are the work.
 
 > **New here?** The [good first issues](https://github.com/adlerqa/wardeniq/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)

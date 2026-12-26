@@ -11,11 +11,13 @@
 > your code against those tests — so you always know **what's covered,
 > what's automated, and what's at risk.**
 
-**`v0.5.0`** — early, evolving, open. Licensed **MIT**: fork it, run it
+**`v1.0.0` — generally available.** Production-ready, supported and maintained by the
+[AdlerQA](https://github.com/adlerqa) team, with semantic versioning and upgrade notes for
+every release ([Support & releases](#support--releases)). Licensed **MIT**: fork it, run it
 on-prem, use it commercially, no strings.
 
 If wardenIQ looks useful, a ⭐ on the repo helps other testers find it.
-Tried it already? [Tell us what worked and what broke](https://github.com/adlerqa/wardeniq/discussions/343).
+Using it? [Share feedback or ask a question](https://github.com/adlerqa/wardeniq/discussions/343).
 
 <a href="https://launchnest.io/p/wardeniq" target="_blank">
   <img src="https://launchnest.io/badge/wardeniq.svg?variant=listed" alt="wardenIQ on LaunchNest" width="220" height="56" />
@@ -141,7 +143,7 @@ Then open **http://localhost:8001**. For the local trial choose the **bundled** 
 the installer asks: it adds MongoDB and a local model, so the first start takes a few
 minutes. Choose **bring your own MongoDB** to run just the app container against your
 Atlas or self-managed MongoDB. `latest` always tracks the newest release; pin a version
-with `WARDENIQ_TAG=0.5.0`. The options and the non-interactive variables are in
+with `WARDENIQ_TAG=1.0.0`. The options and the non-interactive variables are in
 [Installation & deployment](docs/installation.md#prefer-a-pre-built-image-skip-the-local-build--recommended).
 The notes below about the first launch and about Linux kernels ≥ 6.19 apply to the
 bundled mode here too.
@@ -302,13 +304,28 @@ wardenIQ is MIT-licensed and contributions are genuinely welcome.
 
 ---
 
-## Status & roadmap
+## Support & releases
 
-Beta. Known rough edges: generation speed/quality scale with the local model; GitHub
-analysis needs a PAT for private repos; LLM mapping is best with descriptive docs.
-Contributions welcome.
+wardenIQ is **generally available** since v1.0 and is actively maintained by the AdlerQA
+team. It is built to run in production, on your own infrastructure.
 
-See [ROADMAP.md](ROADMAP.md) for what's next and where you can help.
+- **Versioning.** wardenIQ follows [semantic versioning](https://semver.org). Minor and patch
+  releases are backward compatible: your data, `.env` settings and API keep working, and
+  database changes are applied automatically when the new version starts. Breaking changes
+  happen only in a major release, and [CHANGELOG.md](CHANGELOG.md) lists the upgrade steps.
+- **Supported versions.** The latest 1.x release receives bug and security fixes. Fixes land
+  on `main` and ship in the next release.
+- **Upgrading.** Pull the new image and restart; see
+  [Upgrading](docs/installation.md#upgrading).
+- **Getting help.** Report bugs in [GitHub issues](https://github.com/adlerqa/wardeniq/issues)
+  and ask questions in [Discussions](https://github.com/adlerqa/wardeniq/discussions).
+  Report security issues privately, as described in [SECURITY.md](SECURITY.md).
+- **Good to know.** Generation speed and quality depend on the model you choose (a hosted
+  model or a larger local one gives the best results). Private repositories need a GitHub
+  or GitLab token. Mapping code to requirements works best with descriptive requirement
+  docs.
+
+See [ROADMAP.md](ROADMAP.md) for what's coming next and where you can help.
 
 ## License
 

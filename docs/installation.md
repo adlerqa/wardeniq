@@ -204,3 +204,29 @@ mapping, so the app is not usable until one of the options below is in place. Pi
 `.env` is a plain text file that stays on your machine (or server), not inside the
 image — edit it any time. Changes take effect after a restart (see
 [Configuration](#configuration-env) for the full list of settings).
+
+## Upgrading
+
+wardenIQ follows semantic versioning. Minor and patch releases (1.x) are backward
+compatible: your data, `.env` settings and API keep working, and any database changes
+(indexes, new fields) are applied automatically when the new version starts. Major
+releases list their upgrade steps in [CHANGELOG.md](../CHANGELOG.md).
+
+1. **Read the release notes** for every version between yours and the new one in
+   [CHANGELOG.md](../CHANGELOG.md). To see the version you run, open `/api/status` while
+   signed in (the `version` field), or check the image tag with `docker compose images`.
+2. **Back up MongoDB** (an Atlas snapshot, or `mongodump` for a self-managed database).
+3. **Pull the new image and restart.** In the folder the installer created:
+   ```bash
+   docker compose -f docker-compose.app.yml up -d --no-build --pull always
+   ```
+   With the bundled stack, add the same files the installer used:
+   `-f docker-compose.mongodb.yml -f docker-compose.ollama.yml`. If `.env` pins a version
+   (`APP_IMAGE=adlerqa/wardeniq:1.0.0`), change it to the new version first; with
+   `adlerqa/wardeniq:latest`, step 3 picks up the newest release.
+4. **Check it's up:** `docker compose -f docker-compose.app.yml ps` shows the app running;
+   sign in, and `/api/status` reports the new `version` with `"mongo_connected": true`.
+
+To roll back, set `APP_IMAGE` to the previous version and run step 3 again, restoring the
+backup from step 2 if the newer version has already changed data.
+
