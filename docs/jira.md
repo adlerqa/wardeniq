@@ -47,11 +47,23 @@ Good to know:
 - At most 500 tickets are read per epic; the job says so when the limit is hit.
 - Very short tickets give little to work from. If everything under the epic adds up to
   under 200 characters, the job stops and asks for more detail or a document.
-- Tickets describe behaviour, not endpoints, so when the tickets are the only source wardenIQ
-  does not look for an API. No API tests are written, no endpoints, routes or status codes
-  are made up, and edge cases come only from limits the tickets state. An endpoint written
-  out in a ticket (for example `POST /v1/orders`) is still used. Add a document with an API
-  spec if you want API tests.
+- Tickets describe behaviour, not endpoints, so wardenIQ never asks the model for an API when
+  the tickets are the only source: no endpoints, routes or status codes are made up, and edge
+  cases come only from limits the tickets state. An endpoint written out in a ticket (for
+  example `POST /v1/orders`) is used as it is.
+- When the project's code has been indexed (any Mind Map run builds the index), API tests
+  are written for the endpoints the code declares for these tickets. For each ticket,
+  wardenIQ finds its pull requests (the ticket key in the PR title or branch) and takes the
+  endpoints declared in the files they changed, plus endpoints whose handler calls a function
+  defined there. A ticket whose PRs changed only the app's screens gets no endpoint. A ticket
+  with no PR yet gets one only when an endpoint is among the closest matches to its text,
+  calls code similar to it, and shares a rare word with it. Endpoints are read from Express,
+  Koa, Gin, FastAPI, Flask, NestJS, Spring and Go route declarations and from Firebase HTTP
+  and callable functions (also with `.region()` / `.runWith()`). Files are matched as a whole:
+  a PR that touched one handler in a file with many counts for all of them. Each API test is checked against its endpoint's handler code, which
+  is where its fields and status codes come from. The job result lists the endpoints under
+  `code_apis`, with the ticket each serves and why. At most 12 are used
+  (`TESTGEN_CODE_API_LIMIT`). Add a document with an API spec to choose them yourself.
 - The scope lines, business rules and acceptance criteria in the tickets are the checklist.
   Every case saved shows the ticket and the line it tests. These are dropped:
   - a case whose steps do not say what to expect (a last step with no real expected result),

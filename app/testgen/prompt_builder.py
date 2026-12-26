@@ -170,12 +170,19 @@ def build_jira_only_notice(context: dict) -> str:
     Tickets say what a user can do and what must hold; they name no routes, tables or
     status codes. The prompts below still ask for backend_assertions, a status_code and
     mutating-endpoint edge cases, so a model with nothing to put there makes them up."""
-    if not (context.get("flags") or {}).get("jiraOnly"):
+    flags = context.get("flags") or {}
+    if not flags.get("jiraOnly"):
         return ""
+    if flags.get("codeApis"):
+        evidence_rule = """- The tickets describe no API. The only API facts are the endpoints read from the repository's code, listed as ASSIGNED ENDPOINTS with their "handler_code". An API test uses only those endpoints, and takes its request fields, status codes and response keys from that handler code; what the code does not show, leave out.
+- Every other test (UI, end-to-end, business, edge) writes no routes, HTTP methods, status codes, table or field names, tokens, or sample IDs and SKUs.
+"""
+    else:
+        evidence_rule = """- The tickets are the only evidence. They describe no API, database, service or status codes, so write none: no routes, HTTP methods, status codes, table or field names, tokens, or sample IDs and SKUs.
+"""
     return """
 SOURCE IS JIRA TICKETS ONLY. These rules win over every conflicting rule in this prompt.
-- The tickets are the only evidence. They describe no API, database, service or status codes, so write none: no routes, HTTP methods, status codes, table or field names, tokens, or sample IDs and SKUs.
-- Where a rule asks for a status_code, backend_assertions or database changes and the tickets do not state them, leave status_code out and keep the array to one item that restates the outcome the ticket gives. A minimum test count does not apply.
+""" + evidence_rule + """- Where a rule asks for a status_code, backend_assertions or database changes and the tickets (or, for an API test on an endpoint read from code, its handler code) do not state them, leave status_code out and keep the array to one item that restates the outcome the ticket gives. A minimum test count does not apply.
 - Every test must trace to one sentence in a ticket (an acceptance criterion, a business rule or the story itself) and use its numbers and wording. A situation no ticket mentions gets no test, however likely it seems.
 - Edge cases are only the limits, boundaries and exceptions a ticket states. Do not invent concurrency, retries, outages or failure injection. If no ticket states one, return an empty edge_cases array.
 - Write the steps of every test, end-to-end tests included, as a "steps" array of objects with "content" (what the tester does) and "expectedResult" (what is observed, in the ticket's own wording and numbers). Do not use ui_journey_steps, and do not write the same step twice.
@@ -1092,6 +1099,10 @@ The key question: "If this endpoint fails or gets hammered, does something break
     focus = focus_modes.get(focus_mode, focus_modes["happy"])
     
     endpoint_instruction = f"ASSIGNED ENDPOINTS:\nGenerate tests for these specific endpoints only.\n{json.dumps(target_chunk, indent=2)}" if target_chunk else "Generate tests for the endpoints described in the shared context above."
+    if any(isinstance(ep, dict) and ep.get("source") == "code" for ep in target_chunk):
+        endpoint_instruction += """
+
+ENDPOINTS READ FROM CODE: an endpoint with "source": "code" was found in the repository, not in the documents. "matched_to" names the ticket or document it serves; test the behaviour that ticket describes through it. Its "handler_code" is the implementation: take the request fields, the status codes it returns, its error responses and its response keys from that code only. A "firebase_onCall" endpoint is a Firebase callable function (its request body is {"data": {...}} and its errors are HttpsError codes); a "firebase_onRequest" endpoint is a plain HTTPS function. Where the code does not show a value, leave it out rather than guess."""
     
     complexity_score = 0
     for ep in target_chunk:

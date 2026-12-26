@@ -23,9 +23,17 @@ import re
 import numpy as np
 from unidiff import PatchSet
 
-from coverage import is_test_file  # single source of truth for test-file detection
-from extract import CODE_EXT       # recognised source-code extensions
-import contracts                   # producer/consumer contract-change detection (cross-file)
+# How far above a function its top-level statement may start, and how far below it may end,
+# for the chunk to take in the statement's head and tail (see chunk_code_by_function).
+STATEMENT_HEAD_LINES = 8
+STATEMENT_TAIL_LINES = 2
+# Part of the code index fingerprint: changing how code is chunked must rebuild the index.
+CHUNKER_VERSION = f"statement-head-{STATEMENT_HEAD_LINES}-tail-{STATEMENT_TAIL_LINES}"
+
+# Defined above the imports below: coverage reads CHUNKER_VERSION while it is imported.
+from coverage import is_test_file  # noqa: E402 -- single source of truth for test-file detection
+from extract import CODE_EXT       # noqa: E402 -- recognised source-code extensions
+import contracts                   # noqa: E402 -- producer/consumer contract-change detection (cross-file)
 
 # --------------------------------------------------------------------------- calibration
 MATCH_THRESHOLD = 0.70
@@ -526,15 +534,29 @@ def chunk_code_by_function(text: str, path: str, max_chars: int = 2000) -> list:
         from tree_sitter import Parser
         root = Parser(lang).parse((text or "").encode("utf-8", "replace")).root_node
         spans = []
+        last_end = {}
 
-        def walk(n):
+        def walk(n, top):
             if ("function" in n.type or "method" in n.type) and n.start_point[0] != n.end_point[0]:
-                spans.append((n.start_point[0], n.end_point[0]))
+                start, end = n.start_point[0], n.end_point[0]
+                # A function inside a top-level statement that starts just above it (the
+                # handler in `exports.x = functions.https.onRequest(\n  async (req, res) => {`,
+                # a decorated Python route) keeps that statement's first lines and its
+                # closing `);`. Otherwise the endpoint's name and its code land in
+                # different chunks: 30% of one real Firebase backend's HTTP functions did.
+                if top is not None and top is not n:
+                    if 0 < start - top.start_point[0] <= STATEMENT_HEAD_LINES:
+                        # ...but never back into an earlier function of the same statement
+                        start = max(top.start_point[0], last_end.get(top.id, -1) + 1)
+                    if 0 < top.end_point[0] - end <= STATEMENT_TAIL_LINES:
+                        end = top.end_point[0]
+                    last_end[top.id] = end
+                spans.append((start, end))
                 return   # don't recurse into a captured function
             for c in n.children:
-                walk(c)
+                walk(c, c if top is None else top)
 
-        walk(root)
+        walk(root, None)
     except Exception:  # noqa: BLE001
         return _split_chars(text, max_chars)
     if not spans:

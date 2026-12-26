@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+### Added
+
+- **Features built from Jira tickets get API tests on the endpoints in their code.** Tickets
+  name no endpoints, so these features had no API tests at all ("api: no evidence"): asking
+  the model for endpoints made them up. wardenIQ now reads them from the project's code index.
+  For each ticket it takes the endpoints declared in the files the ticket's pull requests
+  changed, and the endpoints whose handler calls code those PRs changed. A ticket that changed
+  only screens gets none, and a ticket with no PR yet gets one only on a strict similarity
+  match. Endpoint declarations are read without a model: Express, Koa, Gin, FastAPI, Flask,
+  NestJS, Spring, Go and Firebase HTTP and callable functions (including `.region()` and
+  `.runWith()`). Each endpoint keeps only its own code: a call ends at its closing
+  parenthesis, a Python handler at its last indented line, a Java or TypeScript method at its
+  closing brace. The API prompt gets each
+  endpoint's handler code and takes request fields and status codes from it, and the API
+  tests are checked against that code. Other cases still carry no invented status code.
+  Features whose documents write out no endpoint use these endpoints instead of guessing
+  CRUD routes. The job result lists them under `code_apis`. `TESTGEN_CODE_API_LIMIT` (default
+  12, `0` off) caps how many are used.
+- **A function's code chunk now includes the statement that declares it.** The code index
+  splits files into functions. The handler in `exports.x = functions.https.onRequest(` with
+  the function on the next line, or a decorated Python route, went into one chunk and the
+  line naming it into another. On one Firebase backend 30% of the HTTP functions lost their
+  code that way. A function now takes in its top-level statement's first lines (up to 8
+  above it) and closing lines (up to 2 below). The chunker is part of the index fingerprint,
+  so the next Mind Map run rebuilds each index once.
+
 ## v1.0.0 — 2026-12-26
 
 ### Generally available
