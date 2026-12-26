@@ -19,8 +19,11 @@
   `content:delete`, `analysis:run`, `audit:read`), so integrations can change settings, manage
   repos and keys, or run analyses through the API. Tokens with write scopes must expire (90 days
   by default, 365 at most). A token can't create a token with more than it has, and can revoke
-  only itself or tokens it made. User management is never grantable. Scoped write calls are
-  audited.
+  only itself or tokens made from it. Revoking a token also revokes every token made from it,
+  and a token stops working once the token that made it is revoked or expired. A token limited
+  to some projects can't reach other projects' repos, PRs or cycle templates through a scope,
+  and can't hold the instance-wide scopes (`settings:read`, `settings:write`, `audit:read`).
+  User management is never grantable. Scoped write calls are audited.
 - **Feature tiles show code and test coverage bars** (`GET /api/projects/{pid}/feature-coverage`).
 - **A feature shows when its analysis is still running**, with a live notice on the coverage
   card until the background jobs finish.

@@ -84,6 +84,9 @@ TOKEN_SCOPES = {
 # Scopes that let a token change something: such a token must expire.
 WRITE_SCOPES = {s for s, (_l, _d, rules) in TOKEN_SCOPES.items()
                 if any(m != "GET" for methods, _r in rules for m in methods)}
+# Scopes over the whole instance rather than one project (global settings, the audit
+# log of every project): only a token with access to all projects may hold them.
+INSTANCE_SCOPES = {"settings:read", "settings:write", "audit:read"}
 MAX_SCOPED_TOKEN_DAYS = 365
 DEFAULT_SCOPED_TOKEN_DAYS = 90
 
@@ -107,9 +110,10 @@ def scope_allows(principal, method: str, path: str):
     Only API-token principals carry scopes; a signed-in person never does."""
     if not principal or not principal.get("is_service_account"):
         return None
+    all_projects = principal.get("all_projects", True)
     for s in principal.get("scopes") or []:
         rule = TOKEN_SCOPES.get(s)
-        if not rule:
+        if not rule or (s in INSTANCE_SCOPES and not all_projects):
             continue
         for methods, rx in rule[2]:
             if method in methods and rx.match(path):
@@ -119,5 +123,6 @@ def scope_allows(principal, method: str, path: str):
 
 def scope_catalog() -> list:
     """For the UI and API docs: [{scope, label, description, writes}]."""
-    return [{"scope": s, "label": l, "description": d, "writes": s in WRITE_SCOPES}
-            for s, (l, d, _r) in TOKEN_SCOPES.items()]
+    return [{"scope": s, "label": label, "description": d, "writes": s in WRITE_SCOPES,
+             "all_projects_only": s in INSTANCE_SCOPES}
+            for s, (label, d, _r) in TOKEN_SCOPES.items()]

@@ -55,7 +55,8 @@ class CodeCoverageMixin(_Base):
     def list_branch_coverage(self, feature_id):
         out = []
         for d in self.branch_cov.find({"feature_id": feature_id}).sort("branch", 1):
-            d["id"] = str(d.pop("_id")); out.append(d)
+            d["id"] = str(d.pop("_id"))
+            out.append(d)
         return out
 
     def drop_branch_coverage_except(self, feature_id, keep, repo_ids):
@@ -277,9 +278,11 @@ class CodeCoverageMixin(_Base):
             for c in b.get("covered") or []:
                 tcid = c.get("test_case_id")
                 if c.get("status", "covered") == "covered":
-                    covered_ids.add(tcid); b_covered += 1
+                    covered_ids.add(tcid)
+                    b_covered += 1
                 else:
-                    partial_ids.add(tcid); b_partial += 1
+                    partial_ids.add(tcid)
+                    b_partial += 1
                 if c.get("by_dev_test"):
                     dev_tested_ids.add(tcid)
                 case = self.cases.find_one({"_id": ObjectId(tcid)}, {"title": 1}) \
@@ -310,9 +313,11 @@ class CodeCoverageMixin(_Base):
             for c in (mm.get("result") or {}).get("cases") or []:
                 tcid, st = c.get("test_case_id"), c.get("status")
                 if st == "covered":
-                    covered_ids.add(tcid); m_covered += 1
+                    covered_ids.add(tcid)
+                    m_covered += 1
                 elif st == "partial":
-                    partial_ids.add(tcid); m_partial += 1
+                    partial_ids.add(tcid)
+                    m_partial += 1
                 else:
                     continue
                 evidence.append({

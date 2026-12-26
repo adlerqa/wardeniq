@@ -28,6 +28,8 @@ def _serve(monkeypatch, scopes, role="editor", **extra):
     monkeypatch.setattr(main.store, "record_api_token_failure", lambda k, w: 1)
     monkeypatch.setattr(main.store, "api_token_failure_count", lambda k, w: 0)
     monkeypatch.setattr(main.store, "get_api_token", lambda tid: doc if tid == "t1" else None)
+    monkeypatch.setattr(main.store, "api_token_creators_active", lambda tok: True)
+    monkeypatch.setattr(main.store, "api_token_descendants", lambda tid: [])
     return doc
 
 
@@ -131,5 +133,120 @@ def test_a_token_only_revokes_itself_or_tokens_it_created(monkeypatch):
               "t8": {"id": "t8", "name": "mine", "created_by": "token:t1"}}
     monkeypatch.setattr(main.store, "get_api_token", lambda tid: others.get(tid) or (doc if tid == "t1" else None))
     monkeypatch.setattr(main.store, "revoke_api_token", lambda tid: {"id": tid})
+    monkeypatch.setattr(main.store, "api_token_descendants",
+                        lambda tid: ["t8"] if tid == "t1" else [])
     assert client.delete("/api/api-tokens/t9", headers=H).status_code == 403
     assert client.delete("/api/api-tokens/t8", headers=H).status_code == 200
+
+
+# ---- a project-limited token stays inside its projects ---------------------------------
+
+def _limited(monkeypatch, scopes):
+    """A token limited to project pA."""
+    return _serve(monkeypatch, scopes, all_projects=False, project_ids=["pA"])
+
+
+def _boom(*a, **k):
+    raise AssertionError("must not be reached for another project's resource")
+
+
+def test_analysis_run_cannot_analyse_a_pr_in_another_project(monkeypatch):
+    _limited(monkeypatch, ["analysis:run"])
+    monkeypatch.setattr(main.store, "get_repo", lambda rid: {"id": rid, "project_id": "pB"})
+    monkeypatch.setattr(main.store.repos, "find_one", _boom)
+    r = client.post("/api/analyze-pr", headers=H, json={"repo_id": "rB", "number": 7})
+    assert r.status_code == 403, r.text
+
+
+def test_content_delete_cannot_delete_another_projects_cycle_template(monkeypatch):
+    _limited(monkeypatch, ["content:delete"])
+    monkeypatch.setattr(main.store, "get_cycle_template",
+                        lambda tid: {"id": tid, "project_id": "pB"})
+    monkeypatch.setattr(main.store, "delete_cycle_template", _boom)
+    assert client.delete("/api/cycle-templates/tB", headers=H).status_code == 403
+
+
+def test_content_delete_still_deletes_its_own_projects_cycle_template(monkeypatch):
+    _limited(monkeypatch, ["content:delete"])
+    monkeypatch.setattr(main.store, "get_cycle_template",
+                        lambda tid: {"id": tid, "project_id": "pA"})
+    monkeypatch.setattr(main.store, "delete_cycle_template", lambda tid: {"deleted": tid})
+    assert client.delete("/api/cycle-templates/tA", headers=H).status_code == 200
+
+
+def test_analysis_repo_ids_from_another_project_are_ignored(monkeypatch):
+    """/api/code-analysis and /api/analyze check the body's project_id; the repo_ids
+    next to it must belong to that project too."""
+    from bson import ObjectId
+
+    from core import deps
+    ra, rb = str(ObjectId()), str(ObjectId())
+    docs = {ra: {"_id": ObjectId(ra), "project_id": "pA", "repo_type": "app"},
+            rb: {"_id": ObjectId(rb), "project_id": "pB", "repo_type": "app"}}
+    monkeypatch.setattr(deps.store.repos, "find_one", lambda q, *a, **k: docs.get(str(q["_id"])))
+    got = deps._implementation_repo_docs("pA", [ra, rb])
+    assert [str(d["_id"]) for d in got] == [ra]
+
+
+def test_instance_wide_scopes_do_nothing_on_a_project_limited_token(monkeypatch):
+    _limited(monkeypatch, ["settings:read", "audit:read"])
+    monkeypatch.setattr(main.store, "get_settings", lambda: {})
+    assert client.get("/api/settings", headers=H).status_code == 403
+    assert client.get("/api/audit-logs", headers=H).status_code == 403
+
+
+def test_instance_wide_scopes_need_an_all_projects_token(monkeypatch):
+    _serve(monkeypatch, ["tokens:write", "settings:read"])
+    _capture_create(monkeypatch)
+    r = client.post("/api/api-tokens", headers=H,
+                    json={"name": "x", "all_projects": False, "project_ids": ["pA"],
+                          "scopes": ["settings:read"]})
+    assert r.status_code == 400 and "all projects" in r.text
+
+
+# ---- revoking a token also revokes the tokens made from it -----------------------------
+
+def _token_store():
+    import mongomock
+
+    from store import Store
+    s = Store.__new__(Store)
+    s.api_tokens = mongomock.MongoClient().db.api_tokens
+    return s
+
+
+def _add(s, created_by, active=True, expires_at=None):
+    return str(s.api_tokens.insert_one({"name": "t", "active": active, "created_by": created_by,
+                                        "expires_at": expires_at}).inserted_id)
+
+
+def test_revoking_a_parent_revokes_its_children_and_grandchildren():
+    s = _token_store()
+    parent = _add(s, "user1")
+    child = _add(s, f"token:{parent}")
+    grandchild = _add(s, f"token:{child}")
+    other = _add(s, "user1")
+    assert set(s.api_token_descendants(parent)) == {child, grandchild}
+    s.revoke_api_token(parent)
+    active = {str(d["_id"]): d["active"] for d in s.api_tokens.find({})}
+    assert active == {parent: False, child: False, grandchild: False, other: True}
+
+
+def test_a_child_whose_creator_is_revoked_or_expired_is_refused():
+    import time
+    s = _token_store()
+    revoked = _add(s, "user1", active=False)
+    expired = _add(s, "user1", expires_at=time.time() - 5)
+    live = _add(s, "user1")
+    assert s.api_token_creators_active({"created_by": f"token:{revoked}"}) is False
+    assert s.api_token_creators_active({"created_by": f"token:{expired}"}) is False
+    assert s.api_token_creators_active({"created_by": f"token:{_add(s, f'token:{revoked}')}"}) is False
+    assert s.api_token_creators_active({"created_by": f"token:{live}"}) is True
+    assert s.api_token_creators_active({"created_by": "user1"}) is True
+
+
+def test_the_resolver_refuses_a_token_whose_creator_was_revoked(monkeypatch):
+    _serve(monkeypatch, ["settings:read"], created_by="token:t0")
+    monkeypatch.setattr(main.store, "get_settings", lambda: {})
+    monkeypatch.setattr(main.store, "api_token_creators_active", lambda tok: False)
+    assert client.get("/api/settings", headers=H).status_code == 401

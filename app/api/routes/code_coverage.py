@@ -34,7 +34,7 @@ from core.deps import (
 from core.logging_setup import get_logger
 from core.security import (
     _require_code_coverage_run_project, _require_commit_analysis_project, _require_pr_project,
-    _require_project,
+    _require_project, _require_repo_project,
 )
 from core.state import store
 from workers.registry import launch_job, run_tracked
@@ -644,8 +644,11 @@ class AnalyzePRIn(BaseModel):
 
 
 @router.post("/api/analyze-pr")
-def analyze_pr(body: AnalyzePRIn):
+def analyze_pr(body: AnalyzePRIn, request: Request):
     """Fetch a specific PR, map it to a feature, review which test cases it covers."""
+    # The repo comes from the body, which the gateway can't see: check its project here
+    # so a token limited to some projects can't analyse another project's PRs.
+    _require_repo_project(request, body.repo_id)
     repo = store.repos.find_one({"_id": _oid(body.repo_id)})
     if not repo:
         raise HTTPException(404, "repo not found")

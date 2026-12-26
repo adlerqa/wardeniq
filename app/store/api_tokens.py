@@ -80,12 +80,47 @@ class ApiTokensMixin(_Base):
             return None
         return self._token_out(t)
 
+    def api_token_descendants(self, tid, limit=1000):
+        """Ids of the tokens created by token `tid`, by those tokens, and so on."""
+        out, frontier = [], [tid]
+        while frontier and len(out) < limit:
+            kids = [str(d["_id"]) for d in self.api_tokens.find(
+                {"created_by": {"$in": [f"token:{t}" for t in frontier]}}, {"_id": 1})]
+            kids = [k for k in kids if k not in out and k != tid]
+            out.extend(kids)
+            frontier = kids
+        return out
+
+    def api_token_creators_active(self, tok, max_depth=20):
+        """False when a token above this one (the token that created it, the token that
+        created that one, ...) is revoked, expired or gone: a child must not outlive its
+        parent, or revoking a leaked token would leave the tokens it made working."""
+        seen = set()
+        creator = tok.get("created_by") or ""
+        for _ in range(max_depth):
+            if not str(creator).startswith("token:"):
+                return True        # created by a person: the chain ends here
+            pid = creator[len("token:"):]
+            if pid in seen or not ObjectId.is_valid(pid):
+                return False
+            seen.add(pid)
+            parent = self.api_tokens.find_one({"_id": ObjectId(pid)},
+                                              {"active": 1, "expires_at": 1, "created_by": 1})
+            if not parent or not parent.get("active"):
+                return False
+            if parent.get("expires_at") and parent["expires_at"] < time.time():
+                return False
+            creator = parent.get("created_by") or ""
+        return False
+
     def revoke_api_token(self, tid):
-        """Revoke immediately: the resolver re-checks `active` on every request (no
-        caching), so this takes effect on the very next call — no session-version
-        bump needed (that mechanism is cookie-session-specific)."""
-        self.api_tokens.update_one({"_id": ObjectId(tid)},
-                                   {"$set": {"active": False, "revoked_at": time.time()}})
+        """Revoke immediately, together with every token it created (directly or
+        further down): the resolver re-checks `active` on every request (no caching), so
+        this takes effect on the very next call — no session-version bump needed (that
+        mechanism is cookie-session-specific)."""
+        ids = [tid] + self.api_token_descendants(tid)
+        self.api_tokens.update_many({"_id": {"$in": [ObjectId(i) for i in ids]}, "active": True},
+                                    {"$set": {"active": False, "revoked_at": time.time()}})
         return self.get_api_token(tid)
 
     def touch_api_token_last_used(self, tid):

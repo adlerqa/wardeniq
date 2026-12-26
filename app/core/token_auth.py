@@ -52,6 +52,8 @@ def bearer_token_principal(request):
         if not tok:
             store.record_api_token_failure(ip, TOKEN_AUTH_FAILURE_WINDOW_SECONDS)
             return None
+        if not store.api_token_creators_active(tok):
+            return None   # the token that created this one was revoked or expired
         store.touch_api_token_last_used(tok["id"])
         return {"id": f"token:{tok['id']}", "email": None, "name": tok.get("name"),
                 "role": tok.get("role", "viewer"), "active": True,

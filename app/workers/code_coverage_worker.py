@@ -490,7 +490,8 @@ def _ticket_branches_worker(jid, params):
         try:
             names = _repo_list_branches(repo)
         except Exception as e:  # noqa: BLE001
-            errors.append(f"{repo['full_name']}: {e}"); continue
+            errors.append(f"{repo['full_name']}: {e}")
+            continue
         listed.append(repo["id"])
         default = repo.get("default_branch") or "main"
         for b in names:

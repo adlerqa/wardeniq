@@ -16,8 +16,8 @@ import auth
 from core.audit import _audit
 from core.security import _current_user
 from core.state import store
-from core.token_scopes import (DEFAULT_SCOPED_TOKEN_DAYS, MAX_SCOPED_TOKEN_DAYS, WRITE_SCOPES,
-                               clean_scopes, scope_catalog)
+from core.token_scopes import (DEFAULT_SCOPED_TOKEN_DAYS, INSTANCE_SCOPES, MAX_SCOPED_TOKEN_DAYS,
+                               WRITE_SCOPES, clean_scopes, scope_catalog)
 
 router = APIRouter()
 
@@ -64,6 +64,10 @@ def create_api_token(body: ApiTokenIn, request: Request):
         scopes = clean_scopes(body.scopes)
     except ValueError as e:
         raise HTTPException(400, str(e)) from e
+    instance = sorted(set(scopes) & INSTANCE_SCOPES)
+    if instance and not all_projects:
+        raise HTTPException(400, f"{', '.join(instance)} cover every project, so they need a "
+                                 "token with access to all projects")
     days = body.expires_in_days
     if days is not None and days <= 0:
         raise HTTPException(400, "expires_in_days must be positive")
@@ -112,8 +116,10 @@ def revoke_api_token(tid: str, request: Request):
         raise HTTPException(404, "token not found")
     me = _current_user(request)
     if me and me.get("is_service_account") and tid != me.get("token_id") \
-            and existing.get("created_by") != f"token:{me.get('token_id')}":
-        raise HTTPException(403, "a token can only revoke itself or tokens it created")
+            and tid not in store.api_token_descendants(me.get("token_id")):
+        raise HTTPException(403, "a token can only revoke itself or tokens made from it")
+    also = store.api_token_descendants(tid)
     store.revoke_api_token(tid)
-    _audit(request, "api_token.revoked", target=existing.get("name"))
-    return {"revoked": tid}
+    _audit(request, "api_token.revoked", target=existing.get("name"),
+           new={"also_revoked": also} if also else None)
+    return {"revoked": tid, "also_revoked": also}

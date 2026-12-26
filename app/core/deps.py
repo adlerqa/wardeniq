@@ -276,7 +276,10 @@ def _implementation_repo_docs(project_id: str, repo_ids=None):
     """
     repo_ids = repo_ids or []
     if repo_ids:
-        docs = [store.repos.find_one({"_id": _oid(r)}) for r in repo_ids]
+        # Only this project's repos: the project was checked by the caller, the repo ids
+        # (from the request body) were not.
+        docs = [d for d in (store.repos.find_one({"_id": _oid(r)}) for r in repo_ids)
+                if d and d.get("project_id") == project_id]
     else:
         docs = list(store.repos.find({"project_id": project_id, "repo_type": "app"}))
     return [r for r in docs if _is_app_repo(r)]
