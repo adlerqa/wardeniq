@@ -1,7 +1,7 @@
 """The code index reads source files whole.
 
 Every file used to be cut at 40 KB and any file over 240 KB dropped as "huge generated". On
-a real repo that hid 12% of the code, including a 248 KB backend module with 14 endpoints:
+a real repo that hid 18% of the implementation code, including a 248 KB backend module with 14 endpoints:
 code the index never holds reads as "uncovered" in the Mind Map and cannot be found for API
 tests. Only generated or minified files, and files over a memory cap, are left out now.
 """
@@ -111,3 +111,18 @@ class TestMemoryCap:
 
     def test_the_default_cap_is_one_megabyte(self):
         assert extract.MAX_SOURCE_FILE_BYTES == int(os.getenv("MINDMAP_MAX_FILE_KB", "1024")) * 1024
+
+    def test_reading_stops_at_the_total_budget(self):
+        files = {f"src/m{i}.js": _handwritten(100) for i in range(5)}
+        one = len(files["src/m0.js"])
+        kept, stats = _read(files, max_total_bytes=one * 3 + 10)
+        assert len(kept) == 3
+        assert stats["total_capped_at_bytes"] == one * 3 + 10
+
+    def test_no_budget_note_when_everything_fits(self):
+        _, stats = _read({"src/a.js": "export const a = 1;\n"})
+        assert stats["total_capped_at_bytes"] is None
+
+    def test_a_config_dart_file_is_not_taken_for_generated(self):
+        files, _ = _read({"lib/env.config.dart": _handwritten(900)})
+        assert len(files) == 1

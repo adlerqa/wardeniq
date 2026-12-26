@@ -139,3 +139,7 @@ class TestFingerprintFollowsTheReader:
     def test_the_file_count_limit_still_moves_it(self):
         assert (_fingerprint_from_fresh_process({"MINDMAP_MAX_FILES": "17"})
                 != cov.INDEX_RULES_FINGERPRINT)
+
+    def test_the_total_budget_moves_it(self):
+        assert (_fingerprint_from_fresh_process({"MINDMAP_MAX_TOTAL_MB": "7"})
+                != cov.INDEX_RULES_FINGERPRINT)

@@ -14,6 +14,10 @@
   files left out, and why, under `skipped_too_large` and `skipped_generated`. The new rules
   are part of the index fingerprint, so the next Mind Map run rebuilds an index made with
   the old cut once (about 15% more chunks to embed on that repository).
+  `MINDMAP_MAX_TOTAL_MB` (default 500) caps the source text read from one repository.
+  **Upgrade note:** after upgrading, every project's code index is rebuilt on its next Mind
+  Map run, with more chunks to embed than before. With a paid embedding provider, expect
+  that one-off cost.
 
 ## v1.0.0 — 2026-12-26
 

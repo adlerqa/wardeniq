@@ -984,6 +984,7 @@ def _extraction_rules() -> tuple:
     import extract
     return (f"max_files={extract.MAX_SOURCE_FILES}",
             f"max_file_bytes={extract.MAX_SOURCE_FILE_BYTES}",
+            f"max_total_bytes={extract.MAX_SOURCE_TOTAL_BYTES}",
             f"generated_from={extract.GENERATED_CHECK_FROM_BYTES}",
             extract._GENERATED_PATH_RE.pattern, extract._GENERATED_HEADER_RE.pattern,
             "whole_files")

@@ -152,6 +152,7 @@ def _codeanalysis_worker(jid, params):
                              "skipped_too_large_count": stats.get("skipped_too_large_count", 0),
                              "skipped_generated": stats.get("skipped_generated", []),
                              "skipped_generated_count": stats.get("skipped_generated_count", 0),
+                             "total_capped_at_bytes": stats.get("total_capped_at_bytes"),
                              "impl_sample": repo_paths[:40],
                              "sample": stats["sample"] if not files else []})
             log.info("%s@%s: %d impl files, %d tests skipped, %d non-implementation "
