@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+### Fixed
+
+- **The code index reads source files whole.** Every file was cut at 40 KB, and any file over
+  240 KB was dropped as "huge generated". On a real Firebase + Flutter repository that hid
+  18% of the implementation code: the second half of 190 files and a 248 KB backend module
+  with 14 endpoints. The Mind Map reported that code as uncovered because it never saw it.
+  Files are now read whole up to `MINDMAP_MAX_FILE_KB` (default 1024). A file over 40 KB is
+  left out only when it is generated or minified: a code-generator header, a generated file
+  name (`.min.js`, `.g.dart`, `.pb.go` ...) or minified lines. The Mind Map job lists the
+  files left out, and why, under `skipped_too_large` and `skipped_generated`. The new rules
+  are part of the index fingerprint, so the next Mind Map run rebuilds an index made with
+  the old cut once (about 15% more chunks to embed on that repository).
+  `MINDMAP_MAX_TOTAL_MB` (default 500) caps the source text read from one repository.
+  **Upgrade note:** after upgrading, every project's code index is rebuilt on its next Mind
+  Map run, with more chunks to embed than before. With a paid embedding provider, expect
+  that one-off cost.
+
 ## v1.0.0 — 2026-12-26
 
 ### Generally available
