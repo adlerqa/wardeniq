@@ -5,7 +5,7 @@ name: Publish Docker image
 # (via QEMU + Buildx) so it runs on Intel/AMD servers and ARM machines (Apple
 # Silicon, AWS Graviton, Raspberry Pi, etc.) alike.
 #
-#   - Manual run  : pick any tag (defaults to "beta") -> adlerqa/wardeniq:<tag>
+#   - Manual run  : pick any tag (defaults to "edge") -> adlerqa/wardeniq:<tag>
 #   - Version tag : pushing a git tag like v1.2.0      -> adlerqa/wardeniq:1.2.0
 #                                                       -> adlerqa/wardeniq:latest
 #   - Release     : publishing a GitHub release        -> adlerqa/wardeniq:<version>
@@ -43,7 +43,7 @@ on:
       tag:
         description: "Tag to publish as adlerqa/wardeniq:<tag>"
         required: true
-        default: beta
+        default: edge
 
 jobs:
   build-and-push:

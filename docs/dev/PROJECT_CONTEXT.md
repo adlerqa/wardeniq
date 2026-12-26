@@ -195,7 +195,7 @@ There are **two entry points**, and neither is truly interactive today.
 
 ### `install.sh` / `install.ps1` — published-image path (no source)
 - Default (no flag): **bring-your-own MongoDB.** Downloads only `docker-compose.app.yml`
-  + `.env.example`, creates `.env`, pulls `adlerqa/wardeniq:beta`, then **stops and prints
+  + `.env.example`, creates `.env`, pulls `adlerqa/wardeniq:latest`, then **stops and prints
   instructions** telling the user to hand-edit `MONGO_URI` in `.env` and run a second
   command (`docker compose -f docker-compose.app.yml up -d --no-build`). → **Not one-click.**
 - `--bundled` (or `WARDENIQ_BUNDLED=1` on Windows): also downloads the mongodb/ollama
@@ -291,7 +291,7 @@ Secrets at rest: Fernet in `crypto.py`, keyed off `ENCRYPTION_KEY || APP_SECRET`
 
 Ports: app `8001`, mongod `27017`, mongot `27027`/`9946`, ollama `11434`.
 Images pinned: `mongodb-community-server:8.3-ubi9` (MongoDB 8.1+ required), `mongodb-community-search:0.65.1`,
-`ollama/ollama:latest`, app `wardeniq:0.5.0` (source) / `adlerqa/wardeniq:beta` (published).
+`ollama/ollama:latest`, app `wardeniq:1.0.0` (source) / `adlerqa/wardeniq:latest` (published).
 
 ---
 
