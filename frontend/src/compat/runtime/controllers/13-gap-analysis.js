@@ -667,21 +667,35 @@ async function loadGapAuto() {
     }
     $("#gap-auto-stats").style.display = "block";
     $("#gap-auto-pct").textContent = (r.coverage_pct ?? 0) + "%";
+    // Statuses come from reading each test's code (app/automation_verify.py): only "covered"
+    // (an end-to-end test that performs the steps and asserts the expected result) counts.
+    const codeBased = r.method === "code";
+    const partlyCount = (r.partial_count || 0) + (r.not_e2e_count || 0) + (r.unverified_count || 0);
     $("#gap-auto-covered").textContent = r.covered_count ?? 0;
+    $("#gap-auto-partly").textContent = codeBased ? partlyCount : "—";
     $("#gap-auto-missing").textContent = r.missing_count ?? 0;
     $("#gap-auto-total").textContent = r.total_generated ?? 0;
-    $("#gap-auto-summary").textContent =
-      `${r.covered_count}/${r.total_generated} covered · scanned ${r.scanned_repo_full_name || ""}`;
+    const stale = Array.isArray(r.stale_repos) ? r.stale_repos : [];
+    $("#gap-auto-summary").textContent = codeBased
+      ? `${r.covered_count}/${r.total_generated} verified end to end · scanned ${r.scanned_repo_full_name || ""}` +
+        (stale.length ? ` · rescan ${stale.join(", ")}: scanned before tests' code was read, so its tests aren't counted yet` : "")
+      : `${r.covered_count}/${r.total_generated} matched by test name only (older scan) — rescan to check the tests' code`;
+    const GROUPS = ["covered", "partial", "not_e2e", "unverified", "missing"];
     const sections = {};
     for (const it of r.items || []) {
       const t = (it.generated_type || "other").toLowerCase();
-      sections[t] = sections[t] || { covered: [], missing: [] };
-      if (it.status === "covered") {
-        sections[t].covered.push(it);
-      } else {
-        sections[t].missing.push(it);
-      }
+      sections[t] = sections[t] || Object.fromEntries(GROUPS.map((g) => [g, []]));
+      const g = GROUPS.includes(it.status) ? it.status : "missing";
+      sections[t][g].push(it);
     }
+    const STATUS = {
+      covered: { icon: "✓", badge: "✓ Verified end to end", head: "VERIFIED END TO END", color: "var(--green)" },
+      partial: { icon: "◐", badge: "◐ Partly verified", head: "PARTLY VERIFIED", color: "var(--amber)" },
+      not_e2e: { icon: "◇", badge: "◇ Not end to end", head: "TESTED, BUT NOT END TO END", color: "var(--amber)" },
+      unverified: { icon: "?", badge: "? Not checked", head: "NOT CHECKED YET", color: "var(--muted)" },
+      missing: { icon: "○", badge: "○ No test", head: "NO TEST", color: "var(--red)" },
+    };
+    const LEVEL = { e2e: "End to end", integration: "Integration", unit: "Unit", manual: "Written case" };
 
     const TYPE_TITLES = {
       functional: "Business tests",
@@ -696,11 +710,13 @@ async function loadGapAuto() {
     $("#gap-auto-items").innerHTML = TYPE_ORDER.filter((t) => sections[t])
       .map((t) => {
         const sec = sections[t];
-        const secTotal = sec.covered.length + sec.missing.length;
+        const secTotal = GROUPS.reduce((n, g) => n + sec[g].length, 0);
 
         const renderItem = (it) => {
           const m = it.match;
-          const isCov = it.status === "covered" && m;
+          const st = STATUS[it.status] ? it.status : "missing";
+          const isCov = st === "covered" && m;
+          const hasDetail = !!m || !!it.reason;
           const prio =
             {
               p1: "high",
@@ -720,7 +736,10 @@ async function loadGapAuto() {
             : "";
 
           let detailHtml = "";
-          if (isCov) {
+          if (!m && it.reason) {
+            detailHtml = `<div class="auto-cov-detail"><p class="auto-cov-detail-why">${esc(it.reason)}</p></div>`;
+          }
+          if (m) {
             const fw = m.framework || "unknown";
             const fwClass = [
               "playwright",
@@ -751,44 +770,58 @@ async function loadGapAuto() {
               fileLink = `<span class="auto-cov-detail-link" title="${esc(m.file_path)}">${esc(shortPath)}</span>`;
             }
 
+            const levelHtml = m.level
+              ? `<span class="auto-cov-level ${esc(m.level)}" title="${esc(m.level_reason || "")}">${esc(LEVEL[m.level] || m.level)}</span>`
+              : "";
+            const evidenceHtml = m.evidence
+              ? `<p class="auto-cov-detail-label">Check in the test</p><pre class="auto-cov-evidence">${esc(m.evidence)}</pre>`
+              : "";
+            const missingHtml = m.missing
+              ? `<p class="auto-cov-detail-why"><b>Not checked:</b> ${esc(m.missing)}</p>`
+              : "";
+            const whyHtml = m.rationale || it.reason
+              ? `<p class="auto-cov-detail-why">${esc(m.rationale || it.reason)}</p>`
+              : "";
+            const levelWhy = st === "not_e2e" && m.level_reason
+              ? `<p class="auto-cov-detail-why"><b>${esc(LEVEL[m.level] || m.level)} test:</b> ${esc(m.level_reason)}</p>`
+              : "";
             detailHtml = `
-            <div class="auto-cov-detail">
-              <p class="auto-cov-detail-label">Matched Automation Test</p>
-              <p class="auto-cov-detail-title">${esc(m.title || "Untitled test")}</p>
+            <div class="auto-cov-detail ${st}">
+              <p class="auto-cov-detail-label">${isCov ? "Verifying test" : "Closest test"}</p>
+              <p class="auto-cov-detail-title">${esc(m.suite ? m.suite + " › " : "")}${esc(m.title || "Untitled test")} ${levelHtml}</p>
+              ${evidenceHtml}${missingHtml}${levelWhy}${whyHtml}
               <div class="auto-cov-detail-meta">
                 <span class="auto-cov-fw-badge ${fwClass}">${esc(fw)}</span>
                 <span class="auto-cov-repo-badge" title="${esc(m.repo_full_name)}">${esc(shortRepo)}</span>
                 ${fileLink}
-                <span class="auto-cov-detail-confidence">${Math.round((m.score || 0) * 100)}% match confidence</span>
+                ${m.needs_review ? `<span class="auto-cov-detail-confidence">needs review</span>` : ""}
               </div>
             </div>
           `;
           }
 
-          const cardClass = `auto-cov-card ${isCov ? "covered" : "missing"}`;
-          const checkClass = `auto-cov-check ${isCov ? "covered" : "missing"}`;
+          const cardClass = `auto-cov-card ${st}`;
+          const checkClass = `auto-cov-check ${st}`;
           const prioClass = `auto-cov-priority ${prio}`;
-          const statusBadgeClass = `auto-cov-badge-status ${isCov ? "covered" : "missing"}`;
+          const statusBadgeClass = `auto-cov-badge-status ${st}`;
           const typeLabelMuted = it.generated_type
             ? `<span class="badge" style="border:none;background:transparent;padding:0;color:var(--muted);font-size:11px;margin-left:auto">${esc(it.generated_type.replace(/_/g, " "))} tests</span>`
             : "";
 
-          const statusBadge = isCov
-            ? `<span class="${statusBadgeClass}">✓ Test Exists</span>`
-            : `<span class="${statusBadgeClass}">○ Test Missing</span>`;
+          const statusBadge = `<span class="${statusBadgeClass}">${STATUS[st].badge}</span>`;
 
-          const chevronHtml = isCov
+          const chevronHtml = hasDetail
             ? `<span class="auto-cov-chevron">▼</span>`
             : "";
 
-          const onclickAttr = isCov
+          const onclickAttr = hasDetail
             ? `onclick="this.closest('.auto-cov-card').classList.toggle('open')"`
             : "";
 
           return `
           <div class="${cardClass}">
             <button type="button" class="auto-cov-row" ${onclickAttr}>
-              <span class="${checkClass}">${isCov ? "✓" : "○"}</span>
+              <span class="${checkClass}">${STATUS[st].icon}</span>
               <span class="${prioClass}" title="Priority: ${esc(prio)}"></span>
               ${displayCodeHtml}
               <span class="auto-cov-title">${esc(it.generated_title || "")}</span>
@@ -809,22 +842,13 @@ async function loadGapAuto() {
           </div>
         </summary>
         <div class="case-group-body" style="padding:10px 14px 14px">
-          ${
-            sec.covered.length
-              ? `
-            <div class="typehdr" style="margin:0 0 8px;font-size:10.5px;color:var(--green)">DONE (${sec.covered.length})</div>
-            ${sec.covered.map(renderItem).join("")}
-          `
-              : ""
-          }
-          ${
-            sec.missing.length
-              ? `
-            <div class="typehdr" style="margin:12px 0 8px;font-size:10.5px;color:var(--red)">MISSING (${sec.missing.length})</div>
-            ${sec.missing.map(renderItem).join("")}
-          `
-              : ""
-          }
+          ${GROUPS.filter((g) => sec[g].length)
+            .map(
+              (g, i) => `
+            <div class="typehdr" style="margin:${i ? "12px" : "0"} 0 8px;font-size:10.5px;color:${STATUS[g].color}">${STATUS[g].head} (${sec[g].length})</div>
+            ${sec[g].map(renderItem).join("")}`,
+            )
+            .join("")}
         </div>
       </details>`;
       })
