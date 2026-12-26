@@ -19,7 +19,7 @@ the issues are the work.
 
 ---
 
-## Now — [v0.3.0: First run & trust](https://github.com/adlerqa/wardeniq/milestone/1)
+## Shipped — [v0.3.0: First run & trust](https://github.com/adlerqa/wardeniq/milestone/1)
 
 **This milestone shipped as `v0.3.0`.** The text below is the plan as it was written for the
 milestone and has not been revised since; see the [CHANGELOG](CHANGELOG.md) for what shipped
@@ -62,6 +62,54 @@ covering the header including Sign out
 document of your own ([#12](https://github.com/adlerqa/wardeniq/issues/12)), and the first
 tagged release ([#18](https://github.com/adlerqa/wardeniq/issues/18)).
 
+## Now — CLI and Claude connector (next 1.x releases)
+
+The next few releases make wardenIQ something your pipeline and your AI assistant can drive,
+not only a place you visit. Both items are open for contributors, and each is split into issues
+that one person can pick up.
+
+### [wardenIQ CLI](https://github.com/adlerqa/wardeniq/milestone/8) — [#359](https://github.com/adlerqa/wardeniq/issues/359)
+
+Every action in the UI, from the terminal, fully parameterised:
+`wardeniq repos scan --project shop --repo acme/e2e --wait --json`, `wardeniq coverage get`,
+`wardeniq features create --doc prd.md --generate`. The main users are **CI/CD pipelines** (run a
+scan, read the numbers, gate a release only if you choose to), scripts that pull figures out of an
+instance, and agents such as Claude Code.
+
+The CLI is a thin client over wardenIQ's own HTTP API with an API token, the **same engine the UI
+uses**. Whatever you do from the CLI shows up in the UI right away: the feature, the running job,
+the new coverage, attributed to the token that did it. It works when wardenIQ isn't publicly
+reachable (the CI job calls us), and it never fails a build unless you ask it to.
+
+Start with the foundation, [#361](https://github.com/adlerqa/wardeniq/issues/361). Then:
+- full command coverage, [#362](https://github.com/adlerqa/wardeniq/issues/362), which splits well by command group;
+- the CI/CD commands and packaging, [#363](https://github.com/adlerqa/wardeniq/issues/363);
+- the API parity work both epics rely on, [#364](https://github.com/adlerqa/wardeniq/issues/364).
+
+### [Claude connector](https://github.com/adlerqa/wardeniq/milestone/9) — [#360](https://github.com/adlerqa/wardeniq/issues/360)
+
+A formal Claude connector, so teams that work with Claude keep wardenIQ up to date **without
+anyone opening it**:
+- when a new requirement lands, Claude creates or updates the feature and starts generation;
+- when a PR is ready, Claude has wardenIQ analyse it;
+- when tests change, Claude rescans them.
+
+Code coverage, automation coverage and the feature list then follow what the team is actually
+building. Anyone can also just ask: "which Checkout features have no end-to-end test?"
+
+It's built on MCP, in two forms that share one tool catalogue with the CLI:
+- a remote `/mcp` endpoint for claude.ai and Claude Desktop;
+- `wardeniq mcp` for Claude Code and private instances.
+
+The work:
+- the MCP server, [#365](https://github.com/adlerqa/wardeniq/issues/365);
+- a Claude Code plugin that performs the automatic updates, [#366](https://github.com/adlerqa/wardeniq/issues/366);
+- OAuth sign-in and readiness for Anthropic's connector directory, [#367](https://github.com/adlerqa/wardeniq/issues/367).
+
+Tools are read-only by default, and write tools need a token scope. Tools that start LLM work
+return a job id instead of blocking. Bring-your-own-model still holds: the connector is a way in,
+not a dependency.
+
 ## Next — Integrations
 
 Both epics needed machine authentication first, and that has shipped:
@@ -92,7 +140,8 @@ The analysis engine already exists — Code Analysis maps commits and PRs to imp
 cases today. What's missing is the pipeline-native surface.
 
 The CLI is the highest-leverage piece: build it once and GitLab CI, Jenkins, CircleCI and
-Bitbucket come along for free. Two constraints we're committing to up front — it must work
+Bitbucket come along for free. It now has its own epic, [#359](https://github.com/adlerqa/wardeniq/issues/359)
+(see above). The Action and the PR comment here wrap it. Two constraints we're committing to up front — it must work
 when wardenIQ is **not** publicly reachable (the CI job calls us, not the reverse), and it
 must **never fail your build by default**.
 
