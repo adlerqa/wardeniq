@@ -90,7 +90,12 @@ class UsageMixin(_Base):
             pid = j.get("project_id") or ""
             if pid and pid not in pname and ObjectId.is_valid(pid):
                 p = self.projects.find_one({"_id": ObjectId(pid)}, {"name": 1})
-                pname[pid] = (p or {}).get("name") or pid
+                if p:
+                    pname[pid] = p.get("name") or pid
+                else:
+                    # Deleted project: its archived jobs carry the name it had.
+                    pname[pid] = f'{j.get("project_name") or pid} (deleted)'
+
             pj = by_project.setdefault(pid or "—", {
                 "project_id": pid, "name": pname.get(pid, "Unassigned" if not pid else pid),
                 "total_tokens": 0, "cost_usd": 0.0, "has_cost": False})
@@ -102,7 +107,12 @@ class UsageMixin(_Base):
                 fid = j.get("feature_id") or ""
                 if fid and fid not in fname and ObjectId.is_valid(fid):
                     f = self.features.find_one({"_id": ObjectId(fid)}, {"name": 1})
-                    fname[fid] = (f or {}).get("name") or ""
+                    if f:
+                        fname[fid] = f.get("name") or ""
+                    elif j.get("feature_name"):
+                        fname[fid] = f'{j["feature_name"]} (deleted)'
+                    else:
+                        fname[fid] = ""
                 recents.append({
                     "id": str(j["_id"]), "type": j.get("type"),
                     "label": j.get("label") or j.get("type"),

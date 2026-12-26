@@ -29,8 +29,8 @@ import hunk_evidence
 
 from core.config import GITHUB_API
 from core.deps import (
-    _fetch_repo_snapshot_files, _oid, current_llm, jira_client,
-    project_github_token, project_gitlab_token,
+    _fetch_repo_snapshot_files, _implementation_repo_docs, _oid, _repo_compare,
+    _repo_get_commit, _repo_list_branches, _repo_list_commits, current_llm, jira_client, project_github_token, project_gitlab_token,
 )
 from core.logging_setup import get_logger
 from core import state
@@ -43,7 +43,17 @@ log = get_logger("code_coverage")
 
 
 def _pr_coverage(pr_id, pr_doc, files, fid):
-    """Grounded + implementation-verified PR coverage for one mapped PR.
+    """Grounded + implementation-verified PR coverage for one mapped PR (see _diff_coverage),
+    saved against the PR."""
+    res = _diff_coverage(pr_doc, files, fid)
+    store.save_coverage(pr_id, fid, res["covered"], res["dev_test_files"], res["confidence"],
+                        notice=res["notice"])
+    return res
+
+
+def _diff_coverage(pr_doc, files, fid):
+    """Which of the feature's cases a diff implements. Used for a PR and for a branch's
+    changes on top of the default branch (pr_doc then describes the branch).
 
     Implementation coverage (does the PR's PRODUCTION code build each case?) is computed by the
     grounded tiers first (endpoint/symbol with file:line evidence), then an implementation-focused
@@ -54,10 +64,8 @@ def _pr_coverage(pr_id, pr_doc, files, fid):
     prod, test_files, infra = grounding.classify_diff_files(files)
     dev_test_files = test_files
     if not cases:
-        store.save_coverage(pr_id, fid, [], dev_test_files, 0.0)
         return {"covered": [], "dev_test_files": dev_test_files, "confidence": 0.0, "notice": ""}
     if grounding.is_test_only(files):
-        store.save_coverage(pr_id, fid, [], dev_test_files, 0.0, notice="test_only_pr")
         return {"covered": [], "dev_test_files": dev_test_files, "confidence": 0.0, "notice": "test_only_pr"}
 
     prod_set = set(prod)
@@ -77,10 +85,12 @@ def _pr_coverage(pr_id, pr_doc, files, fid):
     gm = grounding.match_commit_changes(pseudo, cases, repo_files=repo_files)
     # The LLM decides the actual verdict over ALL cases: does the diff IMPLEMENT the behaviour?
     llm_v = {}
+    llm_error = ""
     if prod_files:
         res = cov.verify_pr_implementation(current_llm(), pr_doc, prod_files, cases,
                                            repo_files=repo_files)
         llm_v = {x["test_case_id"]: x for x in res.get("covered", [])}
+        llm_error = res.get("error") or ""
     by_id = {c["id"]: c for c in cases}
     # A case that names `GET /api/v2/search` is not implemented by a PR whose route is
     # `GET /v1/search`: another API version is another endpoint. The function-name tiers of
@@ -120,8 +130,10 @@ def _pr_coverage(pr_id, pr_doc, files, fid):
         if c["test_case_id"] in dev_ids:
             c["by_dev_test"] = True
     overall = max([c["confidence"] for c in covered if c.get("confidence") is not None], default=0.0)
-    store.save_coverage(pr_id, fid, covered, dev_test_files, overall)
-    return {"covered": covered, "dev_test_files": dev_test_files, "confidence": overall, "notice": ""}
+    # When the model could not be reached, the verdicts above are only the grounded
+    # "partial" fallback: say so instead of letting it read as a real 0%.
+    return {"covered": covered, "dev_test_files": dev_test_files, "confidence": overall,
+            "notice": "llm_failed" if llm_error else "", "error": llm_error}
 
 
 def _gitlab_mr_to_pr_shape(mr: dict, changes: dict) -> tuple[dict, list]:
@@ -399,3 +411,292 @@ def _code_coverage_worker(jid, params):
 
 
 JOB_WORKERS["code_coverage"] = _code_coverage_worker
+
+
+# Branches judged per scan: each one costs a compare call and an LLM verify.
+TICKET_BRANCH_LIMIT = 25   # an epic's child tickets bring their own branches
+TICKET_PR_LINK_LIMIT = 20  # existing unlinked PRs judged per run when they name a child ticket
+# Commits read per branch (one API call each), newest kept.
+TICKET_BRANCH_MAX_COMMITS = 60
+# Patch text kept per file. The verifier picks the best hunks per case within its own
+# prompt budget (hunk_evidence.PROMPT_HUNK_BUDGET), so a longer patch gives it the right
+# hunk to cite instead of a cut-off one; the prompt does not grow with it.
+TICKET_PATCH_CHARS = 20000
+# How far back the default branch is searched for commits that name the ticket.
+TICKET_MAIN_DAYS = 90
+
+
+def _ticket_commit_files(repo: dict, commits: list, key) -> tuple[list, int]:
+    """The files changed by the branch commits that mention the ticket (all of the branch's
+    commits when none do), merged by path with the newest change kept. A branch often
+    carries other work merged into it, so its whole diff would credit this feature with
+    that work too; and GitHub's compare lists at most 300 files.
+    Returns (files, number of ticket commits)."""
+    # Merge commits bring other branches' work in ("Merge origin/staging into FD-1368"
+    # names the ticket too), so they never count.
+    commits = [c for c in commits if not c.get("merge")]
+    keys = [key] if isinstance(key, str) else list(key)   # one ticket, or an epic and its children
+    own = [c for c in commits if any(cov.contains_token(c.get("message", ""), k) for k in keys)]
+    picked = (own or commits)[-TICKET_BRANCH_MAX_COMMITS:]
+    by_path = {}
+    for c in reversed(picked):                     # newest first: first seen wins
+        for f in _repo_get_commit(repo, c["sha"], max_files=300, patch_chars=TICKET_PATCH_CHARS):
+            if f.get("filename") and f["filename"] not in by_path:
+                by_path[f["filename"]] = f
+    return list(by_path.values()), len(own)
+
+
+def _branch_url(repo: dict, branch: str) -> str:
+    import urllib.parse
+    if (repo.get("git_provider") or "github").lower() == "gitlab":
+        base = (repo.get("web_url") or repo.get("url") or "").rstrip("/")
+        return f"{base}/-/tree/{urllib.parse.quote(branch, safe='/')}" if base else ""
+    return f"https://github.com/{repo['full_name']}/tree/{urllib.parse.quote(branch, safe='/')}"
+
+
+def _ticket_branches_worker(jid, params):
+    """Find branches named after the feature's Jira ticket(s) in the project's implementation
+    repos and judge each branch's own changes (on top of the default branch) against the
+    feature's cases, like a PR. Covers work on branches that has no PR yet. A branch with
+    nothing left to merge is recorded as merged: its code is on the default branch, which
+    the code analysis (Mind Map) judges."""
+    fid = params["feature_id"]
+    feature = store.get_feature(fid)
+    if not feature:
+        raise RuntimeError("feature not found")
+    own_keys = cov.feature_ticket_keys(feature)
+    if not own_keys:
+        store.merge_job_result(jid, branches=[], note="this feature is not linked to a Jira ticket")
+        return
+    # An epic counts with its child tickets: their PRs, branches and commits are this
+    # feature's work too. Read them fresh from Jira (kept from the last run if Jira fails).
+    store.update_job(jid, stage=f"reading the child tickets of {', '.join(own_keys)} from Jira")
+    cov.refresh_ticket_children(store, feature, jira_client())
+    keys = cov.feature_all_ticket_keys(feature)
+    repos = [{**r, "id": str(r["_id"])} for r in _implementation_repo_docs(feature["project_id"])]
+    found, keep, errors, listed = [], [], [], []
+    # A re-run picks up where the last one left off instead of paying for everything again:
+    #   "changed" (default): skip a branch already judged without error whose head has not
+    #                        moved, and main when its ticket commits are the same;
+    #   "failed": only what failed or was never judged; already-judged work is kept as is;
+    #   "all" (force): judge everything again.
+    mode = "failed" if params.get("only_failed") else "all" if params.get("force") else "changed"
+    prev = {(d.get("repo_id"), d.get("branch")): d for d in store.list_branch_coverage(fid)}
+    skipped = 0
+    retried_prs = _retry_failed_prs(jid, fid, repos, errors)
+    linked_prs = [] if mode == "failed" else _link_ticket_prs(jid, fid, feature, repos, errors)
+    for repo in repos:
+        store.update_job(jid, stage=f"listing branches — {repo['full_name']}")
+        try:
+            names = _repo_list_branches(repo)
+        except Exception as e:  # noqa: BLE001
+            errors.append(f"{repo['full_name']}: {e}"); continue
+        listed.append(repo["id"])
+        default = repo.get("default_branch") or "main"
+        for b in names:
+            key = cov.branch_ticket_key(b, keys)
+            if key and b != default:
+                found.append((repo, b, key, default))
+    if len(found) > TICKET_BRANCH_LIMIT:
+        errors.append(f"{len(found)} branches match {', '.join(keys)}; "
+                      f"only the first {TICKET_BRANCH_LIMIT} were analysed")
+        found = found[:TICKET_BRANCH_LIMIT]
+    summary = []
+    # The default branch first: the ticket's work that is already merged, read from the
+    # commits there that name the ticket (squash merges and direct pushes included).
+    for repo in repos:
+        if repo["id"] not in listed:
+            continue
+        default = repo.get("default_branch") or "main"
+        keep.append((repo["id"], default))
+        store.update_job_progress(jid, f"reading {', '.join(keys)} commits on "
+                                       f"{repo['full_name']}@{default}", 5)
+        res = _judge_default_branch(fid, feature, repo, default, keys, errors,
+                                    prev=prev.get((repo["id"], default)), mode=mode)
+        skipped += res.get("status") == "unchanged"
+        summary.append(res)
+    for i, (repo, branch, key, default) in enumerate(found):
+        keep.append((repo["id"], branch))
+        store.update_job_progress(jid, f"analysing {repo['full_name']}@{branch}",
+                                  10 + int(80 * i / max(1, len(found))))
+        row = {"project_id": feature["project_id"], "repo_full_name": repo["full_name"],
+               "ticket_key": key, "base": default, "url": _branch_url(repo, branch)}
+        try:
+            cmp = _repo_compare(repo, default, branch)
+        except Exception as e:  # noqa: BLE001
+            store.save_branch_coverage(fid, repo["id"], branch,
+                                       {**row, "status": "failed", "error": str(e)[:300], "covered": []})
+            errors.append(f"{repo['full_name']}@{branch}: {e}")
+            continue
+        row.update(ahead_by=cmp["ahead_by"], behind_by=cmp["behind_by"], head_sha=cmp["head_sha"])
+        before = prev.get((repo["id"], branch))
+        if _settled(before) and (mode == "failed" or
+                                 (mode == "changed" and before.get("head_sha") == cmp["head_sha"])):
+            summary.append({"branch": branch, "status": "unchanged"})
+            skipped += 1
+            continue
+        if not cmp["ahead_by"]:
+            store.save_branch_coverage(fid, repo["id"], branch,
+                                       {**row, "status": "merged", "error": "", "covered": []})
+            summary.append({"branch": branch, "status": "merged"})
+            continue
+        try:
+            files, ticket_commits = _ticket_commit_files(repo, cmp.get("commits") or [], key)
+        except Exception as e:  # noqa: BLE001
+            store.save_branch_coverage(fid, repo["id"], branch,
+                                       {**row, "status": "failed", "error": str(e)[:300], "covered": []})
+            errors.append(f"{repo['full_name']}@{branch}: {e}")
+            continue
+        row.update(ticket_commits=ticket_commits, files_judged=len(files),
+                   changed_files=[f["filename"] for f in files][:100])
+        if not files:
+            store.save_branch_coverage(fid, repo["id"], branch, {
+                **row, "status": "failed", "covered": [],
+                "error": "the branch's commits changed no files that could be read"})
+            summary.append({"branch": branch, "status": "failed"})
+            continue
+        pseudo = {"repo_full_name": repo["full_name"], "repo_id": repo["id"],
+                  "number": f"branch {branch}", "title": f"{key}: branch {branch}",
+                  "body": "", "head_ref": branch, "url": row["url"]}
+        try:
+            res = _diff_coverage(pseudo, files, fid)
+        except Exception as e:  # noqa: BLE001
+            store.save_branch_coverage(fid, repo["id"], branch,
+                                       {**row, "status": "failed", "error": str(e)[:300], "covered": []})
+            errors.append(f"{repo['full_name']}@{branch}: {e}")
+            continue
+        store.save_branch_coverage(fid, repo["id"], branch, {
+            **row, "status": "done", "error": res.get("error", ""), "covered": res["covered"],
+            "dev_test_files": res["dev_test_files"], "notice": res["notice"]})
+        if res.get("error"):
+            errors.append(f"{repo['full_name']}@{branch}: {res['error']}")
+        summary.append({"branch": branch, "status": "done",
+                        "covered": sum(1 for c in res["covered"] if c.get("status") == "covered")})
+    # Rows of repos whose branches could not be listed are kept as they were.
+    store.drop_branch_coverage_except(fid, keep, repo_ids=listed)
+    store.merge_job_result(jid, ticket_keys=keys, branches=summary, errors=errors,
+                           linked_prs=linked_prs, retried_prs=retried_prs,
+                           skipped_unchanged=skipped, mode=mode,
+                           note="" if found else f"no branches named after {', '.join(own_keys)}"
+                                                 f"{' or its child tickets' if len(keys) > len(own_keys) else ''}")
+
+
+def _settled(row) -> bool:
+    """A stored branch/main result that needs no redo: judged, and the model answered."""
+    return bool(row) and row.get("status") in ("done", "none", "merged") and not row.get("error")
+
+
+def _retry_failed_prs(jid, fid, repos, errors):
+    """Judge again the PRs linked to this feature whose last coverage run could not reach
+    the model (notice "llm_failed"). Returns the PR numbers retried."""
+    by_repo = {r["id"]: r for r in repos}
+    todo = []
+    for pr in store.list_prs(feature_id=fid):
+        if pr.get("excluded") or pr.get("repo_id") not in by_repo:
+            continue
+        doc = store.coverage.find_one({"pr_id": pr["id"]}, {"notice": 1}) or {}
+        if doc.get("notice") == "llm_failed":
+            todo.append(pr)
+    done = []
+    for i, pr in enumerate(todo[:TICKET_PR_LINK_LIMIT]):
+        repo = by_repo[pr["repo_id"]]
+        store.update_job_progress(jid, f"retrying PR #{pr.get('number')} (the model could not be reached last time)", 1)
+        try:
+            _, files, _ = _fetch_pr_and_files(repo, pr["number"])
+            _pr_coverage(pr["id"], pr, files, fid)
+            done.append(pr.get("number"))
+        except Exception as e:  # noqa: BLE001
+            errors.append(f"{repo['full_name']}#{pr.get('number')}: {e}")
+    return done
+
+
+def _link_ticket_prs(jid, fid, feature, repos, errors):
+    """Link PRs already pulled in but not linked to any feature when they now map to this
+    one (e.g. a child ticket of its epic in the branch name), and judge their coverage.
+    Returns the PR numbers linked."""
+    by_repo = {r["id"]: r for r in repos}
+    todo = []
+    for pr in store.list_prs(project_id=feature["project_id"]):
+        if pr.get("feature_id") or pr.get("excluded") or pr.get("repo_id") not in by_repo:
+            continue
+        mapped, conf, method = cov.map_pr_to_feature(store, None, pr, feature["project_id"])
+        if mapped == fid:
+            todo.append((pr, conf, method))
+    if len(todo) > TICKET_PR_LINK_LIMIT:
+        errors.append(f"{len(todo)} unlinked PRs name these tickets; only the newest "
+                      f"{TICKET_PR_LINK_LIMIT} were linked this run")
+        todo = todo[:TICKET_PR_LINK_LIMIT]
+    linked = []
+    for i, (pr, conf, method) in enumerate(todo):
+        repo = by_repo[pr["repo_id"]]
+        store.update_job_progress(jid, f"linking PR #{pr.get('number')} ({method})",
+                                  2 + int(3 * i / max(1, len(todo))))
+        try:
+            _, files, _ = _fetch_pr_and_files(repo, pr["number"])
+        except Exception as e:  # noqa: BLE001
+            errors.append(f"{repo['full_name']}#{pr.get('number')}: {e}")
+            continue
+        store.set_pr_mapping(pr["id"], fid, conf, method)
+        try:
+            _pr_coverage(pr["id"], pr, files, fid)
+        except Exception as e:  # noqa: BLE001
+            errors.append(f"{repo['full_name']}#{pr.get('number')}: {e}")
+        linked.append(pr.get("number"))
+    return linked
+
+
+def _judge_default_branch(fid, feature, repo, default, keys, errors, prev=None, mode="all"):
+    """Judge the commits on the default branch that name the ticket, like a branch."""
+    from datetime import datetime, timedelta, timezone
+    since = (datetime.now(timezone.utc) - timedelta(days=TICKET_MAIN_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    row = {"project_id": feature["project_id"], "repo_full_name": repo["full_name"],
+           "ticket_key": keys[0], "base": default, "url": _branch_url(repo, default),
+           "kind": "default", "ahead_by": 0, "behind_by": 0}
+    try:
+        raw = _repo_list_commits(repo, since, ref=default, per_page=100, pages=10)
+        commits = [{"sha": c.get("sha") or "",
+                    "message": (c.get("commit") or {}).get("message") or "",
+                    "merge": len(c.get("parents") or []) > 1} for c in reversed(raw)]
+        commits = [c for c in commits
+                   if any(cov.contains_token(c["message"], k) for k in keys)]
+        shas = sorted(c["sha"] for c in commits if not c["merge"])
+        row["ticket_shas"] = shas
+        # Nothing new on main for these tickets since a run that worked: keep that result.
+        if _settled(prev) and (mode == "failed" or
+                               (mode == "changed" and prev.get("ticket_shas") == shas)):
+            return {"branch": default, "status": "unchanged"}
+        files = []
+        if commits:
+            files, _own = _ticket_commit_files(repo, commits, keys)
+    except Exception as e:  # noqa: BLE001
+        store.save_branch_coverage(fid, repo["id"], default,
+                                   {**row, "status": "failed", "error": str(e)[:300], "covered": []})
+        errors.append(f"{repo['full_name']}@{default}: {e}")
+        return {"branch": default, "status": "failed"}
+    row.update(ticket_commits=len([c for c in commits if not c["merge"]]),
+               files_judged=len(files), changed_files=[f["filename"] for f in files][:100])
+    if not files:
+        store.save_branch_coverage(fid, repo["id"], default, {
+            **row, "status": "none", "error": "", "covered": []})
+        return {"branch": default, "status": "none"}
+    pseudo = {"repo_full_name": repo["full_name"], "repo_id": repo["id"],
+              "number": f"{', '.join(keys)} on {default}",
+              "title": f"{', '.join(keys)}: merged commits on {default}",
+              "body": "", "head_ref": default, "url": row["url"]}
+    try:
+        res = _diff_coverage(pseudo, files, fid)
+    except Exception as e:  # noqa: BLE001
+        store.save_branch_coverage(fid, repo["id"], default,
+                                   {**row, "status": "failed", "error": str(e)[:300], "covered": []})
+        errors.append(f"{repo['full_name']}@{default}: {e}")
+        return {"branch": default, "status": "failed"}
+    if res.get("error"):
+        errors.append(f"{repo['full_name']}@{default}: {res['error']}")
+    store.save_branch_coverage(fid, repo["id"], default, {
+        **row, "status": "done", "error": res.get("error", ""), "covered": res["covered"],
+        "dev_test_files": res["dev_test_files"], "notice": res["notice"]})
+    return {"branch": default, "status": "done",
+            "covered": sum(1 for c in res["covered"] if c.get("status") == "covered")}
+
+
+JOB_WORKERS["ticket_branches"] = _ticket_branches_worker

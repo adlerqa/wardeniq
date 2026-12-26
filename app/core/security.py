@@ -26,6 +26,7 @@ import re
 from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse
 
+from core.token_scopes import scope_allows
 import auth
 from core.config import IS_PRODUCTION
 from core.state import store  # noqa: F401  (bare name-import is safe: store is
@@ -214,7 +215,12 @@ async def auth_gateway(request: Request, call_next):
     if user.get("invite_status") == "pending":
         return JSONResponse({"detail": "accept your invitation before using the app"},
                             status_code=403)
+    granted_scope = None
     if not auth.has_role(user.get("role", "viewer"), _min_role(request.method, path)):
+        # An API token may hold a scope for this specific admin-only operation.
+        granted_scope = scope_allows(user, request.method, path)
+    if granted_scope is None and not auth.has_role(user.get("role", "viewer"),
+                                                   _min_role(request.method, path)):
         # Local import: core/audit.py imports _current_user from this module for its
         # generic actor-resolution fallback, so a module-level import here (security
         # -> audit -> security) would cycle. This is the one documented exception
@@ -225,6 +231,11 @@ async def auth_gateway(request: Request, call_next):
                actor=user, detail="insufficient role")
         return JSONResponse({"detail": "your role doesn't permit this action"}, status_code=403)
     request.state.user = user
+    if granted_scope and request.method != "GET":
+        # Every admin-level change made through a token scope is on the audit log.
+        from core.audit import _audit
+        _audit(request, "api_token.scope_used", target=f"{request.method} {path}",
+               actor=user, detail=granted_scope)
     # Project-scope enforcement. For users limited to specific projects, resolve the
     # project this request targets (from the path shape) and deny if not allowed.
     # Admins / all_projects users skip this entirely. Covers the pid-in-path routes

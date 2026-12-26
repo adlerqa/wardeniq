@@ -74,8 +74,74 @@ def feature_coverage(fid: str):
         "automated_cases": snap.get("covered_count", 0),
         "ready_threshold": threshold,
         "ready": bool(total and code_pct >= threshold),
+        # What the code coverage is built from, so the page can say so.
+        "ticket_keys": cov.feature_ticket_keys(f),
+        # Child tickets of an epic among them (from Jira): their PRs, branches and
+        # commits count too.
+        "child_keys": cov.feature_child_keys(f),
+        "epic_keys": sorted((f or {}).get("ticket_children") or {}),
+        "pr_sources": rep.get("pr_count", 0),
+        "branch_sources": sum(1 for b in rep.get("branches") or [] if b.get("status") == "done"),
+        "code_analysis": rep.get("code_analysis"),
     }
+    # Analysis still running for this feature: the numbers above are not final yet.
+    rep["in_progress"] = store.feature_running_jobs(fid, (f or {}).get("project_id"))
     return rep
+
+
+class TicketBranchesIn(BaseModel):
+    # Only what failed or was never judged; results that worked are kept.
+    only_failed: bool = False
+    # Judge everything again, even branches and commits that have not changed.
+    force: bool = False
+
+
+@router.get("/api/projects/{pid}/feature-coverage")
+def project_feature_coverage(pid: str, request: Request):
+    """Code and automation coverage for every feature in a project, for the feature tiles:
+    the same two numbers the feature page shows, without opening each feature."""
+    _require_project(request, pid)
+    out = []
+    for f in store.list_features(pid):
+        fid = f["id"]
+        try:
+            rep = store.feature_coverage_report(fid)
+            snap = store.get_automation_coverage(fid, version=f.get("version", 1)) or {}
+            thr = f.get("ready_threshold")
+            thr = int(thr) if thr is not None else 80
+            total = rep.get("total_test_cases", 0) or 0
+            code_pct = rep.get("coverage_pct", 0) or 0
+            out.append({"feature_id": fid, "total": total,
+                        "code_pct": code_pct, "covered": rep.get("covered", 0),
+                        "partial": rep.get("partial", 0),
+                        "automation_pct": snap.get("coverage_pct", 0) or 0,
+                        "automated": snap.get("covered_count", 0) or 0,
+                        "ready_threshold": thr, "ready": bool(total and code_pct >= thr),
+                        "running": bool(store.feature_running_jobs(fid, pid))})
+        except Exception as e:  # noqa: BLE001 -- one bad feature must not blank every tile
+            log.warning("[feature-coverage] %s: %s", fid, e)
+    return {"features": out}
+
+
+@router.post("/api/features/{fid}/ticket-branches")
+def scan_ticket_branches(fid: str, request: Request, body: TicketBranchesIn | None = None):
+    """Find branches named after the feature's Jira ticket(s) and judge their changes."""
+    f = store.get_feature(fid)
+    if not f:
+        raise HTTPException(404, "feature not found")
+    _require_project(request, f["project_id"])
+    keys = cov.feature_ticket_keys(f)
+    if not keys:
+        raise HTTPException(400, "this feature is not linked to a Jira ticket")
+    if not _implementation_repo_docs(f["project_id"]):
+        raise HTTPException(404, "no implementation repos in this project")
+    body = body or TicketBranchesIn()
+    jid = launch_job("ticket_branches", {"feature_id": fid, "only_failed": body.only_failed,
+                                         "force": body.force},
+                     label=f"Ticket branches — {', '.join(keys)}"
+                           f"{' (retry failed)' if body.only_failed else ''}",
+                     project_id=f["project_id"], feature_id=fid)
+    return {"job_id": jid, "ticket_keys": keys}
 
 
 def _decorate_coverage_run(r: dict) -> dict:
@@ -431,6 +497,19 @@ class CodeAnalyzeIn(BaseModel):
     # spec files already in the index keep being retrieved (and keep eating the excerpt
     # budget) until something forces a rebuild.
     force_reindex: bool = False
+    # Review only these features (e.g. the one open on the feature page). Empty → every
+    # feature in the project. The code index is shared, so only the review is per feature.
+    feature_ids: list[str] = []
+    # Only build the code index (fetch + local embeddings): no model review, no cost.
+    index_only: bool = False
+    # How many windows of code (most relevant first) the model reviews per feature;
+    # None = the server default (MINDMAP_MAX_WINDOWS), 0 = everything.
+    max_windows: int | None = Field(None, ge=0, le=1000)
+
+
+def _oid_ok(v) -> bool:
+    from bson import ObjectId
+    return ObjectId.is_valid(str(v or ""))
 
 
 @router.post("/api/code-analysis")
@@ -439,11 +518,24 @@ def code_analysis(body: CodeAnalyzeIn, request: Request):
     repos = _implementation_repo_docs(body.project_id, body.repo_ids)
     if not repos:
         raise HTTPException(404, "no implementation repos to analyze")
+    scoped = []
+    for fid in dict.fromkeys(body.feature_ids or []):
+        f = store.get_feature(fid) if _oid_ok(fid) else None
+        if not f or f.get("project_id") != body.project_id:
+            raise HTTPException(400, f"feature {fid} is not in this project")
+        scoped.append(f)
+    label = f"Mind Map — {len(repos)} repo(s)"
+    if scoped:
+        label += " · " + ", ".join(f.get("name") or f["id"] for f in scoped)[:120]
     jid = launch_job("codeanalysis", {"project_id": body.project_id, "repo_ids": body.repo_ids,
                                       "branches": body.branches, "branch": body.branch.strip(),
-                                      "force_reindex": body.force_reindex},
-                     label=f"Mind Map — {len(repos)} repo(s)",
-                     project_id=body.project_id)
+                                      "force_reindex": body.force_reindex,
+                                      "feature_ids": [f["id"] for f in scoped],
+                                      "index_only": body.index_only,
+                                      "max_windows": body.max_windows},
+                     label=("Code index — " + label.split(" — ", 1)[1]) if body.index_only else label,
+                     project_id=body.project_id,
+                     feature_id=scoped[0]["id"] if len(scoped) == 1 else None)
     return {"job_id": jid}
 
 
@@ -462,7 +554,19 @@ def project_mindmap(pid: str):
         counts = {"covered": 0, "partial": 0, "uncovered": 0}
         for c in cases:
             counts[c.get("status", "uncovered")] = counts.get(c.get("status", "uncovered"), 0) + 1
+        # Coverage from every source (PRs, ticket branches, merged commits on main and this
+        # review), the same number the feature page shows, so the map isn't read as 0%
+        # when only the code review hasn't run.
+        try:
+            rep = store.feature_coverage_report(f["id"])
+            combined = {"pct": rep.get("coverage_pct", 0), "covered": rep.get("covered", 0),
+                        "partial": rep.get("partial", 0), "total": rep.get("total_test_cases", 0),
+                        "prs": rep.get("pr_count", 0),
+                        "branches": sum(1 for b in rep.get("branches") or [] if b.get("status") == "done")}
+        except Exception:  # noqa: BLE001
+            combined = None
         out.append({"feature": f["name"], "feature_id": f["id"], "version": f.get("version", 1),
+                    "combined": combined,
                     "case_count": f.get("case_count", len(cases)), "counts": counts,
                     "cases": cases, "repos": (cc or {}).get("repos", []),
                     "reviewed_files": (cc or {}).get("result", {}).get("reviewed_files", []),
@@ -484,8 +588,22 @@ def project_mindmap(pid: str):
             "features_mapped": r.get("features_mapped", 0),
             "per_repo": r.get("per_repo", []),
             "errors": r.get("errors", []),
+            "error": last_job.get("error"),
+            "index_only": bool(r.get("index_only")),
         }
-    return {"project_id": pid, "features": out, "last_analysis": last_analysis}
+    return {"project_id": pid, "features": out, "last_analysis": last_analysis,
+            "code_index": _code_index_summary(pid)}
+
+
+def _code_index_summary(pid):
+    """How much of the project's code is indexed (what new features are reviewed against)."""
+    index = [store.get_code_index(str(r["_id"])) for r in _implementation_repo_docs(pid)]
+    index = [i for i in index if i]
+    return {"chunks": sum(int(i.get("count") or 0) for i in index),
+            "files": sum(int(i.get("impl_files") or 0) for i in index),
+            "updated_at": max((i.get("updated_at") or 0) for i in index) if index else None,
+            # Built under older rules or the old 400-file limit: the next run rebuilds it.
+            "outdated": any(i.get("rules") != cov.INDEX_RULES_FINGERPRINT for i in index)}
 
 
 class AnalyzeIn(BaseModel):

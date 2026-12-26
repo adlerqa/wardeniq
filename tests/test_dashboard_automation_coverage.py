@@ -194,3 +194,26 @@ class TestDashboardAutomationPct:
         result = s.dashboard()
         assert result["coverage"]["automated_cases"] == 0
         assert result["coverage"]["automation_pct"] == 0
+
+
+def test_dashboard_counts_branch_and_mind_map_coverage_like_the_feature_page():
+    """The Dashboard's code coverage uses every source the feature page uses."""
+    from store.dashboard import DashboardMixin
+
+    class Coll:
+        def __init__(self, docs):
+            self.docs = docs
+
+        def find(self, *a, **k):
+            return list(self.docs)
+
+    class S(DashboardMixin):
+        coverage = Coll([{"covered": [{"test_case_id": "pr", "status": "covered"}]}])
+        branch_cov = Coll([{"covered": [{"test_case_id": "br", "status": "covered"},
+                                        {"test_case_id": "bp", "status": "partial"}]}])
+        code_cov = Coll([{"result": {"cases": [{"test_case_id": "mm", "status": "covered"},
+                                               {"test_case_id": "mu", "status": "uncovered"}]}}])
+        automation_coverage = Coll([])
+
+    covered, partial, dev = S()._coverage_sets()
+    assert covered == {"pr", "br", "mm"} and partial == {"bp"}

@@ -901,6 +901,103 @@ async function loadViewRuntime(v) {
   }
 }
 
+// ---- Addresses for every screen ---------------------------------------------
+// Each screen has its own address, so a project or feature can be bookmarked, shared,
+// opened in a new tab, and the browser's Back/Forward buttons work:
+//   #/features/<feature id>            a feature
+//   #/projects/<project id>/features   a project's features
+//   #/projects/<project id>            a project's settings (repos, keys)
+//   #/<view>                           any other screen, e.g. #/usage
+// Old addresses like #features still open.
+let _applyingRoute = false;
+// A feature's own tools, opened from its page: #/features/<id>/<slug>.
+const FEATURE_TOOL_SLUGS = { validator: "validator", testplan: "test-plan", gap: "gap-analysis", cases: "cases" };
+// The test case library is also a screen of its own (sidebar); it is a feature's screen
+// only when opened from that feature (openFeatureTestCases sets this).
+let casesScopedFeature = null;
+const FEATURE_TOOL_VIEWS = Object.fromEntries(Object.entries(FEATURE_TOOL_SLUGS).map(([v, sl]) => [sl, v]));
+function routeHash() {
+  const v = currentViewName || "dashboard";
+  if (FEATURE_TOOL_SLUGS[v] && currentFeature && (v !== "cases" || casesScopedFeature === currentFeature))
+    return `#/features/${encodeURIComponent(currentFeature)}/${FEATURE_TOOL_SLUGS[v]}`;
+  if (v === "features") {
+    if (currentFeature) return `#/features/${encodeURIComponent(currentFeature)}`;
+    if (currentProject) return `#/projects/${encodeURIComponent(currentProject)}/features`;
+  }
+  const detail = document.getElementById("project-detail-page");
+  if (v === "projects" && currentProject && detail && !detail.hidden)
+    return `#/projects/${encodeURIComponent(currentProject)}`;
+  return `#/${v}`;
+}
+// Record the current screen in the address bar: a new history entry when it changed,
+// so Back returns to the previous screen. Quiet while a Back/Forward is being applied.
+function syncRoute() {
+  if (_applyingRoute) return;
+  // The address bar is a convenience: a failure here must never break navigation.
+  try {
+    const h = routeHash();
+    if (location.hash === h) return;
+    history.pushState(null, "", h);
+  } catch (e) {}
+}
+function parseRoute(hash) {
+  const parts = String(hash || "")
+    .replace(/^#\/?/, "")
+    .split("/")
+    .filter(Boolean)
+    .map((x) => decodeURIComponent(x));
+  if (!parts.length) return null;
+  if (parts[0] === "features" && parts[1] && FEATURE_TOOL_VIEWS[parts[2]])
+    return { view: FEATURE_TOOL_VIEWS[parts[2]], feature: parts[1] };
+  if (parts[0] === "features" && parts[1]) return { view: "features", feature: parts[1] };
+  if (parts[0] === "projects" && parts[1] && parts[2] === "features")
+    return { view: "features", project: parts[1] };
+  if (parts[0] === "projects" && parts[1]) return { view: "projects", project: parts[1] };
+  return { view: parts[0] };
+}
+async function applyRoute(r) {
+  _applyingRoute = true;
+  try {
+    if (r.feature && r.view === "cases") {
+      await loadViewRuntime("cases");
+      let pid = null;
+      try {
+        pid = (await api("/api/features/" + r.feature)).project_id;
+      } catch (e) {}
+      await window.openFeatureTestCases(r.feature, pid);
+    } else if (r.feature && r.view !== "features") {
+      // A feature's tool (validator, test plan, gap analysis) opened from a link: the
+      // feature and its project become current first, then the tool opens for it.
+      currentFeature = r.feature;
+      try {
+        const f = await api("/api/features/" + r.feature);
+        if (f && f.project_id) currentProject = f.project_id;
+      } catch (e) {}
+      await navigateTo(r.view);
+    } else if (r.feature) {
+      currentFeature = r.feature;
+      await navigateTo("features");
+    } else if (r.view === "features" && r.project) {
+      await loadViewRuntime("features");
+      await window.openProjectFeatures(r.project);
+    } else if (r.view === "projects" && r.project) {
+      if (await navigateTo("projects")) await window.openProjectSettings(r.project);
+    } else {
+      await navigateTo(TITLES[r.view] !== undefined || r.view === "jobs" ? r.view : "dashboard");
+    }
+  } finally {
+    _applyingRoute = false;
+  }
+  try {
+    history.replaceState(null, "", routeHash());
+  } catch (e) {}
+}
+if (typeof window.addEventListener === "function")
+  window.addEventListener("popstate", () => {
+    const r = parseRoute(location.hash);
+    if (r) applyRoute(r);
+  });
+
 let navigationSequence = 0;
 async function navigateTo(v) {
   const sequence = ++navigationSequence;
@@ -957,9 +1054,7 @@ async function navigateTo(v) {
     setTimeout(enforceViewerReadOnly, 400);
   } catch (e) {}
   // Remember where the user is so a refresh restores it instead of jumping to Dashboard.
-  try {
-    history.replaceState(null, "", "#" + v);
-  } catch (e) {}
+  syncRoute();
   try {
     localStorage.setItem(
       "wq_nav",
@@ -974,7 +1069,35 @@ async function navigateTo(v) {
 }
 document
   .querySelectorAll("nav button")
-  .forEach((b) => (b.onclick = () => navigateTo(b.dataset.view)));
+  .forEach(
+    (b) =>
+      (b.onclick = () => {
+        casesScopedFeature = null; // the sidebar opens the whole library, not a feature's
+        navigateTo(b.dataset.view);
+      }),
+  );
+// Phone layout: the sidebar is a drawer opened from the header's menu button.
+function setMobileNav(open) {
+  const shell = $("#app-shell");
+  if (!shell) return;
+  shell.classList.toggle("mobile-nav-open", !!open);
+  const btn = $("#mobile-nav-btn");
+  if (btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
+}
+if ($("#mobile-nav-btn"))
+  $("#mobile-nav-btn").onclick = () =>
+    setMobileNav(!$("#app-shell").classList.contains("mobile-nav-open"));
+if ($("#mobile-nav-backdrop"))
+  $("#mobile-nav-backdrop").onclick = () => setMobileNav(false);
+document.querySelectorAll(".sidebar nav button").forEach((b) =>
+  b.addEventListener("click", () => setMobileNav(false)),
+);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") setMobileNav(false);
+});
+if (typeof window.addEventListener === "function")
+  window.addEventListener("popstate", () => setMobileNav(false));
+
 if ($("#sidebar-toggle"))
   $("#sidebar-toggle").onclick = () => {
     $("#app-shell").classList.toggle("sidebar-collapsed");

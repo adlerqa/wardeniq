@@ -6,6 +6,7 @@ function showFeatureList() {
   currentFeature = null;
   renderBreadcrumbs();
   updateBackbar();
+  if (typeof syncRoute === "function") syncRoute();
 }
 async function loadFeatureTicketOptions() {
   const pid = $("#f-project").value || currentProject || "";
@@ -497,7 +498,9 @@ async function loadUsage() {
   const totals = $("#usage-totals");
   if (!totals) return;
   try {
-    const r = await api("/api/usage"); // global view — the table breaks it down by project
+    // Global view: the table breaks it down by project. Asks for many processes so
+    // they can be sorted (e.g. by cost) and filtered on the page.
+    const r = await api("/api/usage?recent=1000");
     const t = r.totals || {};
 
     totals.innerHTML = [
@@ -579,32 +582,14 @@ async function loadUsage() {
     } catch (e) {}
     fillUsageSelect("#usage-project-filter", "All projects", projOpts);
 
-    const rec = r.recent || [];
-    $("#usage-recent").innerHTML = rec.length
-      ? `<table><tr><th>Process</th><th>Project</th><th>Feature</th><th>Status</th><th>When</th><th>Models</th><th>Total tokens</th><th>Est. cost</th></tr>` +
-        rec
-          .map((j) => {
-            const models =
-              Object.keys(j.by_model || {})
-                .map(esc)
-                .join(", ") || "—";
-            const when = j.created_at
-              ? new Date(j.created_at * 1000).toLocaleString()
-              : "";
-            const st = esc(j.status || "");
-            const stCls =
-              j.status === "failed"
-                ? "err"
-                : j.status === "running"
-                  ? "warn"
-                  : "ok";
-            return `<tr><td>${esc(j.label || j.type || "")}</td><td>${esc(j.project_name || j.project_id || "—")}</td><td>${esc(j.feature_name || "—")}</td><td><span class="${stCls}">${st}</span></td><td class="muted" style="white-space:nowrap">${esc(when)}</td><td><span class="muted" style="font-size:11px">${models}</span></td><td>${fmtTok(j.total_tokens)}</td><td>${fmtUsd(j.cost_usd)}</td></tr>`;
-          })
-          .join("") +
-        `</table>`
-      : '<span class="muted">No processes yet.</span>';
+    _usageRows = r.recent || [];
+    const uniq = (f) => [...new Set(_usageRows.map(f).filter(Boolean))].sort();
+    fillUsageSelect("#usage-recent-project", "All projects", uniq((j) => j.project_name || j.project_id).map((v) => [v, v]));
+    fillUsageSelect("#usage-recent-type", "All processes", uniq((j) => j.type).map((v) => [v, usageTypeName(v)]));
+    fillUsageSelect("#usage-recent-model", "All models", uniq((j) => Object.keys(j.by_model || {}).join("\n")).flatMap((v) => v.split("\n")).filter((v, i, a) => a.indexOf(v) === i).sort().map((v) => [v, v]));
+    fillUsageSelect("#usage-recent-status", "All statuses", uniq((j) => j.status).map((v) => [v, v]));
+    renderUsageRecent();
     // re-apply any active filters after re-render
-    filterUsageTable("#usage-recent-search", "usage-recent");
     filterUsageTable("#usage-model-filter", "usage-by-model");
     filterUsageTable("#usage-project-filter", "usage-by-project");
     loadPricingEditor(); // refresh the editable price table (defaults + overrides)
@@ -734,9 +719,133 @@ function filterUsageTable(ctrlSel, containerId) {
       !q || tr.textContent.toLowerCase().includes(q) ? "" : "none";
   });
 }
-if ($("#usage-recent-search"))
-  $("#usage-recent-search").oninput = () =>
-    filterUsageTable("#usage-recent-search", "usage-recent");
+// ---- Processes table: sort + filter on the page ----------------------------
+let _usageRows = [];
+let _usageSort = { key: "when", dir: "desc" };
+const USAGE_TYPE_NAMES = {
+  generate: "Test generation",
+  ingest: "Feature ingest",
+  pr_coverage: "PR coverage",
+  code_coverage: "Analyse changes",
+  codeanalysis: "Code analysis (Mind Map)",
+  analyze: "Analyse commits",
+  ticket_branches: "Ticket branches",
+  test_repo_scan: "Test repo scan",
+  test_import: "Test import",
+  develop: "Develop",
+  reembed: "Re-embed",
+};
+function usageTypeName(t) {
+  return USAGE_TYPE_NAMES[t] || t;
+}
+function usageSortValue(j, key) {
+  if (key === "cost") return j.cost_usd == null ? -1 : j.cost_usd;
+  if (key === "tokens") return j.total_tokens || 0;
+  if (key === "when") return j.created_at || 0;
+  if (key === "process") return (j.label || j.type || "").toLowerCase();
+  if (key === "project") return (j.project_name || j.project_id || "").toLowerCase();
+  if (key === "feature") return (j.feature_name || "").toLowerCase();
+  if (key === "status") return j.status || "";
+  if (key === "models") return Object.keys(j.by_model || {}).join(",");
+  return "";
+}
+function usageFilteredRows() {
+  const v = (sel) => (($(sel) || {}).value || "").trim();
+  const q = v("#usage-recent-search").toLowerCase();
+  const project = v("#usage-recent-project");
+  const type = v("#usage-recent-type");
+  const model = v("#usage-recent-model");
+  const status = v("#usage-recent-status");
+  const paid = !!($("#usage-recent-paid") || {}).checked;
+  return _usageRows.filter((j) => {
+    if (project && (j.project_name || j.project_id) !== project) return false;
+    if (type && j.type !== type) return false;
+    if (model && !(j.by_model || {})[model]) return false;
+    if (status && j.status !== status) return false;
+    if (paid && !(j.cost_usd > 0)) return false;
+    if (q) {
+      const hay = [j.label, j.type, usageTypeName(j.type), j.project_name, j.feature_name, j.status, Object.keys(j.by_model || {}).join(" ")]
+        .join(" ")
+        .toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+function renderUsageRecent() {
+  const box = $("#usage-recent");
+  if (!box) return;
+  const sel = $("#usage-recent-sort");
+  if (sel) {
+    const cur = `${_usageSort.key}:${_usageSort.dir}`;
+    sel.value = [...sel.options].some((o) => o.value === cur) ? cur : "";
+  }
+  const rows = usageFilteredRows();
+  const { key, dir } = _usageSort;
+  const sign = dir === "asc" ? 1 : -1;
+  rows.sort((a, b) => {
+    const x = usageSortValue(a, key);
+    const y = usageSortValue(b, key);
+    if (x < y) return -sign;
+    if (x > y) return sign;
+    return (b.created_at || 0) - (a.created_at || 0);
+  });
+  const cost = rows.reduce((t, j) => t + (j.cost_usd || 0), 0);
+  const tokens = rows.reduce((t, j) => t + (j.total_tokens || 0), 0);
+  const sum = $("#usage-recent-summary");
+  if (sum)
+    sum.textContent = _usageRows.length
+      ? `${rows.length === _usageRows.length ? `${rows.length} processes` : `${rows.length} of ${_usageRows.length} processes`} · ${fmtTok(tokens)} tokens · ${fmtUsd(cost)}`
+      : "";
+  if (!_usageRows.length) {
+    box.innerHTML = '<span class="muted">No processes yet.</span>';
+    return;
+  }
+  if (!rows.length) {
+    box.innerHTML = '<span class="muted">No processes match these filters.</span>';
+    return;
+  }
+  const th = (k, label, firstDir) => {
+    const active = key === k;
+    const aria = active ? (dir === "asc" ? "ascending" : "descending") : "none";
+    const arrow = active ? (dir === "asc" ? " ▲" : " ▼") : "";
+    return `<th aria-sort="${aria}"><button type="button" class="usage-sort${active ? " active" : ""}" data-sort="${k}" data-first="${firstDir}">${label}${arrow}</button></th>`;
+  };
+  box.innerHTML =
+    `<table><tr>${th("process", "Process", "asc")}${th("project", "Project", "asc")}${th("feature", "Feature", "asc")}${th("status", "Status", "asc")}${th("when", "When", "desc")}${th("models", "Models", "asc")}${th("tokens", "Total tokens", "desc")}${th("cost", "Est. cost", "desc")}</tr>` +
+    rows
+      .map((j) => {
+        const models =
+          Object.keys(j.by_model || {})
+            .map(esc)
+            .join(", ") || "—";
+        const when = j.created_at ? new Date(j.created_at * 1000).toLocaleString() : "";
+        const stCls = j.status === "failed" ? "err" : j.status === "running" ? "warn" : "ok";
+        return `<tr><td>${esc(j.label || j.type || "")}</td><td>${esc(j.project_name || j.project_id || "—")}</td><td>${esc(j.feature_name || "—")}</td><td><span class="${stCls}">${esc(j.status || "")}</span></td><td class="muted" style="white-space:nowrap">${esc(when)}</td><td><span class="muted" style="font-size:11px">${models}</span></td><td>${fmtTok(j.total_tokens)}</td><td>${fmtUsd(j.cost_usd)}</td></tr>`;
+      })
+      .join("") +
+    `</table>`;
+  box.querySelectorAll("button.usage-sort").forEach((b) => {
+    b.onclick = () => {
+      const k = b.dataset.sort;
+      _usageSort =
+        _usageSort.key === k
+          ? { key: k, dir: _usageSort.dir === "asc" ? "desc" : "asc" }
+          : { key: k, dir: b.dataset.first || "desc" };
+      renderUsageRecent();
+    };
+  });
+}
+if ($("#usage-recent-search")) $("#usage-recent-search").oninput = renderUsageRecent;
+if ($("#usage-recent-sort"))
+  $("#usage-recent-sort").onchange = (e) => {
+    const [k, d] = (e.target.value || "when:desc").split(":");
+    _usageSort = { key: k, dir: d };
+    renderUsageRecent();
+  };
+["#usage-recent-project", "#usage-recent-type", "#usage-recent-model", "#usage-recent-status", "#usage-recent-paid"].forEach((sel) => {
+  if ($(sel)) $(sel).onchange = renderUsageRecent;
+});
 if ($("#usage-model-filter"))
   $("#usage-model-filter").onchange = () =>
     filterUsageTable("#usage-model-filter", "usage-by-model");
@@ -904,6 +1013,7 @@ function renderGenRun(j) {
   coverage.hidden = !coverageShown;
   if (coverageShown) coverage.innerHTML = ticketCoverageHtml(res.tickets);
   $("#fc-open").hidden = running || failed;
+  if ($("#fc-retry")) $("#fc-retry").hidden = !failed;
   $("#fc-again").hidden = running;
   $("#fc-again").textContent = failed ? "Back to the form" : "Start another feature";
 }
@@ -920,6 +1030,11 @@ function showGenRun(fid) {
     } else showFeatureCreate();
   };
 }
+// Re-runs a failed generation job for the same feature (no second feature is created).
+async function retryGenJob(jobId) {
+  const r = await api(`/api/jobs/${jobId}/retry`, { method: "POST" });
+  return r.job_id;
+}
 function watchGen(jobId, fid) {
   if (!jobId) {
     $("#f-go").disabled = false;
@@ -927,6 +1042,17 @@ function watchGen(jobId, fid) {
     return;
   }
   showGenRun(fid);
+  if ($("#fc-retry"))
+    $("#fc-retry").onclick = async () => {
+      $("#fc-retry").disabled = true;
+      try {
+        watchGen(await retryGenJob(jobId), fid);
+      } catch (e) {
+        toast(e.message || "Retry failed", true);
+      } finally {
+        $("#fc-retry").disabled = false;
+      }
+    };
   watchJob(jobId, (j) => {
     const res = j.result || {};
     renderJobLog("#f-log", j);
@@ -944,6 +1070,23 @@ function watchGen(jobId, fid) {
         );
     }
   });
+}
+// The feature page's banner for a failed generation, with Retry for the same feature.
+function showGenFailed(jobId, fid, error) {
+  const banner = $("#d-genbanner");
+  if (!banner) return;
+  banner.innerHTML = `<div class="gen-banner err"><span>Generation failed: ${esc(error || "unknown error")}</span> <button class="ghost needs-editor" type="button" id="d-gen-retry">Retry</button></div>`;
+  const retry = $("#d-gen-retry");
+  if (retry)
+    retry.onclick = async () => {
+      retry.disabled = true;
+      try {
+        watchFeatureGen(await retryGenJob(jobId), fid);
+      } catch (e) {
+        retry.disabled = false;
+        toast(e.message || "Retry failed", true);
+      }
+    };
 }
 // Shows a live loader inside the feature detail while a generation job runs, so the
 // user isn't left staring at the old/carried cases wondering if anything happened.
@@ -964,7 +1107,7 @@ function watchFeatureGen(jobId, fid) {
         cap.textContent = `${esc(j.stage || "Generating test cases…")} · ${res.cases_new || 0} new · ${res.cases_reused || 0} reused so far`;
     } else if (j.status === "failed") {
       GEN_WATCHING.delete(jobId);
-      banner.innerHTML = `<div class="gen-banner err"><span>Generation failed: ${esc(j.error || "unknown error")}</span></div>`;
+      showGenFailed(jobId, fid, j.error);
     } else {
       GEN_WATCHING.delete(jobId);
       banner.innerHTML = "";
@@ -1008,15 +1151,47 @@ async function loadFeatures() {
     </div>
     <div class="entity-name">${esc(f.name)}</div>
     <div class="entity-meta">Version ${f.version || 1} · ${f.case_count} test case${f.case_count === 1 ? "" : "s"}${f.key ? ` · ${esc(f.key)}` : ""}</div>
+    <div class="feat-cov" data-feat-cov="${f.id}" aria-busy="true"></div>
     <div class="entity-foot"><span>Open workspace</span><span class="entity-arrow">›</span></div>
   </div>`,
         )
         .join("") ||
       `<div class="empty-state"><div class="empty-state-icon">+</div><h3>No features yet</h3><p>Create your first feature to continue.</p><button class="go" onclick="showFeatureCreate()">Create feature</button></div>`;
+    if (r.features.length) loadFeatureTileCoverage(currentProject || r.features[0].project_id);
   } catch (e) {
     $("#feat-list").innerHTML =
       `<div class="empty-state"><div class="empty-state-icon">!</div><h3>Couldn't load features</h3><p>${esc(e.message)}</p><button class="ghost" onclick="loadFeatures()">Retry</button></div>`;
   }
+}
+// Code and automation coverage on each feature tile, loaded after the tiles so the list
+// shows at once. The same numbers as the feature page's coverage card.
+async function loadFeatureTileCoverage(pid) {
+  if (!pid) return;
+  let r;
+  try {
+    r = await api(`/api/projects/${pid}/feature-coverage`);
+  } catch (e) {
+    document.querySelectorAll("[data-feat-cov]").forEach((el) => {
+      el.innerHTML = "";
+      el.removeAttribute("aria-busy");
+    });
+    return;
+  }
+  const bar = (label, pct, cls, title) =>
+    `<div class="feat-cov-row" title="${esc(title)}"><span class="feat-cov-l">${label}</span><span class="feat-cov-track"><i class="${cls}" style="width:${Math.max(0, Math.min(100, pct))}%"></i></span><b>${pct}%</b></div>`;
+  (r.features || []).forEach((c) => {
+    const el = document.querySelector(`[data-feat-cov="${c.feature_id}"]`);
+    if (!el) return;
+    el.removeAttribute("aria-busy");
+    if (!c.total) {
+      el.innerHTML = '<span class="muted feat-cov-none">No test cases yet</span>';
+      return;
+    }
+    el.innerHTML =
+      bar("Code", c.code_pct, "code", `Code coverage: ${c.covered} of ${c.total} cases implemented${c.partial ? `, ${c.partial} partly` : ""}`) +
+      bar("Tests", c.automation_pct, "auto", `Automation test coverage: ${c.automated} of ${c.total} cases have a dev-written test`) +
+      `<div class="feat-cov-foot">${c.running ? '<span class="feat-cov-running">analysis running</span>' : c.ready ? `<span class="feat-cov-ready">ready for manual QA</span>` : `<span class="muted">target ${c.ready_threshold}% code coverage</span>`}</div>`;
+  });
 }
 window.toggleFeatureMenu = (fid) => {
   document.querySelectorAll("[data-feature-card]").forEach((card) => {
@@ -1096,6 +1271,23 @@ window.showAndScrollToTestCases = () => {
     el.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 };
+// The Jira ticket(s) the feature was created from, shown under its name.
+function renderTickets(f) {
+  const box = $("#d-tickets");
+  if (!box) return;
+  const links = (f && f.jira_links) || [];
+  box.innerHTML = links.length
+    ? `<span class="muted">Jira ${links.length === 1 ? "ticket" : "tickets"}:</span> ` +
+      links
+        .map((l) =>
+          l.url
+            ? `<a class="ticket-chip" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.key)}</a>`
+            : `<span class="ticket-chip">${esc(l.key)}</span>`,
+        )
+        .join(" ")
+    : "";
+  box.hidden = !links.length;
+}
 function renderMatchKey(f) {
   const box = $("#d-match-key");
   if (!box) return;
@@ -1133,10 +1325,13 @@ window.saveFeatureMatchKey = async () => {
     toast(e.message || "failed", true);
   }
 };
+window.openFeatureTestCases = (fid, pid) => openFeatureTestCases(fid, pid);
 window.openFeature = async (fid) => {
   try {
     const f = await api("/api/features/" + fid);
     currentFeature = fid;
+    // Opened from a link: the feature's own project becomes the current one.
+    if (f.project_id) currentProject = f.project_id;
     currentFeatureData = f;
     currentFeatureCases = f.test_cases || [];
     if ($("#d-genbanner")) $("#d-genbanner").innerHTML = "";
@@ -1144,6 +1339,11 @@ window.openFeature = async (fid) => {
     $("#feature-create-page").hidden = true;
     $("#detail-card").hidden = false;
     $("#d-name").textContent = f.name;
+    renderTickets(f);
+    // A failed or still-running generation for this feature: show it, with Retry if failed.
+    const lg = f.last_generation;
+    if (lg && lg.status === "running") watchFeatureGen(lg.id, fid);
+    else if (lg && lg.status === "failed") showGenFailed(lg.id, fid, lg.error);
     renderMatchKey(f);
     const featureMeta = `Version ${f.version || 1}${f.key ? ` · ${esc(f.key)}` : ""} · ${f.test_cases.length} test case${f.test_cases.length === 1 ? "" : "s"}`;
     $("#d-meta").innerHTML = "";
@@ -1345,6 +1545,7 @@ window.openFeature = async (fid) => {
     loadCoverage(fid);
     window.scrollTo({ top: 0, behavior: "smooth" });
     renderBreadcrumbs();
+    if (typeof syncRoute === "function") syncRoute();
     updateBackbar();
     attachRunningGenWatcher(fid); // show the live loader if generation is still running
   } catch (e) {
@@ -1352,6 +1553,8 @@ window.openFeature = async (fid) => {
   }
 };
 async function openFeatureTestCases(fid, pid) {
+  currentFeature = fid;
+  casesScopedFeature = fid;
   if (!(await navigateTo("cases"))) return;
   await initCases();
   $("#tc-proj").value = pid || currentProject || "";
@@ -1700,14 +1903,56 @@ function caseCard(c) {
     <div class="testcase-detail" data-case-detail="${c.id}"></div>
   </div>`;
 }
+// While analysis jobs for the open feature are still running, the coverage card
+// says so and re-checks every few seconds; it shows the final numbers once they end.
+let _covPollTimer = null;
+function coverageRunningHtml(jobs) {
+  const items = jobs
+    .slice(0, 6)
+    .map((j) => {
+      const pct = j.progress != null && j.progress > 0 && j.progress < 100 ? ` · ${Math.round(j.progress)}%` : "";
+      const stage = j.stage && j.stage !== "starting" ? ` — ${esc(j.stage)}` : "";
+      return `<li>${esc(j.label || j.type || "analysis")}<span class="muted">${stage}${pct}</span></li>`;
+    })
+    .join("");
+  const more = jobs.length > 6 ? `<li class="muted">and ${jobs.length - 6} more</li>` : "";
+  return `<div class="cov-running" role="status" aria-live="polite">
+    <div class="cov-running-head"><span class="cov-spinner" aria-hidden="true"></span>
+      <b>Analysis still running</b><span class="muted">— the numbers below are not final and will update when ${jobs.length === 1 ? "it finishes" : `these ${jobs.length} jobs finish`}.</span></div>
+    <ul>${items}${more}</ul>
+  </div>`;
+}
 async function loadCoverage(fid) {
-  $("#d-coverage").innerHTML = "";
+  if (_covPollTimer) {
+    clearTimeout(_covPollTimer);
+    _covPollTimer = null;
+  }
   try {
     const r = await api(`/api/features/${fid}/coverage`);
+    // The user may have opened another feature while this was loading.
+    if (typeof currentFeature !== "undefined" && currentFeature && currentFeature !== fid) return;
     const s = r.summary;
-    if (!s) return;
+    if (!s) {
+      $("#d-coverage").innerHTML = "";
+      return;
+    }
+    const running = r.in_progress || [];
+    if (running.length) {
+      const poll = () => {
+        if (!document.getElementById("d-coverage") || (typeof currentFeature !== "undefined" && currentFeature !== fid)) return;
+        // Don't redraw the card under someone typing a new readiness target.
+        if (document.activeElement && document.activeElement.id === "fc-threshold") {
+          _covPollTimer = setTimeout(poll, 6000);
+          return;
+        }
+        loadCoverage(fid);
+      };
+      _covPollTimer = setTimeout(poll, 6000);
+    }
     const thr = s.ready_threshold != null ? s.ready_threshold : 80;
-    const banner = s.ready
+    const banner = running.length
+      ? `<div style="margin-top:10px;color:var(--muted,#94a3b8);font-size:12.5px">QA readiness is decided once the analysis finishes.</div>`
+      : s.ready
       ? `<div style="margin-top:10px;color:#34d399;font-weight:600;font-size:13px">✓ Minimum code-coverage target reached (${s.code_pct}% ≥ ${thr}%) — ready for manual QA.</div>`
       : `<div style="margin-top:10px;color:#f6a623;font-size:12.5px">Not ready for manual QA — code coverage ${s.code_pct}% is below the ${thr}% target for this feature.</div>`;
     const strategy = `<div style="margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--muted,#94a3b8)">
@@ -1719,18 +1964,168 @@ async function loadCoverage(fid) {
     </div>`;
     $("#d-coverage").innerHTML =
       `<div style="margin-top:14px;border:1px solid var(--line,#1e293b);border-radius:12px;padding:14px 16px;background:var(--panel,#0d1728)">
-      <div style="font-size:13px;font-weight:600">Coverage <span style="font-weight:400;color:var(--muted,#94a3b8)">— aggregated across all PRs linked to this feature</span></div>
-      <div style="font-size:12px;color:var(--muted,#94a3b8);margin:2px 0 10px">A test case counts as covered once ANY linked PR implements it (no single repo need cover everything).</div>
-      <div class="dash-gauge"><div class="top"><span>Code coverage (cases implemented by PRs)</span><b>${s.code_pct}%</b></div><div class="track"><div class="fill code" style="width:${s.code_pct}%"></div></div></div>
+      <div style="font-size:13px;font-weight:600">Coverage <span style="font-weight:400;color:var(--muted,#94a3b8)">— from linked PRs, branches named after the Jira ticket, and the code on main</span></div>
+      <div style="font-size:12px;color:var(--muted,#94a3b8);margin:2px 0 10px">A test case counts as covered once ANY of these sources implements it (no single repo need cover everything).</div>
+      ${running.length ? coverageRunningHtml(running) : ""}
+      ${coverageSources(fid, r)}
+      <div class="${running.length ? "cov-provisional" : ""}">
+      <div class="dash-gauge"><div class="top"><span>Code coverage (cases implemented)</span><b>${s.code_pct}%</b></div><div class="track"><div class="fill code" style="width:${s.code_pct}%"></div></div></div>
       <div class="dash-gauge"><div class="top"><span>Automation Test Coverage (dev-written tests)</span><b>${s.automation_pct}%</b></div><div class="track"><div class="fill auto" style="width:${s.automation_pct}%"></div></div></div>
       <div class="dash-cov-note">${s.covered_cases} covered${s.partial_cases ? ` · ${s.partial_cases} partial (not counted)` : ""} · ${s.automated_cases} automated of ${s.total_cases} cases</div>
+      </div>
       ${banner}
       ${strategy}
     </div>`;
   } catch (e) {
-    /* non-fatal: coverage card just stays empty */
+    // Say so instead of silently dropping the card: an empty space reads as "no coverage".
+    console.error("coverage card", e);
+    const box = $("#d-coverage");
+    if (box)
+      box.innerHTML = `<div class="cov-error" style="margin-top:14px">Coverage could not be shown: ${esc(e.message || String(e))}</div>`;
   }
 }
+// A source whose model calls failed shows the reason: its numbers are not a real result.
+function covError(b) {
+  return b && b.error
+    ? ` <span class="cov-error" title="${esc(b.error)}">not judged: the model could not be reached — ${esc(b.error.replace(/^one or more verify batches failed:?\s*/, "").slice(0, 160))}</span>`
+    : "";
+}
+// Where the code coverage comes from, with a way to refresh each source.
+function coverageSources(fid, r) {
+  const s = r.summary || {};
+  const keys = s.ticket_keys || [];
+  const keyText = keys.map(esc).join(", ");
+  const row = (label, body, action) =>
+    `<div class="cov-source"><span class="cov-source-label">${label}</span><span class="cov-source-body">${body}</span>${action || ""}</div>`;
+  const kids = s.child_keys || [];
+  const epics = s.epic_keys || [];
+  // What the commit and branch checks look for: the ticket, plus an epic's child tickets.
+  const scopeText = kids.length ? `${keyText} or its ${kids.length} child ticket${kids.length === 1 ? "" : "s"}` : keyText;
+  const kidsRow = epics.length
+    ? row(
+        `Child tickets of ${epics.map(esc).join(", ")}`,
+        kids.length
+          ? `<span class="cov-kids">${kids.map((k) => `<span class="ticket-chip">${esc(k)}</span>`).join(" ")}</span> <span class="muted">— their PRs, branches and commits count toward this feature</span>`
+          : `<span class="muted">this epic has no child tickets in Jira</span>`,
+      )
+    : "";
+  const prs = row(
+    "Linked PRs",
+    s.pr_sources
+      ? `${s.pr_sources} PR${s.pr_sources === 1 ? "" : "s"}`
+      : `none yet${keys.length ? ` — PRs with ${scopeText} in the title, description or branch name link here` : " — set a PR match tag to link PRs"}`,
+  );
+  const allBranches = r.branches || [];
+  const branches = allBranches.filter((b) => b.kind !== "default");
+  const merged = allBranches.filter((b) => b.kind === "default");
+  const mergedBody = !keys.length
+    ? "not linked to a Jira ticket"
+    : merged.length
+      ? merged
+          .map((b) => {
+            const name = b.url
+              ? `<a href="${esc(b.url)}" target="_blank" rel="noopener noreferrer">${esc(b.branch)}</a>`
+              : esc(b.branch);
+            if (b.status === "none") return `${name} <span class="muted">(no commits naming ${scopeText} in the last 90 days)</span>`;
+            if (b.status === "failed") return `${name} <span class="muted">(failed: ${esc(b.error || "")})</span>`;
+            return `${name} <span class="muted">(${b.ticket_commits} ${kids.length ? "ticket" : keyText} commit${b.ticket_commits === 1 ? "" : "s"} · ${b.covered_count} covered${b.partial_count ? ` · ${b.partial_count} partial` : ""})</span>${covError(b)}`;
+          })
+          .join(" ")
+      : "not checked yet";
+  const branchBody = !keys.length
+    ? "not linked to a Jira ticket"
+    : branches.length
+      ? branches
+          .map((b) => {
+            const name = b.url
+              ? `<a href="${esc(b.url)}" target="_blank" rel="noopener noreferrer">${esc(b.branch)}</a>`
+              : esc(b.branch);
+            const state =
+              b.status === "merged"
+                ? "merged, nothing left to merge"
+                : b.status === "failed"
+                  ? `failed: ${esc(b.error || "")}`
+                  : `${b.ahead_by} commit${b.ahead_by === 1 ? "" : "s"} ahead · ${b.ticket_commits ? `${b.ticket_commits} ${esc(b.ticket_key || "")} commit${b.ticket_commits === 1 ? "" : "s"} judged` : "all its commits judged"} · ${b.covered_count} covered${b.partial_count ? ` · ${b.partial_count} partial` : ""}`;
+            return `<span class="cov-branch">${name} <span class="muted">(${state})</span>${b.status === "done" ? covError(b) : ""}</span>`;
+          })
+          .join(" ")
+      : `not checked yet`;
+  // Sources whose model calls failed (or that failed outright) can be redone on their own.
+  const failedCount = allBranches.filter((b) => b.status === "failed" || b.error).length;
+  const retryBtn = keys.length && failedCount
+    ? `<button class="ghost needs-editor" type="button" id="cov-retry-btn" onclick="retryFailedTicketBranches('${fid}')" title="Judges again only what failed; results that worked are kept">Retry ${failedCount} failed</button>`
+    : "";
+  const branchBtn = keys.length
+    ? `<button class="ghost needs-editor" type="button" id="cov-branches-btn" onclick="scanTicketBranches('${fid}')" title="Reads ${keyText}'s child tickets from Jira if it is an epic, links their PRs, and checks branches and commits on main. Branches and commits already judged that have not changed are kept, not paid for again.">Check ${kids.length ? `${keyText} and child tickets` : `${keyText} branches and main`}</button>${retryBtn}`
+    : "";
+  const ca = s.code_analysis;
+  const isAdmin = typeof ME !== "undefined" && ME && ME.role === "admin";
+  const caBody = ca
+    ? `${ca.covered_count} covered${ca.partial_count ? ` · ${ca.partial_count} partial` : ""} · ${esc((ca.refs || ca.repos || []).join(", "))} · analysed ${new Date((ca.updated_at || 0) * 1000).toLocaleString()}`
+    : "not analysed yet";
+  const caBtn = isAdmin
+    ? `<button class="ghost" type="button" id="cov-main-btn" onclick="analyzeMainForCoverage('${fid}')">${ca ? "Re-analyse" : "Analyse"} code on main</button>`
+    : "";
+  return `<div class="cov-sources">${kidsRow}${prs}${row(`${keys.length ? keyText : "Ticket"} commits merged`, mergedBody, branchBtn)}${row(`Branches named ${keys.length ? (kids.length ? `${keyText} or a child ticket` : keyText) : "after the ticket"}`, branchBody)}${row("Code analysis (Mind Map)", caBody, caBtn)}<div id="cov-source-status" class="muted"></div></div>`;
+}
+function runCoverageJob(fid, btnId, start) {
+  const btn = $(btnId);
+  const status = $("#cov-source-status");
+  if (btn) btn.disabled = true;
+  start()
+    .then((r) => {
+      watchJob(r.job_id, (j) => {
+        if (status) status.textContent = j.stage || j.status || "";
+        if (j.status === "running") return;
+        if (btn) btn.disabled = false;
+        if (j.status === "failed") toast(j.error || "Failed", true);
+        else {
+          const errs = (j.result && j.result.errors) || [];
+          if (errs.length) toast(errs[0], true);
+          else if (j.result && j.result.skipped_unchanged)
+            toast(`Done — ${j.result.skipped_unchanged} unchanged result${j.result.skipped_unchanged === 1 ? "" : "s"} kept from the last run`);
+          loadCoverage(fid);
+        }
+      });
+    })
+    .catch((e) => {
+      if (btn) btn.disabled = false;
+      toast(e.message || "Failed", true);
+    });
+}
+window.scanTicketBranches = (fid) =>
+  runCoverageJob(fid, "#cov-branches-btn", () =>
+    api(`/api/features/${fid}/ticket-branches`, { method: "POST" }),
+  );
+window.retryFailedTicketBranches = (fid) =>
+  runCoverageJob(fid, "#cov-retry-btn", () =>
+    api(`/api/features/${fid}/ticket-branches`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ only_failed: true }),
+    }),
+  );
+// From a feature's page the Mind Map reviews only that feature: the code index is shared
+// (and reused while main is unchanged), so only this feature's review is paid for.
+window.analyzeMainForCoverage = (fid) => {
+  const name = (currentFeatureData && currentFeatureData.name) || "this feature";
+  if (
+    !window.confirm(
+      `Analyse the code on main for "${name}"?\n\nThe model reads the repository's code, most relevant first, against this feature's test cases, and stops early for cases it finds covered. On a large repository this can take a while and cost several dollars. Progress and cost show on Usage & Cost while it runs.`,
+    )
+  )
+    return;
+  runCoverageJob(fid, "#cov-main-btn", () =>
+    api("/api/code-analysis", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        project_id: (currentFeatureData && currentFeatureData.project_id) || currentProject,
+        feature_ids: [fid],
+      }),
+    }),
+  );
+};
 window.saveReadyThreshold = async (fid) => {
   const el = $("#fc-threshold");
   const v = parseInt((el && el.value) || "80", 10);

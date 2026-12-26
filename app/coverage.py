@@ -213,6 +213,78 @@ def extract_keys(*texts) -> list:
     return out
 
 
+def feature_ticket_keys(feature: dict | None) -> list:
+    """The Jira keys a feature is linked to: the tickets it was generated from
+    (`jira_keys`) and its epic (`key`), upper-cased, first-seen order, no duplicates."""
+    if not feature:
+        return []
+    seen, out = set(), []
+    for k in list(feature.get("jira_keys") or []) + [feature.get("key")]:
+        k = str(k or "").strip().upper()
+        if k and k not in seen:
+            seen.add(k)
+            out.append(k)
+    return out
+
+
+def feature_child_keys(feature: dict | None) -> list:
+    """The child tickets of the feature's epic(s), as last read from Jira
+    (`ticket_children`: {epic: [keys]}), first-seen order, without the feature's own keys."""
+    if not feature:
+        return []
+    own = set(feature_ticket_keys(feature))
+    seen, out = set(), []
+    for keys in (feature.get("ticket_children") or {}).values():
+        for k in keys or []:
+            k = str(k or "").strip().upper()
+            if k and k not in seen and k not in own:
+                seen.add(k)
+                out.append(k)
+    return out
+
+
+def feature_all_ticket_keys(feature: dict | None) -> list:
+    """The feature's own Jira keys, then the child tickets of any epic among them: the keys
+    whose PRs, branches and commits count toward the feature's coverage."""
+    return feature_ticket_keys(feature) + feature_child_keys(feature)
+
+
+def refresh_ticket_children(store, feature: dict | None, jira) -> dict:
+    """Read the child tickets of the feature's epic(s) from Jira and store them on the
+    feature (`ticket_children`). Returns the mapping; on any Jira problem returns what was
+    stored before, so a Jira outage never drops children found earlier."""
+    if not feature:
+        return {}
+    before = feature.get("ticket_children") or {}
+    keys = feature_ticket_keys(feature)
+    if not keys or jira is None or not getattr(jira, "ok", lambda: False)():
+        return before
+    try:
+        children = jira.epic_children(keys)
+    except Exception as e:  # noqa: BLE001
+        log.warning("[ticket-children] could not read child tickets of %s: %s", keys, e)
+        return before
+    store.set_feature_ticket_children(feature["id"], children)
+    feature["ticket_children"] = children
+    return children
+
+
+def contains_token(text: str, token: str) -> bool:
+    """`token` appears in `text` as a whole word, case-insensitive. Brackets, colons,
+    slashes, spaces and hyphens all count as boundaries, so "FD-1368" is found in
+    "FD-1368: fix", "[FD-1368]", "fix/FD-1368-qa" and "fd-1368", but not in "FD-13680"."""
+    token = str(token or "").strip()
+    if not token:
+        return False
+    return re.search(rf"(?<![A-Za-z0-9]){re.escape(token)}(?![A-Za-z0-9])",
+                     text or "", re.IGNORECASE) is not None
+
+
+def branch_ticket_key(branch: str, keys: list):
+    """The first of `keys` that the branch name contains as a whole word, or None."""
+    return next((k for k in keys if contains_token(branch, k)), None)
+
+
 def pr_text(pr: dict, files: list) -> str:
     paths = "\n".join(f"- {f['filename']} ({f['status']})" for f in files[:40])
     return (f"PR #{pr.get('number')}: {pr.get('title','')}\n"
@@ -228,9 +300,15 @@ def map_pr_to_feature(store, jira, pr, project_id):
          a direct Epic -> map ('epic'); else resolve a ticket's parent Epic via
          Jira -> map ('ticket->epic').
       2. Manual PR match tag (Jira-independent): a feature's `match_key` present as
-         a whole word (case-insensitive) in the PR title/body -> map ('tag').
-         e.g. match_key "FINES" matches "FINES", "[FINES]" or "FINES:" but NOT
+         a whole word (case-insensitive) in the PR title, body or branch name -> map
+         ('tag'). e.g. match_key "FINES" matches "FINES", "[FINES]" or "FINES:" but NOT
          "REFINES"/"FINESSE" (guards against accidental substring matches).
+      3. Linked Jira ticket: a Jira key the feature was generated from (`jira_keys`) present
+         as a whole word in the PR title, body or branch name -> map ('ticket'). So a
+         feature made from FD-1368 picks up "FD-1368: ..." PRs and PRs from branches like
+         "FD-1368-qa" without anyone setting a match tag.
+      4. Child ticket of the feature's epic (`ticket_children`, read from Jira) present as a
+         whole word in the PR title, body or branch name -> map ('ticket->epic').
     Keyword tiers ONLY: if nothing resolves, the PR is left unmapped (a miss is preferred
     over a wrong guess). This is the coverage-grade mapping and it deliberately never
     consults embeddings; the semantic fallback lives in resolve_pr_mapping() below, which
@@ -247,7 +325,7 @@ def map_pr_to_feature(store, jira, pr, project_id):
                 fid = store.feature_by_epic(project_id, epic)
                 if fid:
                     return fid, 1.0, f"ticket:{key}->epic:{epic}"
-    haystack = f"{pr.get('title', '')} {pr.get('body', '')}"
+    haystack = f"{pr.get('title', '')} {pr.get('body', '')} {pr.get('head_ref', '')}"
     try:
         for fid, mk in store.features_with_match_key(project_id):
             tag = str(mk or "").strip()
@@ -262,6 +340,23 @@ def map_pr_to_feature(store, jira, pr, project_id):
                 re.IGNORECASE,
             ):
                 return fid, 1.0, f"tag:{tag.upper()}"
+    except Exception:  # noqa: BLE001 -- mapping must never crash PR ingest
+        pass
+    try:
+        for fid, keys in store.features_with_ticket_keys(project_id):
+            key = next((k for k in keys if contains_token(haystack, k)), None)
+            if key:
+                return fid, 1.0, f"ticket:{key}"
+    except Exception:  # noqa: BLE001 -- mapping must never crash PR ingest
+        pass
+    # 4. A child ticket of a feature's epic (stored from Jira), in the title, body or branch
+    #    name: "release/fd-1289-imports" belongs to the feature made from epic FD-1286.
+    #    Checked after the direct keys so a feature made from the child ticket itself wins.
+    try:
+        for fid, pairs in store.features_with_child_ticket_keys(project_id):
+            hit = next(((c, e) for c, e in pairs if contains_token(haystack, c)), None)
+            if hit:
+                return fid, 1.0, f"ticket:{hit[0]}->epic:{hit[1]}"
     except Exception:  # noqa: BLE001 -- mapping must never crash PR ingest
         pass
     return None, 0.0, "unmapped"
@@ -843,9 +938,12 @@ EXCERPT_PER_CHARS = int(os.getenv("MINDMAP_EXCERPT_PER_CHARS", "4000"))
 # the rest of the codebase away — so a verdict about a 20-chunk sample was reported as a
 # verdict about the repository.
 EXCERPT_MAX_CHUNKS = int(os.getenv("MINDMAP_EXCERPT_MAX_CHUNKS", "40"))
-# Safety valve only. 0 = unlimited (the default): sweep every window until the whole
-# corpus has been read, however long that takes. Set a number to bound cost.
-MAX_WINDOWS = int(os.getenv("MINDMAP_MAX_WINDOWS", "0"))
+# How many windows of code (most relevant first) the model reviews per feature. Each
+# window costs one call per batch of 10 cases, so unlimited meant several hundred Opus
+# calls per feature on a large repo (tens of dollars each). The code is ranked by
+# relevance to the feature, so the first windows hold the code that matters; cases found
+# covered drop out early. 0 = unlimited (read everything, however much it costs).
+MAX_WINDOWS = int(os.getenv("MINDMAP_MAX_WINDOWS", "16"))
 
 # Fingerprint of the rules that decide what is indexed as production code. It is stored
 # alongside a repo's code index so that CHANGING those rules invalidates the index
@@ -875,8 +973,16 @@ _INDEX_RULE_PATTERNS = (
     _TYPE_ONLY_DECL_RE.pattern,
     _COMMENT_RE.pattern,
 )
+def _max_source_files():
+    import extract
+    return extract.MAX_SOURCE_FILES
+
+
+# The file limit is part of the fingerprint: raising it must rebuild an index that was
+# cut off at the old limit.
 INDEX_RULES_FINGERPRINT = "indexrules:" + hashlib.sha256(
-    "\n".join(_INDEX_RULE_PATTERNS).encode("utf-8")).hexdigest()[:16]
+    "\n".join(_INDEX_RULE_PATTERNS + (f"max_files={_max_source_files()}",)).encode("utf-8")
+).hexdigest()[:16]
 # Output tokens reserved for the reply. ~10 verdicts of JSON needs well under 1k; the
 # old 4000 crowded out the code it was supposed to be judging.
 REVIEW_MAX_TOKENS = int(os.getenv("MINDMAP_REVIEW_MAX_TOKENS", "2000"))
@@ -989,7 +1095,8 @@ def _beat(progress, message: str):
 
 
 def review_code_coverage(llm, feature_name, requirement, cases, code_excerpts, batch_size=None,
-                         samples=1, progress=None, contract_findings=None) -> dict:
+                         samples=1, progress=None, contract_findings=None,
+                         max_windows=None) -> dict:
     """LLM external-reviewer pass: map actual code to a feature's test cases.
 
     Cases are judged in small BATCHES (so a large feature isn't crammed into one call, which
@@ -1064,8 +1171,9 @@ def review_code_coverage(llm, feature_name, requirement, cases, code_excerpts, b
     idx = citation_index(code_excerpts)
 
     windows = window_excerpts(code_excerpts, budget, EXCERPT_PER_CHARS, EXCERPT_MAX_CHUNKS)
-    if MAX_WINDOWS > 0:
-        windows = windows[:MAX_WINDOWS]
+    cap = MAX_WINDOWS if max_windows is None else int(max_windows)
+    if cap > 0:
+        windows = windows[:cap]
 
     # cid -> [merged-per-window verdict]
     collected: dict = {}
@@ -1304,8 +1412,9 @@ def verify_pr_implementation(llm, pr, prod_files, cases, batch_size=10, repo_fil
         )
         try:
             data = llm.chat_json(_PRIMPL_SYS, prompt, temperature=0.1)
-        except Exception:  # noqa: BLE001
-            errored = True
+        except Exception as e:  # noqa: BLE001
+            errored = errored or (str(e)[:300] or True)   # keep the first reason
+            log.warning("[verify-pr] batch failed: %s", str(e)[:300])
             continue
         for x in _response_list(data, "covered"):
             if isinstance(x, dict) and x.get("test_case_id") in valid and x["test_case_id"] not in seen:
@@ -1371,7 +1480,8 @@ def verify_pr_implementation(llm, pr, prod_files, cases, batch_size=10, repo_fil
     if contract_breaks:
         res["contract_breaks_considered"] = len(contract_breaks)
     if errored:
-        res["error"] = "one or more verify batches failed"
+        res["error"] = "one or more verify batches failed" + (
+            f": {errored}" if isinstance(errored, str) else "")
     return res
 
 

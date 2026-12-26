@@ -97,6 +97,26 @@ class DashboardMixin(_Base):
                     partial.add(tcid)
                 if x.get("by_dev_test"):
                     dev.add(tcid)
+        # The same sources the feature page counts, so the Dashboard and a feature's own
+        # coverage card agree: branches named after the Jira ticket (and the ticket's
+        # merged commits on main), and the Mind Map's review of the code on main.
+        branch_cov = getattr(self, "branch_cov", None)
+        code_cov = getattr(self, "code_cov", None)
+        for b in (branch_cov.find({}, {"covered": 1}) if branch_cov is not None else []):
+            for x in b.get("covered") or []:
+                tcid = x.get("test_case_id")
+                if x.get("status", "covered") == "covered":
+                    covered.add(tcid)
+                else:
+                    partial.add(tcid)
+                if x.get("by_dev_test"):
+                    dev.add(tcid)
+        for doc in (code_cov.find({}, {"result.cases": 1}) if code_cov is not None else []):
+            for x in (doc.get("result") or {}).get("cases") or []:
+                if x.get("status") == "covered":
+                    covered.add(x.get("test_case_id"))
+                elif x.get("status") == "partial":
+                    partial.add(x.get("test_case_id"))
         for doc in self.automation_coverage.find({}, {"items": 1}):
             for item in doc.get("items", []):
                 if item.get("status") == "covered" and item.get("generated_id"):

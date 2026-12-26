@@ -5,9 +5,12 @@ function clampPercent(value) {
   return Math.max(0, Math.min(100, number));
 }
 
-function dashboardMetric(label, value, icon, tone = "cyan") {
+function dashboardMetric(label, value, icon, tone = "cyan", go = "") {
+  const link = go
+    ? ` role="link" tabindex="0" data-dash-go="${esc(go)}" title="Open ${esc(label)}"`
+    : "";
   return `
-    <div class="dashboard-metric dashboard-metric-${tone}">
+    <div class="dashboard-metric dashboard-metric-${tone}"${link}>
 
       <div class="dashboard-metric-header">
 
@@ -180,19 +183,21 @@ async function loadDashboard() {
     /**
      * KPI metrics
      */
+    // Each tile opens the page that lists what it counts ("project-features"
+    // goes straight to the features when there is only one project).
     const metricsConfig = [
-      ["projects", "Projects", "cyan"],
-      ["features", "Features", "violet"],
-      ["test_cases", "Test cases", "blue"],
-      ["test_steps", "Test steps", "indigo"],
-      ["documents", "Documents", "amber"],
-      ["repos", "Repositories", "emerald"],
-      ["pull_requests", "Pull requests", "rose"],
+      ["projects", "Projects", "cyan", "projects"],
+      ["features", "Features", "violet", "project-features"],
+      ["test_cases", "Test cases", "blue", "cases"],
+      ["test_steps", "Test steps", "indigo", "steps"],
+      ["documents", "Documents", "amber", "project-features"],
+      ["repos", "Repositories", "emerald", "projects"],
+      ["pull_requests", "Pull requests", "rose", "cycles"],
     ];
 
     const metrics = metricsConfig
-      .map(([key, label, tone]) =>
-        dashboardMetric(label, c[key] ?? 0, icons[key], tone),
+      .map(([key, label, tone, go]) =>
+        dashboardMetric(label, c[key] ?? 0, icons[key], tone, go),
       )
       .join("");
 
@@ -550,4 +555,35 @@ async function loadDashboard() {
       </div>
     `;
   }
+}
+
+// Dashboard tiles: open the page behind the number.
+async function openDashboardTile(go) {
+  if (go === "project-features") {
+    let projects = [];
+    try {
+      const r = await api("/api/projects");
+      projects = (r && r.projects) || r || [];
+    } catch (e) {}
+    if (Array.isArray(projects) && projects.length === 1 && typeof applyRoute === "function") {
+      await applyRoute({ view: "features", project: projects[0].id });
+      return;
+    }
+    go = "projects";
+  }
+  if (typeof setMobileNav === "function") setMobileNav(false);
+  await navigateTo(go);
+}
+if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+  document.addEventListener("click", (e) => {
+    const t = e.target && e.target.closest && e.target.closest("[data-dash-go]");
+    if (t) openDashboardTile(t.dataset.dashGo);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    const t = e.target && e.target.closest && e.target.closest("[data-dash-go]");
+    if (!t) return;
+    e.preventDefault();
+    openDashboardTile(t.dataset.dashGo);
+  });
 }

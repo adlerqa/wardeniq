@@ -406,6 +406,15 @@ def get_feature(fid: str, request: Request):
         raise HTTPException(404, "feature not found")
     f["summary"] = _display_feature_summary(f)
     f["test_cases"] = store.get_feature_cases(fid)
+    # The Jira ticket(s) the feature came from, with links when Jira is configured, so the
+    # feature page can show them at the top rather than only inside New version.
+    base = (store.get_settings().get("jira_base_url") or "").strip().rstrip("/")
+    f["jira_links"] = [{"key": k, "url": f"{base}/browse/{k}" if base else ""}
+                       for k in cov.feature_ticket_keys(f)]
+    # Its latest generation run, so a failed one can be retried from the feature page.
+    last = store.latest_job_for_feature(fid, ("ingest", "generate"))
+    f["last_generation"] = ({"id": last["id"], "status": last.get("status"),
+                             "error": (last.get("error") or "")[:500]} if last else None)
     return f
 
 

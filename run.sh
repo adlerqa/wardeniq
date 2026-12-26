@@ -227,8 +227,13 @@ if [ "$PERCONA_PINNED" = "1" ] || ! grep -qE '^MONGO_URI=.+' .env 2>/dev/null; t
   KERNEL_VERSION=$(docker info --format '{{.KernelVersion}}' 2>/dev/null || true)
   KMAJOR=$(printf '%s' "$KERNEL_VERSION" | sed -E 's/^([0-9]+)\.([0-9]+).*/\1/')
   KMINOR=$(printf '%s' "$KERNEL_VERSION" | sed -E 's/^([0-9]+)\.([0-9]+).*/\2/')
+  KPATCH=$(printf '%s' "$KERNEL_VERSION" | sed -E 's/^[0-9]+\.[0-9]+\.([0-9]+).*/\1/')
+  [[ "$KPATCH" =~ ^[0-9]+$ ]] || KPATCH=0
+  # Kernel 7.0.14+ restores the rseq behaviour tcmalloc needs, and MongoDB
+  # 8.0.30 / 8.3.9+ accept it (SERVER-125742). Only 6.19 through 7.0.13 crash.
   if [[ "$KMAJOR" =~ ^[0-9]+$ ]] && [[ "$KMINOR" =~ ^[0-9]+$ ]] \
-     && { [ "$KMAJOR" -gt 6 ] || { [ "$KMAJOR" -eq 6 ] && [ "$KMINOR" -ge 19 ]; }; }; then
+     && { [ "$KMAJOR" -eq 6 ] && [ "$KMINOR" -ge 19 ] \
+          || { [ "$KMAJOR" -eq 7 ] && [ "$KMINOR" -eq 0 ] && [ "$KPATCH" -lt 14 ]; }; }; then
     echo "==> refusing to start: Docker's Linux kernel is $KERNEL_VERSION" >&2
     echo "    MongoDB's tcmalloc allocator has a known startup failure on kernel >= 6.19" >&2
     echo "    (see https://github.com/adlerqa/wardeniq/issues/27 for the full analysis)." >&2

@@ -139,8 +139,10 @@ class ProjectsMixin(_Base):
             self.delete_repo(rid)
         self.code_chunks.delete_many({"project_id": pid})
         self.code_cov.delete_many({"project_id": pid})
+        self.branch_cov.delete_many({"project_id": pid})
         self.db["test_cycles"].delete_many({"project_id": pid})
-        self.db["jobs"].delete_many({"project_id": pid})
+        project = self.projects.find_one({"_id": ObjectId(pid)}, {"name": 1}) or {}
+        self.archive_jobs({"project_id": pid}, project_name=project.get("name"))
         self.projects.delete_one({"_id": ObjectId(pid)})
         self.cleanup_orphaned_steps()
         return {

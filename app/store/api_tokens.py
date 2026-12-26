@@ -41,6 +41,7 @@ class ApiTokensMixin(_Base):
                 "role": t.get("role", "viewer"),
                 "all_projects": t.get("all_projects", True),
                 "project_ids": t.get("project_ids", []),
+                "scopes": t.get("scopes", []),
                 "active": t.get("active", True),
                 "created_at": t.get("created_at"), "created_by": t.get("created_by"),
                 "last_used_at": t.get("last_used_at"),
@@ -48,8 +49,9 @@ class ApiTokensMixin(_Base):
                 "revoked_at": t.get("revoked_at")}
 
     def create_api_token(self, name, token_hash, role="viewer", all_projects=True,
-                         project_ids=None, created_by=None, expires_at=None):
+                         project_ids=None, created_by=None, expires_at=None, scopes=None):
         doc = {"name": name, "token_hash": token_hash, "role": role,
+               "scopes": list(scopes or []),
                "all_projects": bool(all_projects),
                "project_ids": [] if all_projects else list(project_ids or []),
                "active": True, "created_at": time.time(), "created_by": created_by,

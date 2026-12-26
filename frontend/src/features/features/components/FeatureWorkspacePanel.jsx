@@ -6,6 +6,7 @@ export default function FeatureWorkspacePanel() {
         <div>
           <button className="ghost" id="d-close" style={{ marginBottom: "10px" }}>Back to features</button>
           <h2 id="d-name">Feature</h2>
+          <div id="d-tickets" className="feature-tickets"></div>
         </div>
         <div className="workspace-actions">
           <span className="version-combo">

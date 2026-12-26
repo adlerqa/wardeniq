@@ -58,6 +58,7 @@ def bearer_token_principal(request):
                 "session_version": 0,
                 "all_projects": tok.get("all_projects", True),
                 "project_ids": tok.get("project_ids", []),
+                "scopes": tok.get("scopes", []),
                 "is_service_account": True, "token_id": tok["id"]}
     except Exception:  # noqa: BLE001
         return None
