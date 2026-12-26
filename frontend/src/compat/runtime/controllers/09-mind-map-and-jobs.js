@@ -381,7 +381,7 @@ async function loadMindmap() {
     const shownTotal = allSrc.covered + allSrc.partial + allSrc.uncovered;
     const head = `<div class="mindmap-summary-card"><div class="mindmap-summary-head"><h2>Project coverage map <span class="muted" style="font-size:12px;font-weight:400">— from linked PRs, ticket branches, merged commits and the code review</span></h2>
       <div class="mindmap-chip-row">${mmChip("covered", shown.covered)} ${mmChip("partial", shown.partial)} ${mmChip("uncovered", shown.uncovered)}</div></div>
-      ${grand ? mmBar(allSrc, shownTotal) : `<div class="sub">The code review on main hasn't run yet — click <b>Index code</b> (free) once, then <b>Analyze codebase</b>. Each feature below also shows its coverage from linked PRs and ticket branches.</div>`}
+      ${grand ? mmBar(allSrc, shownTotal, ` test cases. The bar counts cases across all features; the % covered elsewhere is the average of each feature's own %, as on the Dashboard.`) : `<div class="sub">The code review on main hasn't run yet — click <b>Index code</b> (free) once, then <b>Analyze codebase</b>. Each feature below also shows its coverage from linked PRs and ticket branches.</div>`}
       ${mmIndexLine(r.code_index, r.last_analysis)}</div>
       ${grand ? "" : analysisEmptyReasonHtml(r.last_analysis)}`;
     const cards = r.features
@@ -428,9 +428,9 @@ async function loadMindmap() {
 }
 const mmRank = (s) => ({ covered: 0, partial: 1, uncovered: 2 })[s] ?? 3;
 const mmChip = (s, n) => `<span class="badge mm-${s}">${n} ${s}</span>`;
-function mmBar(c, t) {
+function mmBar(c, t, note = "") {
   const p = (k) => Math.round(((c[k] || 0) / t) * 100);
-  return `<div class="mm-bar" title="${c.covered} covered · ${c.partial} partial · ${c.uncovered} uncovered">
+  return `<div class="mm-bar" title="${c.covered} covered · ${c.partial} partial · ${c.uncovered} uncovered${note}">
     <span class="mm-seg covered" style="width:${p("covered")}%"></span><span class="mm-seg partial" style="width:${p("partial")}%"></span><span class="mm-seg uncovered" style="width:${p("uncovered")}%"></span></div>`;
 }
 
@@ -571,8 +571,8 @@ function mmModel(data) {
       cases: (f.cases || [])
         .slice()
         .sort((a, b) => mmRank(a.status) - mmRank(b.status)),
-      // Not reviewed yet: listed under the project's repos, not a "(no repository)".
-      repos: (f.repos && f.repos.length ? f.repos : projectRepos),
+      // Only the repos the code review read; empty for a feature it hasn't reviewed yet.
+      repos: f.repos || [],
       files: [...files],
       case_count: f.case_count || 0,
       combined: f.combined || null,
@@ -582,10 +582,13 @@ function mmModel(data) {
   const totals = { covered: 0, partial: 0, uncovered: 0 };
   feats.forEach((f) => MM_ST.forEach((k) => (totals[k] += f.counts[k] || 0)));
   // group features under the repo they were reviewed against (a feature spanning
-  // several repos is listed under each, which is what "reviewed against" means)
+  // several repos is listed under each, which is what "reviewed against" means). One the
+  // review hasn't read yet goes under the project's first repo only: under every repo it
+  // would be drawn once per repo, and a "(no repository)" branch would count as a repo.
   const groups = new Map();
+  const unreviewedHome = projectRepos.length ? [projectRepos[0]] : ["(no repository)"];
   feats.forEach((f) => {
-    (f.repos.length ? f.repos : ["(no repository)"]).forEach((r) => {
+    (f.repos.length ? f.repos : unreviewedHome).forEach((r) => {
       if (!groups.has(r)) groups.set(r, []);
       groups.get(r).push(f);
     });
