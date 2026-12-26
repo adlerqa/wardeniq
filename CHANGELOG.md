@@ -4,6 +4,45 @@
 
 ### Added
 
+- **Code coverage from a feature's Jira ticket, not only from linked PRs.** **Check ticket
+  branches** finds branches named after the feature's ticket, and commits on the default branch
+  that name it, then judges which test cases that code implements. For an epic, its child
+  tickets and sub-tasks count too. A rerun redoes only branches whose commits changed and
+  failed results (**Retry N failed**), and links PRs already pulled in that name the ticket.
+  A branch is judged again when the feature's test cases change, and **Re-judge all** redoes
+  everything. Like the other analyses that call the model, it is admin-only (or a token with
+  `analysis:run`), and only one check per feature runs at a time.
+  API: `POST /api/features/{fid}/ticket-branches` accepts `only_failed` and `force`.
+- **Shareable addresses for every screen:** `#/projects/<id>`, `#/projects/<id>/features`,
+  `#/features/<id>`, and a feature's tools at `#/features/<id>/gap-analysis`, `/test-plan`,
+  `/validator` and `/cases`. Opening one loads that feature and its project first. Back and
+  Forward move between screens.
+- **Scoped API tokens.** A viewer or editor token can also be granted named scopes
+  (`settings:read`, `settings:write`, `tokens:write`, `repos:write`, `projects:delete`,
+  `content:delete`, `analysis:run`, `audit:read`), so integrations can change settings, manage
+  repos and keys, or run analyses through the API. Tokens with write scopes must expire (90 days
+  by default, 365 at most). A token can't create a token with more than it has, and can revoke
+  only itself or tokens made from it. Revoking a token also revokes every token made from it,
+  and a token stops working once the token that made it is revoked or expired. A token limited
+  to some projects can't reach other projects' repos, PRs or cycle templates through a scope,
+  and can't hold the instance-wide scopes (`settings:read`, `settings:write`, `audit:read`).
+  User management is never grantable. Scoped write calls are audited.
+- **Feature tiles show code and test coverage bars** (`GET /api/projects/{pid}/feature-coverage`).
+- **A feature shows when its analysis is still running**, with a live notice on the coverage
+  card until the background jobs finish.
+- **Usage & Cost can be sorted and filtered** by cost, tokens, time, project, type, model and
+  status.
+- **Mind Map: Index code (free)** indexes the main branch with local embeddings and no LLM
+  calls. A new feature is then reviewed against that index automatically (8 windows by default,
+  `MINDMAP_AUTO_REVIEW`, `MINDMAP_AUTO_MAX_WINDOWS`). A Mind Map run can be limited to chosen
+  features (`feature_ids`), and its window count capped (`max_windows`, `MINDMAP_MAX_WINDOWS`,
+  default 16). The feature page says how many code windows a review read ("read 16 of 64").
+- **Phone layout.** Below 820px the sidebar becomes a slide-out menu, the header takes two rows,
+  and pages use the full width.
+- **Dashboard tiles open the page behind each number.**
+- **The feature page shows its Jira tickets** at the top, and a failed generation can be retried
+  from there.
+
 - **Single-repo projects, and projects without a separate test repo.** A repository could be
   connected as an app repo or a test repo, never both, and its kind had to be Backend or
   Frontend. Now:
@@ -26,6 +65,31 @@
 
 ### Fixed
 
+- **Usage history survives deleting a project or feature.** Jobs that recorded LLM usage are
+  archived instead of deleted, and Usage & Cost labels them "(deleted)".
+- **Mind Map usage is saved while the run is going** (every 20 seconds), so a long run shows its
+  cost before it finishes and keeps it if it is interrupted.
+- **The Mind Map no longer shows 0% for features that have coverage.** Until a feature is
+  reviewed, it shows coverage from all sources (PRs, branches, main commits).
+- **The Dashboard's coverage is the average of the features' own figures.** Code and automation
+  coverage on the Dashboard, and on each project there, are now the mean of what each feature
+  tile shows. Before, code coverage counted only linked PRs, and automation added PR and branch
+  "developer test" flags on top of the matched tests, so it read 99% while the features read
+  about 77%.
+- **The project coverage map no longer shows outdated results**, and it warns when the code
+  index was built with older rules.
+- **Code indexing reads up to 5000 source files** instead of stopping at 400
+  (`MINDMAP_MAX_FILES`).
+- **Model calls retry on temporary errors** (rate limits, overload, timeouts) before failing a
+  job (`LLM_TRANSIENT_RETRY_WAITS`, default 2, 6 and 15 seconds).
+- **`run.sh` starts on Docker kernel 7.0.14 and later**, which fixed the rseq change that broke
+  MongoDB's allocator. It still refuses 6.19 through 7.0.13 (#27).
+- **Ticket branch checks:** a branch more than 300 commits ahead is compared at its real head;
+  GitLab merge commits on the default branch no longer count as ticket commits, and keys named
+  only in a commit's body are found; a hand-typed feature key such as "Payments" is no longer
+  treated as a Jira ticket.
+- **A malformed shared link no longer stops the app from loading**, and ids in links must be
+  id-shaped.
 - **The Connect repository form resets Type and Kind for each project.** They kept the last choice
   when you opened another project, so after connecting a test repo in one project, an app repo in
   the next could be connected as a test repo by mistake.

@@ -52,12 +52,15 @@ def bearer_token_principal(request):
         if not tok:
             store.record_api_token_failure(ip, TOKEN_AUTH_FAILURE_WINDOW_SECONDS)
             return None
+        if not store.api_token_creators_active(tok):
+            return None   # the token that created this one was revoked or expired
         store.touch_api_token_last_used(tok["id"])
         return {"id": f"token:{tok['id']}", "email": None, "name": tok.get("name"),
                 "role": tok.get("role", "viewer"), "active": True,
                 "session_version": 0,
                 "all_projects": tok.get("all_projects", True),
                 "project_ids": tok.get("project_ids", []),
+                "scopes": tok.get("scopes", []),
                 "is_service_account": True, "token_id": tok["id"]}
     except Exception:  # noqa: BLE001
         return None

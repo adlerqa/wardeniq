@@ -26,6 +26,19 @@ export default function Header() {
           justifySelf: "start",
         }}
       >
+        <button
+          type="button"
+          className="mobile-nav-btn"
+          id="mobile-nav-btn"
+          aria-label="Open menu"
+          aria-controls="app-shell"
+          aria-expanded="false"
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+        <div className="min-w-0">
         <span
           className="
             mb-0.5 block
@@ -53,6 +66,7 @@ export default function Header() {
         >
           Dashboard
         </h1>
+        </div>
       </div>
 
       {/* =====================================================

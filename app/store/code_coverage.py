@@ -40,10 +40,33 @@ class CodeCoverageMixin(_Base):
         if docs:
             self.code_chunks.insert_many(docs)
 
-    def save_code_coverage(self, feature_id, project_id, result, repos):
+    def save_code_coverage(self, feature_id, project_id, result, repos, refs=None):
         self.code_cov.update_one({"feature_id": feature_id}, {"$set": {
             "feature_id": feature_id, "project_id": project_id, "result": result,
-            "repos": repos, "updated_at": time.time()}}, upsert=True)
+            "repos": repos, "refs": list(refs or []), "updated_at": time.time()}}, upsert=True)
+
+    # ---- branch coverage: unmerged branches named after the feature's Jira ticket ----
+    def save_branch_coverage(self, feature_id, repo_id, branch, doc):
+        self.branch_cov.update_one(
+            {"feature_id": feature_id, "repo_id": repo_id, "branch": branch},
+            {"$set": {**doc, "feature_id": feature_id, "repo_id": repo_id, "branch": branch,
+                      "updated_at": time.time()}}, upsert=True)
+
+    def list_branch_coverage(self, feature_id):
+        out = []
+        for d in self.branch_cov.find({"feature_id": feature_id}).sort("branch", 1):
+            d["id"] = str(d.pop("_id"))
+            out.append(d)
+        return out
+
+    def drop_branch_coverage_except(self, feature_id, keep, repo_ids):
+        """In the given repos, remove rows for branches that no longer exist or no longer
+        match (keep = [(repo_id, branch)]). Rows of other repos are left alone."""
+        keep = {tuple(k) for k in keep}
+        for d in self.branch_cov.find({"feature_id": feature_id, "repo_id": {"$in": list(repo_ids)}},
+                                      {"repo_id": 1, "branch": 1}):
+            if (d.get("repo_id"), d.get("branch")) not in keep:
+                self.branch_cov.delete_one({"_id": d["_id"]})
 
     def get_code_coverage(self, feature_id):
         c = self.code_cov.find_one({"feature_id": feature_id})
@@ -247,11 +270,74 @@ class CodeCoverageMixin(_Base):
                             "partial_count": pr_partial,
                             "notice": (cov or {}).get("notice", ""),
                             "dev_tests": len((cov or {}).get("dev_test_files", []))})
+        # Unmerged branches named after the feature's Jira ticket (no PR needed). Only the
+        # branch's own changes on top of the default branch are judged, like a PR diff.
+        branch_rows = []
+        for b in self.list_branch_coverage(fid):
+            b_covered = b_partial = 0
+            for c in b.get("covered") or []:
+                tcid = c.get("test_case_id")
+                if c.get("status", "covered") == "covered":
+                    covered_ids.add(tcid)
+                    b_covered += 1
+                else:
+                    partial_ids.add(tcid)
+                    b_partial += 1
+                if c.get("by_dev_test"):
+                    dev_tested_ids.add(tcid)
+                case = self.cases.find_one({"_id": ObjectId(tcid)}, {"title": 1}) \
+                    if tcid and ObjectId.is_valid(tcid) else None
+                evidence.append({
+                    "case_id": tcid, "case_title": case.get("title") if case else "(removed)",
+                    "pr_number": None, "pr_url": b.get("url"), "branch": b.get("branch"),
+                    "repo": b.get("repo_full_name"), "source": "branch",
+                    "status": c.get("status", "covered"), "confidence": c.get("confidence"),
+                    "signal_type": c.get("signal_type"), "code_evidence": c.get("evidence", []),
+                    "rationale": c.get("rationale", ""), "by_dev_test": c.get("by_dev_test", False)})
+            branch_rows.append({"branch": b.get("branch"), "repo": b.get("repo_full_name"),
+                                "url": b.get("url"), "ticket_key": b.get("ticket_key"),
+                                "status": b.get("status"), "ahead_by": b.get("ahead_by", 0),
+                                "behind_by": b.get("behind_by", 0), "error": b.get("error", ""),
+                                "kind": b.get("kind", "branch"),
+                                "ticket_commits": b.get("ticket_commits", 0),
+                                "files_judged": b.get("files_judged", 0),
+                                "covered_count": b_covered, "partial_count": b_partial,
+                                "updated_at": b.get("updated_at")})
+        # The code already on the analysed branch (normally main), as the Mind Map judged it
+        # against this feature's cases. This is what counts work that was merged without a
+        # linked PR, and it is the only source for a feature with no ticket, tag or PR.
+        main_row = None
+        mm = self.get_code_coverage(fid)
+        if mm:
+            m_covered = m_partial = 0
+            for c in (mm.get("result") or {}).get("cases") or []:
+                tcid, st = c.get("test_case_id"), c.get("status")
+                if st == "covered":
+                    covered_ids.add(tcid)
+                    m_covered += 1
+                elif st == "partial":
+                    partial_ids.add(tcid)
+                    m_partial += 1
+                else:
+                    continue
+                evidence.append({
+                    "case_id": tcid, "case_title": c.get("title") or "", "pr_number": None,
+                    "pr_url": None, "repo": ", ".join(mm.get("repos") or []), "source": "code",
+                    "status": st, "confidence": c.get("confidence"), "signal_type": "code",
+                    "code_evidence": c.get("files") or [], "rationale": c.get("rationale", ""),
+                    "by_dev_test": False})
+            g = (mm.get("result") or {}).get("grounding") or {}
+            main_row = {"refs": mm.get("refs") or [], "repos": mm.get("repos") or [],
+                        "covered_count": m_covered, "partial_count": m_partial,
+                        "updated_at": mm.get("updated_at"),
+                        "windows_swept": g.get("windows_swept"),
+                        "windows_total": g.get("windows_total")}
         total = len(all_cases)
-        # A case another PR fully covers is covered, not partial.
+        # A case another source fully covers is covered, not partial.
         partial_only = (partial_ids - covered_ids) & set(all_cases)
         return {
             "feature_id": fid, "total_test_cases": total,
+            "branches": branch_rows, "code_analysis": main_row,
             "covered": len(covered_ids & set(all_cases)),
             "partial": len(partial_only),
             "uncovered": total - len(covered_ids & set(all_cases)),

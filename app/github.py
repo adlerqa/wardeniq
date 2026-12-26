@@ -163,18 +163,70 @@ class GitHub:
         return size_limits.download_capped(f"{self.api}{path}", headers=self._headers(),
                                            timeout=180.0)
 
-    def list_commits(self, owner, name, since_iso, per_page=50, ref=""):
-        params = {"since": since_iso, "per_page": per_page}
-        if ref:
-            params["sha"] = ref          # branch / tag / sha to list commits from
-        return self._get(f"{self._repo(owner, name)}/commits", params)
+    def list_commits(self, owner, name, since_iso, per_page=50, ref="", pages=1):
+        """Commits since `since_iso`, newest first, up to `pages` pages of `per_page`."""
+        out = []
+        for page in range(1, max(1, pages) + 1):
+            params = {"since": since_iso, "per_page": per_page, "page": page}
+            if ref:
+                params["sha"] = ref      # branch / tag / sha to list commits from
+            batch = self._get(f"{self._repo(owner, name)}/commits", params) or []
+            out.extend(batch)
+            if len(batch) < per_page:
+                break
+        return out
 
-    def get_commit(self, owner, name, sha, max_files=40):
+    def compare(self, owner, name, base, head, max_files=100, pages=3):
+        """What `head` adds on top of `base`: ahead/behind counts, head sha, the commits it
+        adds (oldest first, up to `pages` x 100) and changed files. GitHub returns at most
+        300 files, on the first page only, so `files` can be incomplete for a big branch:
+        `files_truncated` says so, and the commits can be read one by one instead."""
+        path = (f"{self._repo(owner, name)}/compare/"
+                f"{urllib.parse.quote(validate_ref(base), safe='/')}..."
+                f"{urllib.parse.quote(validate_ref(head), safe='/')}")
+        first = self._get(path, {"per_page": 100, "page": 1})
+        commits = list(first.get("commits") or [])
+        page = 1
+        while len(commits) < first.get("total_commits", 0) and page < pages:
+            page += 1
+            batch = (self._get(path, {"per_page": 100, "page": page}) or {}).get("commits") or []
+            if not batch:
+                break
+            commits.extend(batch)
+        files = first.get("files") or []
+        head_sha = (commits[-1].get("sha") if commits else "") or ""
+        if len(commits) < first.get("total_commits", 0):
+            # The commits were cut off (oldest first), so the last one read is not the
+            # head: ask for the head commit itself, or "changed" mode would compare against
+            # a fixed older commit and skip the branch forever.
+            try:
+                tip = self._get(f"{self._repo(owner, name)}/commits/"
+                                f"{urllib.parse.quote(validate_ref(head), safe='/')}",
+                                {"per_page": 1}) or {}
+                head_sha = tip.get("sha") or head_sha
+            except Exception:  # noqa: BLE001 -- keep the best guess rather than fail the compare
+                pass
+        return {
+            "ahead_by": first.get("ahead_by", 0), "behind_by": first.get("behind_by", 0),
+            "total_commits": first.get("total_commits", len(commits)),
+            "head_sha": head_sha,
+            "commits": [{"sha": c.get("sha", ""),
+                         "message": ((c.get("commit") or {}).get("message") or ""),
+                         "merge": len(c.get("parents") or []) > 1}
+                        for c in commits],
+            "files_truncated": len(files) >= 300,
+            "files": [{"filename": f.get("filename"), "status": f.get("status"),
+                       "additions": f.get("additions", 0), "deletions": f.get("deletions", 0),
+                       "patch": (f.get("patch") or "")[:1500]}
+                      for f in files[:max_files]],
+        }
+
+    def get_commit(self, owner, name, sha, max_files=40, patch_chars=1200):
         c = self._get(f"{self._repo(owner, name)}/commits/{_seg(sha)}")
         files = c.get("files", [])[:max_files]
         return [{"filename": f.get("filename"), "status": f.get("status"),
                  "additions": f.get("additions", 0), "deletions": f.get("deletions", 0),
-                 "patch": (f.get("patch") or "")[:1200]} for f in files]
+                 "patch": (f.get("patch") or "")[:patch_chars]} for f in files]
 
     def list_user_repos(self, per_page=100, pages=3):
         """Repos the token can see (owner + collaborator + org member), newest first."""

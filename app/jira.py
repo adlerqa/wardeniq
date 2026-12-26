@@ -192,6 +192,38 @@ class Jira:
                 return f["id"]
         return None
 
+    def _children_of(self, epics, fields):
+        """The stories, tasks and bugs under the given epics. Newer projects link them
+        with `parent`, older ones with "Epic Link"."""
+        for field in ("parent", '"Epic Link"'):
+            try:
+                children = self.search(f"{field} in ({','.join(epics)})", fields)
+            except httpx.HTTPStatusError as e:
+                if e.response.status_code != 400:
+                    raise
+                continue
+            if children:
+                return children
+        return []
+
+    def epic_children(self, keys):
+        """{epic key: [child keys]} for each of `keys` that is an epic: its stories, tasks
+        and bugs, then their sub-tasks. Keys that are not epics are left out."""
+        keys = [k for k in dict.fromkeys(str(k).strip().upper() for k in keys) if KEY_RE.match(k)]
+        if not keys:
+            return {}
+        fields = "issuetype,parent"
+        epics = [i["key"] for i in self.search(f"key in ({','.join(keys)})", fields) if _is_epic(i)]
+        out = {}
+        for epic in epics:
+            children = [i["key"] for i in self._children_of([epic], fields)]
+            subs = []
+            for i in range(0, len(children), 50):
+                subs += [s["key"] for s in self.search(
+                    f"parent in ({','.join(children[i:i + 50])})", fields)]
+            out[epic] = list(dict.fromkeys(children + subs))[:MAX_ISSUES]
+        return out
+
     def collect_tickets(self, keys, comments=False):
         """The picked tickets as [(key, text)], in the order picked. An epic brings its
         stories, tasks and bugs, and any ticket brings its sub-tasks."""
@@ -206,19 +238,7 @@ class Jira:
         picked = {i["key"]: i for i in self.search(f"key in ({','.join(keys)})", fields)}
         issues = [picked[k] for k in keys if k in picked]
         epics = [i["key"] for i in issues if _is_epic(i)]
-        children = []
-        if epics:
-            # Newer projects link children with `parent`, older ones with "Epic Link".
-            for field in ("parent", '"Epic Link"'):
-                try:
-                    children = self.search(f"{field} in ({','.join(epics)})", fields)
-                except httpx.HTTPStatusError as e:
-                    if e.response.status_code != 400:
-                        raise
-                    continue
-                if children:
-                    break
-        issues += children
+        issues += self._children_of(epics, fields) if epics else []
         parents = [i["key"] for i in issues if i["key"] not in epics]   # one level of sub-tasks
         for i in range(0, len(parents), 50):
             issues += self.search(f"parent in ({','.join(parents[i:i + 50])})", fields)

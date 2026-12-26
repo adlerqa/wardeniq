@@ -174,7 +174,17 @@ def _codeanalysis_worker(jid, params):
             note = "no recognized source files found — see per-repo diagnostics below"
         store.merge_job_result(jid, features_mapped=0, note=note)
         return
+    if params.get("index_only"):
+        # Build (or refresh) the code index and stop: no model calls, no cost. Features
+        # reviewed later read this saved index instead of fetching and embedding again.
+        store.merge_job_result(jid, features_mapped=0, index_only=True,
+                               note=f"code index ready: {total} chunks from "
+                                    f"{sum(p.get('impl_files', 0) for p in per_repo)} files")
+        return
     feats = store.list_features(project_id)
+    only = set(params.get("feature_ids") or [])
+    if only:   # a run started from one feature's page reviews only that feature
+        feats = [f for f in feats if f["id"] in only]
     lm = current_llm()
     repo_names = [r["full_name"] for r in repos]
     mapped = 0
@@ -284,9 +294,11 @@ def _codeanalysis_worker(jid, params):
         res = cov.review_code_coverage(lm, f["name"], full.get("text", ""), cases, excerpts,
                                        samples=MINDMAP_SAMPLES,
                                        progress=lambda m: store.update_job(jid, stage=m),
-                                       contract_findings=contract_findings)
+                                       contract_findings=contract_findings,
+                                       max_windows=params.get("max_windows"))
         res["reviewed_files"] = reviewed_files
-        store.save_code_coverage(fid, project_id, res, repo_names)
+        store.save_code_coverage(fid, project_id, res, repo_names,
+                                 refs=[f"{p['repo']}@{p.get('branch') or 'default'}" for p in per_repo])
         g = res.get("grounding") or {}
         log.info("feature '%s': reviewed %d implementation files (hybrid retrieval); "
                 "files=%s", f["name"], len(reviewed_files), reviewed_files)
@@ -329,6 +341,10 @@ def _commit_change_summary(commits, max_chars=8000):
     return "\n\n".join(parts)[:max_chars]
 
 
+# Commits whose changed files are read per analysis (one API call each).
+ANALYZE_MAX_COMMITS = 100
+
+
 def _analyze_worker(jid, params):
     """Grounded impact / commit analysis.
 
@@ -362,11 +378,12 @@ def _analyze_worker(jid, params):
         ref = (branches.get(repo["id"]) or "").strip() or repo.get("default_branch", "")
         store.update_job(jid, stage=f"fetching {provider} commits — {repo['full_name']}@{ref or 'default'}")
         try:
-            raw = _repo_list_commits(repo, since, ref=ref)
+            # Every commit in the window (up to 500), not just the newest page.
+            raw = _repo_list_commits(repo, since, ref=ref, per_page=100, pages=5)
         except Exception as e:  # noqa: BLE001
             errors.append(f"{repo['full_name']}@{ref}: {e}"); raw = []
         per_repo.append({"repo": repo["full_name"], "branch": ref or "default", "commits": len(raw), "git_provider": provider})
-        for c in raw[:40]:
+        for c in raw[:ANALYZE_MAX_COMMITS]:
             sha = c.get("sha") or ""
             try:
                 files = _repo_get_commit(repo, sha)
@@ -385,8 +402,10 @@ def _analyze_worker(jid, params):
                                      "message": c["message"]} for c in commits][:60],
                            changed_files=sorted(changed), errors=errors)
     if not commits:
-        store.merge_job_result(jid, impacted=[], results=[], grounded=0, ai=0,
-                               note="no changes in window")
+        # A failed fetch is not an empty window: say what went wrong instead.
+        note = ("could not fetch commits — " + "; ".join(errors)[:300]) if errors \
+            else "no changes in window"
+        store.merge_job_result(jid, impacted=[], results=[], grounded=0, ai=0, note=note)
         return
 
     cases = (store.cases_brief(store.feature_test_case_ids(feature_id)) if feature_id

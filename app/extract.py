@@ -144,11 +144,20 @@ SKIP_DIRS = {"node_modules", "vendor", "dist", "build", ".git", "__pycache__", "
              "bin", "obj", ".nuxt", ".svelte-kit"}
 
 
-def source_files_from_tar(data: bytes, max_files=400, max_bytes=40000, return_stats=False):
+# How many source files of a repository the code index reads. It was 400, which on a
+# real Flutter + Cloud Functions repo (3,400 code files) stopped before the app's lib/
+# folder, so most of the product was never looked at. Embedding is local and free;
+# what costs money is the model's review, which is bounded separately (see
+# coverage.MAX_WINDOWS).
+MAX_SOURCE_FILES = int(os.getenv("MINDMAP_MAX_FILES", "5000"))
+
+
+def source_files_from_tar(data: bytes, max_files=None, max_bytes=40000, return_stats=False):
     """Return [(relative_path, text)] of source files from a GitHub tarball.
 
     With return_stats=True, also returns a diagnostics dict so callers can explain an
     empty result (total files seen, extension histogram, sample paths)."""
+    max_files = MAX_SOURCE_FILES if max_files is None else max_files
     out = []
     total_files = 0
     ext_counts = {}
@@ -182,7 +191,8 @@ def source_files_from_tar(data: bytes, max_files=400, max_bytes=40000, return_st
                 break
     if return_stats:
         top_ext = sorted(ext_counts.items(), key=lambda x: -x[1])[:12]
-        return out, {"total_files": total_files, "top_ext": top_ext, "sample": sample}
+        return out, {"total_files": total_files, "top_ext": top_ext, "sample": sample,
+                     "capped_at": max_files if len(out) >= max_files else None}
     return out
 
 

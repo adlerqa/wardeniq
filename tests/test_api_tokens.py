@@ -20,7 +20,10 @@ class _FakeCollection:
 
     def _matches(self, doc, query):
         for k, v in (query or {}).items():
-            if doc.get(k) != v:
+            if isinstance(v, dict) and "$in" in v:
+                if doc.get(k) not in v["$in"]:
+                    return False
+            elif doc.get(k) != v:
                 return False
         return True
 
@@ -42,6 +45,11 @@ class _FakeCollection:
         doc["_id"] = ObjectId()
         self.docs.append(doc)
         return type("Result", (), {"inserted_id": doc["_id"]})()
+
+    def update_many(self, query, update):
+        for d in self.docs:
+            if self._matches(d, query):
+                d.update(update.get("$set", {}))
 
     def update_one(self, query, update, upsert=False):
         for d in self.docs:

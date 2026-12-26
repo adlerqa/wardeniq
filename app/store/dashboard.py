@@ -97,6 +97,26 @@ class DashboardMixin(_Base):
                     partial.add(tcid)
                 if x.get("by_dev_test"):
                     dev.add(tcid)
+        # The same sources the feature page counts, so the Dashboard and a feature's own
+        # coverage card agree: branches named after the Jira ticket (and the ticket's
+        # merged commits on main), and the Mind Map's review of the code on main.
+        branch_cov = getattr(self, "branch_cov", None)
+        code_cov = getattr(self, "code_cov", None)
+        for b in (branch_cov.find({}, {"covered": 1}) if branch_cov is not None else []):
+            for x in b.get("covered") or []:
+                tcid = x.get("test_case_id")
+                if x.get("status", "covered") == "covered":
+                    covered.add(tcid)
+                else:
+                    partial.add(tcid)
+                if x.get("by_dev_test"):
+                    dev.add(tcid)
+        for doc in (code_cov.find({}, {"result.cases": 1}) if code_cov is not None else []):
+            for x in (doc.get("result") or {}).get("cases") or []:
+                if x.get("status") == "covered":
+                    covered.add(x.get("test_case_id"))
+                elif x.get("status") == "partial":
+                    partial.add(x.get("test_case_id"))
         for doc in self.automation_coverage.find({}, {"items": 1}):
             for item in doc.get("items", []):
                 if item.get("status") == "covered" and item.get("generated_id"):
@@ -112,12 +132,47 @@ class DashboardMixin(_Base):
             groups |= g
         return fids, groups
 
+    def _feature_rollup(self, fids):
+        """The two numbers each feature tile shows, for every active feature that has test
+        cases: code coverage from feature_coverage_report() (PRs, ticket branches, main
+        commits and the Mind Map) and automation from the feature's current automation
+        snapshot. The Dashboard and per-project figures are averages of these, so they
+        always agree with what the features themselves show."""
+        ids = [i for i in fids if ObjectId.is_valid(i)]
+        versions = {str(f["_id"]): f.get("version", 1)
+                    for f in self.features.find({"_id": {"$in": [ObjectId(i) for i in ids]}},
+                                                {"version": 1, "project_id": 1})}
+        rows = []
+        for fid in sorted(ids):
+            rep = self.feature_coverage_report(fid)
+            total = rep.get("total_test_cases", 0) or 0
+            if not total:
+                continue
+            snap = self.get_automation_coverage(fid, version=versions.get(fid, 1)) or {}
+            items = snap.get("items") or []
+            automated = snap.get("covered_count")
+            if automated is None:
+                automated = sum(1 for i in items if i.get("status") == "covered")
+            auto_pct = snap.get("coverage_pct")
+            if auto_pct is None:
+                auto_pct = round(100 * automated / len(items), 1) if items else 0
+            rows.append({"feature_id": fid, "total": total,
+                         "code_pct": rep.get("coverage_pct", 0) or 0,
+                         "covered": rep.get("covered", 0) or 0,
+                         "partial": rep.get("partial", 0) or 0,
+                         "automation_pct": auto_pct or 0,
+                         "automated": automated or 0})
+        return rows
+
+    @staticmethod
+    def _average(rows, key):
+        return round(sum(r[key] for r in rows) / len(rows), 1) if rows else 0
+
     def dashboard(self, project_ids=None):
         """Global rollup; with `project_ids` (a user limited to some projects) every
         count and the per-project list only reflect those projects."""
         scoped = project_ids is not None
         pids = sorted(project_ids or [])
-        covered, partial, dev = self._coverage_sets()
         if scoped:
             active_fids, groups = self._active_for_projects(pids)
         else:
@@ -129,8 +184,7 @@ class DashboardMixin(_Base):
             for c in self.cases.find({"_id": {"$in": [ObjectId(i) for i in active]}}, {"type": 1}):
                 if c.get("type") in by_type:
                     by_type[c["type"]] += 1
-        cov_active, aut_active = len(covered & active), len(dev & active)
-        partial_active = len(partial & active)
+        rollup = self._feature_rollup(active_fids)
         docs = 0
         for f in self.features.find({"_id": {"$in": [ObjectId(i) for i in active_fids]}},
                                     {"sources": 1, "source": 1}):
@@ -143,10 +197,11 @@ class DashboardMixin(_Base):
             afids, pgroups = self.active_feature_ids(pid)
             pcases = self.active_case_ids(afids)
             tc = len(pcases)
+            prows = [r for r in rollup if r["feature_id"] in afids]
             projects.append({
                 "id": pid, "name": p.get("name"), "features": len(pgroups), "test_cases": tc,
-                "code_pct": round(100 * len(pcases & covered) / tc, 1) if tc else 0,
-                "automation_pct": round(100 * len(pcases & dev) / tc, 1) if tc else 0,
+                "code_pct": self._average(prows, "code_pct"),
+                "automation_pct": self._average(prows, "automation_pct"),
                 "prs": self.prs.count_documents({"project_id": pid}),
                 "repos": self.repos.count_documents({"project_id": pid})})
         by_pid = {"project_id": {"$in": pids}} if scoped else {}
@@ -170,11 +225,15 @@ class DashboardMixin(_Base):
                 "repos": self.repos.count_documents(by_pid),
                 "pull_requests": self.prs.count_documents(by_pid),
             },
+            # Averages of the per-feature figures (see _feature_rollup), so the headline
+            # matches the feature tiles. The counts are sums over the same features.
             "coverage": {
-                "code_pct": round(100 * cov_active / total_cases, 1) if total_cases else 0,
-                "automation_pct": round(100 * aut_active / total_cases, 1) if total_cases else 0,
-                "covered_cases": cov_active, "automated_cases": aut_active,
-                "partial_cases": partial_active,
+                "code_pct": self._average(rollup, "code_pct"),
+                "automation_pct": self._average(rollup, "automation_pct"),
+                "covered_cases": sum(r["covered"] for r in rollup),
+                "automated_cases": sum(r["automated"] for r in rollup),
+                "partial_cases": sum(r["partial"] for r in rollup),
+                "features_averaged": len(rollup),
             },
             "by_type": by_type,
             "projects": projects,

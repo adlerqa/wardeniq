@@ -59,8 +59,10 @@ class TestFingerprintStability:
     def test_is_not_derived_from_builtin_hash(self):
         # Guards against a well-meaning revert to `hash()`, which would reintroduce the
         # bug invisibly. sha256 of the patterns is reproducible here; hash() is not.
+        # The file limit is part of the input too (raising it must rebuild a cut-off index).
         expected = "indexrules:" + hashlib.sha256(
-            "\n".join(cov._INDEX_RULE_PATTERNS).encode("utf-8")).hexdigest()[:16]
+            "\n".join(cov._INDEX_RULE_PATTERNS + (f"max_files={cov._max_source_files()}",))
+            .encode("utf-8")).hexdigest()[:16]
         assert cov.INDEX_RULES_FINGERPRINT == expected
 
 
