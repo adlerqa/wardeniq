@@ -65,8 +65,11 @@
   cost before it finishes and keeps it if it is interrupted.
 - **The Mind Map no longer shows 0% for features that have coverage.** Until a feature is
   reviewed, it shows coverage from all sources (PRs, branches, main commits).
-- **The Dashboard's code coverage counts ticket branches, main commits and the Mind Map**, the
-  same sources the feature page uses, not only linked PRs.
+- **The Dashboard's coverage is the average of the features' own figures.** Code and automation
+  coverage on the Dashboard, and on each project there, are now the mean of what each feature
+  tile shows. Before, code coverage counted only linked PRs, and automation added PR and branch
+  "developer test" flags on top of the matched tests, so it read 99% while the features read
+  about 77%.
 - **The project coverage map no longer shows outdated results**, and it warns when the code
   index was built with older rules.
 - **Code indexing reads up to 5000 source files** instead of stopping at 400

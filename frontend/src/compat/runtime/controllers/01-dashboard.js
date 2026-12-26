@@ -207,19 +207,22 @@ async function loadDashboard() {
     const codePct = clampPercent(g.code_pct);
     const automationPct = clampPercent(g.automation_pct);
 
+    // Both figures are the average of what each feature shows on its tile.
+    const nFeat = g.features_averaged ?? 0;
+    const avgOf = nFeat === 1 ? "1 feature" : `${nFeat} features`;
     const coverage = `
       <div class="dashboard-coverage-list">
 
         ${dashboardCoverageRow({
           label: "Code coverage",
-          description: "Test cases exercised by mapped pull requests",
+          description: `Share of test cases the code implements, averaged across ${avgOf}`,
           value: codePct,
           className: "code",
         })}
 
         ${dashboardCoverageRow({
           label: "Automation coverage",
-          description: "Test cases backed by developer-written automated tests",
+          description: `Share of test cases with an automated test, averaged across ${avgOf}`,
           value: automationPct,
           className: "automation",
         })}
