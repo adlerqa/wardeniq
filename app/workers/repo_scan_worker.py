@@ -127,18 +127,31 @@ def _test_repo_scan_worker(jid, params):
     matched_total = 0
     try:
         store.update_job_progress(jid, "Parsing test files…", 35)
+        parsed_files = []
+        support = []        # conftest.py, helpers, page objects: files with no tests of their own
         for rel, text in auto_cov.files_from_tarball(
                 tar_bytes, mixed_repo=_is_app_repo(repo)):
             files_seen += 1
             fw = auto_cov.detect_framework(rel, text)
-            for t in auto_cov.extract_tests(rel, text, fw):
-                kind = auto_verify.classify_test({**t, "framework": fw}, text)
+            tests = auto_cov.extract_tests(rel, text, fw)
+            if tests:
+                parsed_files.append((rel, text, fw, tests))
+            elif len(support) < 200:
+                support.append(text[:20000])
+        repo_setup = "\n".join(support)
+        for rel, text, fw, tests in parsed_files:
+            # a test is judged by its own code plus the file's shared set-up, never by the
+            # other tests in the same file
+            shared = auto_cov.file_context(text, tests)
+            for t in tests:
+                kind = auto_verify.classify_test({**t, "framework": fw, "file_path": rel}, shared, repo_setup)
                 scanned.append({
                     "id": f"trc:{repo_id}:{len(scanned)+1}",
                     "title": t["title"],
                     "suite": t.get("suite", ""),
                     "body": t.get("body", ""),
                     "skipped": bool(t.get("skipped")),
+                    "body_uncertain": bool(t.get("uncertain")),
                     "level": kind["level"],
                     "level_reason": kind["reason"],
                     "asserts": kind["asserts"],
@@ -163,6 +176,11 @@ def _test_repo_scan_worker(jid, params):
         all_scanned = store.list_test_repo_cases(project_id=pid)
         clean_scanned = [{**c, "id": c.get("id") or c.get("_id") or ""}
                          for c in all_scanned]
+        # repos saved before tests' code was read: their cases are flagged, never "No test"
+        stale = auto_verify.stale_repos(clean_scanned)
+        # one time budget for the whole scan's reviewer calls (0 turns the review off)
+        deadline = (time.monotonic() + auto_verify.VERIFY_BUDGET_SECONDS
+                    if auto_verify.VERIFY_BUDGET_SECONDS > 0 else None)
         for f_idx, f in enumerate(features):
             fid = f["id"]
             case_ids = store.feature_test_case_ids(fid)
@@ -183,7 +201,8 @@ def _test_repo_scan_worker(jid, params):
             # name-only matcher (and its AUTOMATION_USE_LLM switch) is gone: a similar test name
             # was enough to count a case as automated.
             try:
-                results = auto_verify.verify_cases(llm, gen, clean_scanned, progress_fn=_prog)
+                results = auto_verify.verify_cases(llm, gen, clean_scanned, progress_fn=_prog,
+                                                   deadline=deadline)
             except Exception as match_err:  # noqa: BLE001
                 # Match failure on one feature must NOT kill the whole scan.
                 log.warning("match error on feature %s: %s", f.get("name"), match_err)
@@ -225,6 +244,7 @@ def _test_repo_scan_worker(jid, params):
             store.save_automation_coverage(fid, pid, f.get("version", 1), {
                 **summary,
                 "method": "code",       # judged from each test's code (automation_verify.py)
+                "stale_repos": stale,   # rescan these: their tests' code was never read
                 "items": items,
                 "scanned_repo_id": repo_id,
                 "scanned_repo_full_name": repo["full_name"],

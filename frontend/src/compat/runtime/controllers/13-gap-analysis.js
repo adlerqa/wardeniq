@@ -675,8 +675,10 @@ async function loadGapAuto() {
     $("#gap-auto-partly").textContent = codeBased ? partlyCount : "—";
     $("#gap-auto-missing").textContent = r.missing_count ?? 0;
     $("#gap-auto-total").textContent = r.total_generated ?? 0;
+    const stale = Array.isArray(r.stale_repos) ? r.stale_repos : [];
     $("#gap-auto-summary").textContent = codeBased
-      ? `${r.covered_count}/${r.total_generated} verified end to end · scanned ${r.scanned_repo_full_name || ""}`
+      ? `${r.covered_count}/${r.total_generated} verified end to end · scanned ${r.scanned_repo_full_name || ""}` +
+        (stale.length ? ` · rescan ${stale.join(", ")}: scanned before tests' code was read, so its tests aren't counted yet` : "")
       : `${r.covered_count}/${r.total_generated} matched by test name only (older scan) — rescan to check the tests' code`;
     const GROUPS = ["covered", "partial", "not_e2e", "unverified", "missing"];
     const sections = {};
@@ -690,7 +692,7 @@ async function loadGapAuto() {
       covered: { icon: "✓", badge: "✓ Verified end to end", head: "VERIFIED END TO END", color: "var(--green)" },
       partial: { icon: "◐", badge: "◐ Partly verified", head: "PARTLY VERIFIED", color: "var(--amber)" },
       not_e2e: { icon: "◇", badge: "◇ Not end to end", head: "TESTED, BUT NOT END TO END", color: "var(--amber)" },
-      unverified: { icon: "?", badge: "? Not checked", head: "NOT CHECKED (REVIEW FAILED)", color: "var(--muted)" },
+      unverified: { icon: "?", badge: "? Not checked", head: "NOT CHECKED YET", color: "var(--muted)" },
       missing: { icon: "○", badge: "○ No test", head: "NO TEST", color: "var(--red)" },
     };
     const LEVEL = { e2e: "End to end", integration: "Integration", unit: "Unit", manual: "Written case" };

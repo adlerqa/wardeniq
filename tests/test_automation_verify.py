@@ -105,9 +105,11 @@ describe('Checkout', () => {
 def _tests(path, text):
     fw = automation.detect_framework(path, text)
     out = []
-    for i, t in enumerate(automation.extract_tests(path, text, fw)):
+    found = automation.extract_tests(path, text, fw)
+    shared = automation.file_context(text, found)      # as the scan worker does
+    for i, t in enumerate(found):
         t = {**t, "framework": fw, "file_path": path, "id": f"{path}:{i}"}
-        t.update(av.classify_test(t, text))
+        t.update(av.classify_test(t, shared))
         out.append(t)
     return out
 

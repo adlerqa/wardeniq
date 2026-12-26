@@ -257,11 +257,13 @@ class LLM:
 
     # ---- unified JSON chat ---------------------------------------------------
     def chat_json(self, system: str, user: str, num_ctx: int = 8192,
-                  temperature: float = 0.2, max_tokens: int | None = None, retries: int = 1) -> dict:
+                  temperature: float = 0.2, max_tokens: int | None = None, retries: int = 1,
+                  timeout_seconds: float | None = None) -> dict:
         last = None
         for _ in range(retries + 1):
             try:
-                content = self._raw_chat(system, user, num_ctx, temperature, max_tokens)
+                content = self._raw_chat(system, user, num_ctx, temperature, max_tokens,
+                                         timeout_seconds=timeout_seconds)
                 parsed = json.loads(_extract_json(content))
             except json.JSONDecodeError as e:
                 last = e  # malformed JSON -> retry once

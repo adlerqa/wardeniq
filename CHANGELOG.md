@@ -29,9 +29,30 @@
     check, what the test doesn't check, and why a test isn't end to end. The CSV/PDF exports use
     the same statuses.
 
+  - A test is classified from its own code plus the file's shared set-up (imports, `beforeEach`,
+    fixtures it takes, helpers it calls), so a stub in one error-path test no longer demotes the
+    other tests in the file. Checks through page objects or custom commands
+    (`loginPage.expectWelcome()`, `cy.checkToast()`) count as assertions, and an HTTP client
+    from a fixture counts as an API call unless the repo's fixtures wrap the app in-process.
+    Component tests (`cy.mount`, Playwright CT) and tests with a mocked `page` are not end to end.
+  - The quoted check must be (nearly) a whole line of the test and share a word with the case;
+    a fragment like `expect(` grounds nothing. Long tests reach the reviewer with their start,
+    every assertion line and their end.
+  - pytest bodies come from `ast` (exact extent; class- and module-level skips). JUnit 5
+    `@ParameterizedTest`/`@RepeatedTest` are read, and `@Disabled("a; b")` and a disabled class
+    are seen. A test's code never runs into the next test. Postman checks are stored as plain
+    lines.
+  - Reviewer calls are bounded: no retries, a per-call timeout
+    (`AUTOMATION_VERIFY_CALL_TIMEOUT_SECONDS`, default 180) and a time budget per scan
+    (`AUTOMATION_VERIFY_BUDGET_SECONDS`, default 900; `0` turns the review off). Cases not
+    reached are "not checked", and the scan finishes instead of stalling on a slow local model.
+    One malformed answer affects only its own case.
+
   `AUTOMATION_USE_LLM` is removed: there is no name-only mode any more. **Rescan your test repos**
   after upgrading. Older scans stored no code, so they show as "matched by test name only (older
-  scan)" until rescanned, and their tests are not used as evidence.
+  scan)" until rescanned. In a project with several test repos, a repo not rescanned yet is
+  named in Gap Analysis, and cases it might cover show as "not checked" with a rescan note,
+  never as "no test".
 
 
 ### Added

@@ -78,8 +78,10 @@ _JS_SUITE = re.compile(
 )
 _PY_FN = re.compile(r"^(?P<indent>[ \t]*)(?:async\s+)?def\s+(?P<name>test_[a-zA-Z0-9_]+)\s*\(", re.M)
 _PY_SKIP = re.compile(r"@(?:pytest\.mark\.skip\b(?!if)|unittest\.skip\b(?!If|Unless))")
-_JAVA_TEST = re.compile(r"@Test\b")
-_JAVA_METHOD = re.compile(r"(?:public|protected|private|static|final|\s)*\s*void\s+(?P<name>[A-Za-z_]\w*)\s*\(")
+_JAVA_TEST = re.compile(r"@(?:Test|ParameterizedTest|RepeatedTest|TestFactory|TestTemplate)\b")
+_JAVA_METHOD = re.compile(
+    r"\s*(?:(?:public|protected|private|static|final|synchronized|default)\s+)*"
+    r"(?:<[^>]*>\s*)?[\w.<>\[\],?\s]*?\b(?P<name>[A-Za-z_]\w*)\s*\(")
 _JAVA_DISPLAY = re.compile(r"@DisplayName\(\s*\"(?P<t>[^\"]{1,240})\"\s*\)")
 _JAVA_SKIP = re.compile(r"@(?:Disabled|Ignore)\b")
 _FEATURE = re.compile(r"^\s*(?:Scenario(?:\s+Outline)?|Example):\s*(?P<t>.+)$", re.M)
@@ -92,34 +94,60 @@ MAX_BODY_CHARS = 6000      # code kept per test; enough for a long e2e flow
 _SCAN_LIMIT = 40000         # never scan further than this for the end of one block
 
 
-def _span_of_call(content: str, open_paren: int) -> int:
-    """Index just past the `)` that closes the call whose `(` is at `open_paren`.
+# A `/` starts a regex literal (not division) after one of these, or at the start of a line.
+_REGEX_BEFORE = set("(,=:[!&|?{};+-*%<>~^")
 
-    Tracks (), {}, [] and skips strings, template literals and comments, so a test's whole
-    callback is captured however deeply it nests. Unbalanced input (a regex literal holding a
-    bracket, a truncated file) ends at the scan limit instead of failing.
+
+def _span_of_call(content: str, open_paren: int, stop: int | None = None) -> tuple[int, bool]:
+    """(end, closed): index just past the `)` that closes the call whose `(` is at `open_paren`.
+
+    Tracks (), {}, [] and skips strings, template literals, regex literals and comments, so a
+    test's whole callback is captured however deeply it nests. Scanning never goes past
+    `stop` (the next test's declaration: tests don't nest) or the scan limit; `closed` is
+    False when it had to stop there, i.e. the end could not be found with certainty.
     """
-    depth, i, n = 0, open_paren, min(len(content), open_paren + _SCAN_LIMIT)
+    n = min(len(content), open_paren + _SCAN_LIMIT, stop if stop is not None else len(content))
+    depth, i, prev = 0, open_paren, ""
     while i < n:
         ch = content[i]
         if ch in "\"'`":
             q, i = ch, i + 1
             while i < n and content[i] != q:
+                if content[i] == "\n" and q != "`":
+                    break           # an unclosed ' or " never spans lines (JSX text: Don't)
                 i += 2 if content[i] == "\\" else 1
         elif ch == "/" and i + 1 < n and content[i + 1] == "/":
             nl = content.find("\n", i)
             i = n if nl == -1 else nl
+            continue
         elif ch == "/" and i + 1 < n and content[i + 1] == "*":
             end = content.find("*/", i + 2)
             i = n if end == -1 else end + 1
+        elif ch == "/" and (prev in _REGEX_BEFORE or prev == ""):
+            i += 1
+            in_class = False
+            while i < n and content[i] != "\n":
+                c = content[i]
+                if c == "\\":
+                    i += 2
+                    continue
+                if c == "[":
+                    in_class = True
+                elif c == "]":
+                    in_class = False
+                elif c == "/" and not in_class:
+                    break
+                i += 1
         elif ch in "([{":
             depth += 1
         elif ch in ")]}":
             depth -= 1
             if depth == 0:
-                return i + 1
+                return i + 1, True
+        if not ch.isspace():
+            prev = ch
         i += 1
-    return n
+    return n, False
 
 
 def _line_of(content: str, pos: int) -> int:
@@ -134,16 +162,21 @@ def _js_tests(content: str) -> list[dict]:
     suites = []
     for m in _JS_SUITE.finditer(content):
         paren = content.index("(", m.start("kw"))
-        suites.append((m.start(), _span_of_call(content, paren), m.group("title").strip(),
+        end, _ = _span_of_call(content, paren)
+        suites.append((m.start(), end, m.group("title").strip(),
                        m.group("kw").startswith("x") or m.group("mod") in ("skip", "fixme")))
+    found = list(_JS_TEST.finditer(content))
     out = []
-    for m in _JS_TEST.finditer(content):
+    for k, m in enumerate(found):
         paren = content.index("(", m.start("kw"))
-        end = _span_of_call(content, paren)
+        # tests never nest, so a test ends before the next one starts, whatever the scanner says
+        nxt = found[k + 1].start() if k + 1 < len(found) else None
+        end, closed = _span_of_call(content, paren, stop=nxt)
         inside = [s for s in suites if s[0] < m.start() < s[1]]
         out.append({
             "title": m.group("title").strip(), "line": _line_of(content, m.start()),
-            "body": content[m.start():end][:MAX_BODY_CHARS],
+            "body": content[m.start():end][:MAX_BODY_CHARS], "span": (m.start(), end),
+            "uncertain": not closed,
             "suite": " › ".join(s[2] for s in inside),
             "skipped": (m.group("kw") == "xit" or m.group("mod") in ("skip", "fixme", "todo")
                         or any(s[3] for s in inside)),
@@ -151,7 +184,59 @@ def _js_tests(content: str) -> list[dict]:
     return out
 
 
+def _py_skip_marked(src: str) -> bool:
+    return bool(_PY_SKIP.search(src))
+
+
+def _py_tests_ast(content: str) -> list[dict] | None:
+    """pytest/unittest tests located with `ast` (exact function extent, class- and
+    module-level skips). None when the file doesn't parse; the caller falls back."""
+    import ast
+    try:
+        tree = ast.parse(content)
+    except (SyntaxError, ValueError):
+        return None
+    lines = content.splitlines(keepends=True)
+    offsets, pos = [], 0
+    for ln in lines:
+        offsets.append(pos)
+        pos += len(ln)
+    offsets.append(pos)
+
+    def seg(a, b):       # lines a..b, 1-based inclusive
+        return "".join(lines[a - 1:b])
+
+    module_skip = False
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "pytestmark"
+                                                for t in node.targets):
+            module_skip = module_skip or bool(re.search(r"pytest\.mark\.skip\b(?!if)",
+                                                        seg(node.lineno, node.end_lineno)))
+    out = []
+
+    def visit(nodes, cls_name="", cls_skip=False):
+        for node in nodes:
+            if isinstance(node, ast.ClassDef):
+                deco = seg(node.decorator_list[0].lineno, node.lineno - 1) if node.decorator_list else ""
+                visit(node.body, node.name, cls_skip or _py_skip_marked(deco))
+            elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test_"):
+                first = node.decorator_list[0].lineno if node.decorator_list else node.lineno
+                deco = seg(first, node.lineno - 1) if node.decorator_list else ""
+                start = offsets[first - 1]
+                end = offsets[min(node.end_lineno, len(lines))]
+                out.append({"title": _humanize(node.name), "line": node.lineno,
+                            "body": content[start:end][:MAX_BODY_CHARS], "span": (start, end),
+                            "uncertain": False, "suite": cls_name,
+                            "skipped": module_skip or cls_skip or _py_skip_marked(deco)})
+    visit(tree.body)
+    return out
+
+
 def _py_tests(content: str) -> list[dict]:
+    parsed = _py_tests_ast(content)
+    if parsed is not None:
+        return parsed
+    # fallback for files `ast` can't read: indentation-based, marked uncertain
     lines = content.splitlines(keepends=True)
     out = []
     for m in _PY_FN.finditer(content):
@@ -160,43 +245,95 @@ def _py_tests(content: str) -> list[dict]:
         last = first + 1
         while last < len(lines):
             ln = lines[last]
-            if ln.strip() and len(ln) - len(ln.lstrip()) <= indent and not ln.lstrip().startswith((")", "]", "}")):
+            if ln.strip() and len(ln) - len(ln.lstrip()) <= indent and not ln.lstrip().startswith((")", "]", "}", "#")):
                 break
             last += 1
         deco_start = first
         while deco_start > 0 and lines[deco_start - 1].lstrip().startswith("@"):
             deco_start -= 1
         decorators = "".join(lines[deco_start:first])
-        cls = ""
-        for back in range(first - 1, -1, -1):
-            b = lines[back]
-            if b.strip() and len(b) - len(b.lstrip()) < indent and b.lstrip().startswith("class "):
-                cls = re.sub(r"^class\s+(\w+).*$", r"\1", b.strip())
-                break
+        start = sum(len(x) for x in lines[:deco_start])
+        end = sum(len(x) for x in lines[:last])
         out.append({"title": _humanize(m.group("name")), "line": first + 1,
-                    "body": (decorators + "".join(lines[first:last]))[:MAX_BODY_CHARS],
-                    "suite": cls, "skipped": bool(_PY_SKIP.search(decorators))})
+                    "body": content[start:end][:MAX_BODY_CHARS], "span": (start, end),
+                    "uncertain": True, "suite": "", "skipped": _py_skip_marked(decorators)})
     return out
 
 
+def _code_boundaries(content: str) -> list[int]:
+    """Positions of `;`, `{`, `}` outside strings and comments (Java/Kotlin), so an
+    annotation like @Disabled("flaky; see X") is not cut at the `;` in its string."""
+    out, i, n = [], 0, len(content)
+    while i < n:
+        ch = content[i]
+        if ch == '"' and content.startswith('"""', i):
+            end = content.find('"""', i + 3)
+            i = n if end == -1 else end + 3
+            continue
+        if ch in "\"'":
+            i += 1
+            while i < n and content[i] != ch and content[i] != "\n":
+                i += 2 if content[i] == "\\" else 1
+        elif content.startswith("//", i):
+            nl = content.find("\n", i)
+            i = n if nl == -1 else nl
+            continue
+        elif content.startswith("/*", i):
+            end = content.find("*/", i + 2)
+            i = n if end == -1 else end + 1
+        elif ch in ";{}":
+            out.append(i)
+        i += 1
+    return out
+
+
+def _annotations_before(content: str, pos: int, bounds: list[int]) -> str:
+    import bisect
+    k = bisect.bisect_left(bounds, pos)
+    start = bounds[k - 1] + 1 if k else 0
+    return content[start:pos]
+
+
+def _skip_annotations(content: str, i: int) -> int:
+    """Index after any annotations (with arguments) starting at or after `i`."""
+    while True:
+        m = re.compile(r"\s*@[\w.]+").match(content, i)
+        if not m:
+            return i
+        i = m.end()
+        par = re.compile(r"\s*\(").match(content, i)
+        if par:
+            i, _ = _span_of_call(content, par.end() - 1)
+
+
 def _java_tests(content: str) -> list[dict]:
+    bounds = _code_boundaries(content)
+    class_skip = False
+    for cm in re.finditer(r"\bclass\s+\w+", content):
+        if _JAVA_SKIP.search(_annotations_before(content, cm.start(), bounds)):
+            class_skip = True
+    found = list(_JAVA_TEST.finditer(content))
     out = []
-    for m in _JAVA_TEST.finditer(content):
-        mm = _JAVA_METHOD.search(content, m.end(), m.end() + 600)
+    for k, m in enumerate(found):
+        after = _skip_annotations(content, m.end())
+        par = re.compile(r"\s*\(").match(content, m.end())
+        if par:                           # @Test(groups = ...) arguments
+            after = _skip_annotations(content, _span_of_call(content, par.end() - 1)[0])
+        mm = _JAVA_METHOD.match(content, after)
         if not mm:
             continue
         brace = content.find("{", mm.end())
         if brace == -1:
             continue
-        end = _span_of_call(content, brace)
-        # annotations written before @Test (e.g. `@Disabled @Test`) belong to the same method
-        prev = max(content.rfind(ch, 0, m.start()) for ch in ";{}")
-        annotations = content[prev + 1:mm.start()]
+        nxt = found[k + 1].start() if k + 1 < len(found) else None
+        end, closed = _span_of_call(content, brace, stop=nxt)
+        annotations = _annotations_before(content, m.start(), bounds) + content[m.start():mm.start()]
         disp = _JAVA_DISPLAY.search(annotations)
         out.append({"title": disp.group("t") if disp else _humanize(mm.group("name")),
                     "line": _line_of(content, m.start()),
-                    "body": content[m.start():end][:MAX_BODY_CHARS], "suite": "",
-                    "skipped": bool(_JAVA_SKIP.search(annotations))})
+                    "body": content[m.start():end][:MAX_BODY_CHARS], "span": (m.start(), end),
+                    "uncertain": not closed, "suite": "",
+                    "skipped": class_skip or bool(_JAVA_SKIP.search(annotations))})
     return out
 
 
@@ -207,13 +344,42 @@ def _cucumber_tests(content: str) -> list[dict]:
     out = []
     for m in _FEATURE.finditer(content):
         end = next((b for b in bounds if b > m.start()), len(content))
-        # tags written above the scenario (e.g. @skip / @ignore / @wip) belong to it
         before = content[:m.start()].rstrip().splitlines()
         tags = before[-1] if before and before[-1].lstrip().startswith("@") else ""
         out.append({"title": m.group("t").strip(), "line": _line_of(content, m.start()),
-                    "body": content[m.start():end][:MAX_BODY_CHARS], "suite": feature_name,
+                    "body": content[m.start():end][:MAX_BODY_CHARS], "span": (m.start(), end),
+                    "uncertain": False, "suite": feature_name,
                     "skipped": bool(re.search(r"@(?:skip|ignore|wip|disabled)\b", tags, re.I))})
     return out
+
+
+def _postman_body(obj: dict) -> str:
+    """A Postman item as plain text: request line plus its test script, one line each, so
+    a check quoted by the reviewer matches the code as written (not JSON-escaped)."""
+    req = obj.get("request") or {}
+    url = req.get("url")
+    if isinstance(url, dict):
+        url = url.get("raw") or "/".join(url.get("path") or [])
+    lines = [str(obj.get("name") or ""), f"{req.get('method', '')} {url or ''}".strip()]
+    for ev in obj.get("event") or []:
+        if isinstance(ev, dict) and ev.get("listen") == "test":
+            ex = (ev.get("script") or {}).get("exec") or []
+            lines.extend(ex if isinstance(ex, list) else str(ex).splitlines())
+    return "\n".join(str(x) for x in lines)[:MAX_BODY_CHARS]
+
+
+def file_context(content: str, tests: list[dict]) -> str:
+    """The file without its tests' own code: imports, hooks (beforeEach, fixtures),
+    module-level set-up. Classification looks at a test's body plus this shared part, so a
+    stub inside one test no longer marks every other test in the file."""
+    spans = sorted(t["span"] for t in tests if t.get("span"))
+    parts, pos = [], 0
+    for a, b in spans:
+        if a > pos:
+            parts.append(content[pos:a])
+        pos = max(pos, b)
+    parts.append(content[pos:])
+    return "".join(parts)
 
 
 def extract_tests(path: str, content: str, framework: str) -> list[dict]:
@@ -231,7 +397,8 @@ def extract_tests(path: str, content: str, framework: str) -> list[dict]:
         if 4 <= len(title) <= 240 and key not in seen:
             seen.add(key)
             out.append({"title": title, "line": t.get("line", 0), "body": t.get("body", ""),
-                        "suite": t.get("suite", ""), "skipped": bool(t.get("skipped"))})
+                        "suite": t.get("suite", ""), "skipped": bool(t.get("skipped")),
+                        "span": t.get("span"), "uncertain": bool(t.get("uncertain"))})
 
     if framework == "Cucumber":
         for t in _cucumber_tests(content):
@@ -256,7 +423,7 @@ def extract_tests(path: str, content: str, framework: str) -> list[dict]:
                 if "title" in obj and isinstance(obj["title"], str):
                     _add({"title": obj["title"], "body": json.dumps(obj)[:MAX_BODY_CHARS]})
                 elif "name" in obj and isinstance(obj["name"], str) and ("request" in obj or "event" in obj):
-                    _add({"title": obj["name"], "body": json.dumps(obj)[:MAX_BODY_CHARS]})  # Postman item
+                    _add({"title": obj["name"], "body": _postman_body(obj)})  # Postman item
                 for k in _JSON_KEYS:
                     if k in obj and isinstance(obj[k], list):
                         for it in obj[k]:
