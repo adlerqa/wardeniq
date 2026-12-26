@@ -34,9 +34,12 @@ class FakeStore:
 class MindmapEmptyStateTests(unittest.TestCase):
     def setUp(self):
         self._real_store = code_coverage_module.store
+        self._real_index = code_coverage_module._code_index_summary
+        code_coverage_module._code_index_summary = lambda pid: None
 
     def tearDown(self):
         code_coverage_module.store = self._real_store
+        code_coverage_module._code_index_summary = self._real_index
 
     def _use(self, fake_store):
         code_coverage_module.store = fake_store

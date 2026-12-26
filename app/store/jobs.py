@@ -88,8 +88,61 @@ class JobsMixin(_Base):
             j["id"] = str(j.pop("_id"))
         return j
 
+    def latest_job_for_feature(self, feature_id, types):
+        """The newest job of one of `types` for a feature (without params), or None."""
+        j = self.db["jobs"].find_one({"feature_id": feature_id, "type": {"$in": list(types)}},
+                                     {"params": 0, "logs": 0}, sort=[("_id", -1)])
+        if j:
+            j["id"] = str(j.pop("_id"))
+        return j
+
+    def archive_jobs(self, query, project_name=None, feature_name=None):
+        """Remove the jobs matching `query` when their project or feature is deleted,
+        but keep the ones that spent tokens, so the Usage & Cost totals don't drop.
+
+        A job that recorded usage, or is still running (it saves its usage when it
+        finishes), stays as a small archived record: its params, logs and result are
+        dropped, it gets `archived: True` and the names it belonged to, and job lists
+        no longer show it. Every other matching job is deleted."""
+        keep = {**query, "$or": [{"usage.total_tokens": {"$gt": 0}},
+                                 {"status": {"$in": ["running", "queued"]}}]}
+        names = {"archived": True, "archived_at": time.time()}
+        if project_name:
+            names["project_name"] = project_name
+        if feature_name:
+            names["feature_name"] = feature_name
+        kept = self.db["jobs"].update_many(
+            keep, {"$set": names, "$unset": {"params": "", "logs": "", "result": ""}})
+        removed = self.db["jobs"].delete_many({**query, "archived": {"$ne": True}})
+        return {"archived": kept.modified_count, "deleted": removed.deleted_count}
+
+    # Project-wide jobs whose results can change any feature's coverage.
+    COVERAGE_JOB_TYPES = ("codeanalysis", "analyze", "code_coverage", "pr_coverage",
+                          "test_repo_scan")
+
+    def feature_running_jobs(self, feature_id, project_id=None, max_idle=900):
+        """Jobs still running that will change this feature's test cases or coverage:
+        its own jobs (generation, ticket branches, test-repo scan, PR coverage) and
+        project-wide coverage jobs. A job with no heartbeat for `max_idle` seconds is
+        left out: the stale-job sweeper is about to fail it."""
+        scope = [{"feature_id": feature_id}]
+        if project_id:
+            # Project-wide runs, not ones started for another feature (feature_id set).
+            scope.append({"project_id": project_id, "feature_id": {"$in": [None, feature_id]},
+                          "type": {"$in": list(self.COVERAGE_JOB_TYPES)}})
+        q = {"status": "running", "archived": {"$ne": True},
+             "updated_at": {"$gte": time.time() - max_idle}, "$or": scope}
+        out = []
+        for j in self.db["jobs"].find(q, {"type": 1, "label": 1, "stage": 1, "progress": 1,
+                                          "created_at": 1, "feature_id": 1}).sort("_id", 1):
+            out.append({"id": str(j["_id"]), "type": j.get("type"),
+                        "label": j.get("label") or j.get("type"), "stage": j.get("stage"),
+                        "progress": j.get("progress"), "created_at": j.get("created_at"),
+                        "this_feature": j.get("feature_id") == feature_id})
+        return out
+
     def list_jobs(self, limit=60, status=None, jtype=None):
-        q = {}
+        q = {"archived": {"$ne": True}}
         if status:
             q["status"] = status
         if jtype:

@@ -475,7 +475,7 @@ def verify_cases(llm, cases: list[dict], tests: list[dict], top_k: int = 4, prog
             timeout = max(10.0, min(timeout, deadline - time.monotonic()))
         try:
             data = llm.chat_json(_SYS, _prompt(items), temperature=0.0, max_tokens=600 * len(chunk) + 400,
-                                 retries=0, timeout_seconds=timeout)
+                                 retries=0, timeout_seconds=timeout, transient_retry=False)
             raw = data.get("decisions") if isinstance(data, dict) else None
             decisions = {str(d.get("case_id")): d for d in (raw if isinstance(raw, list) else [])
                          if isinstance(d, dict)}

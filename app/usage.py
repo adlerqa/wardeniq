@@ -200,6 +200,14 @@ def bind(rec):
         _local.rec = rec
 
 
+def snapshot(rec):
+    """A copy of a recorder that is safe to summarise while worker threads keep adding to it."""
+    if not rec:
+        return {}
+    with _lock:
+        return {k: dict(v) for k, v in rec.items()}
+
+
 def record(model, prompt_tokens=0, completion_tokens=0, kind="llm", estimated=False):
     """Add one call's token counts to the current thread's recorder (no-op if
     no recorder is bound, e.g. calls made outside a tracked job)."""

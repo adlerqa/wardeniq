@@ -43,7 +43,7 @@ def jobs_list(request: Request, status: str | None = None, type: str | None = No
 
 
 @router.get("/api/usage")
-def usage_dashboard(request: Request, project_id: str | None = None):
+def usage_dashboard(request: Request, project_id: str | None = None, recent: int = 40):
     """LLM/embedding token usage + cost: totals, per-model, per-project, and
     recent processes. Cost is priced live from the current Settings price table.
     Users limited to some projects only see usage of those projects."""
@@ -51,7 +51,11 @@ def usage_dashboard(request: Request, project_id: str | None = None):
     if project_id and allowed is not None and project_id not in allowed:
         raise HTTPException(403, "you don't have access to this project")
     prices = store.get_settings().get("llm_prices") or {}
-    return store.usage_summary(project_id=project_id, prices=prices,
+    # `recent`: how many processes to list (the page asks for many so it can sort and
+    # filter them, e.g. by cost); totals always cover the last 1000+ jobs.
+    recent = max(1, min(int(recent or 40), 2000))
+    return store.usage_summary(project_id=project_id, prices=prices, recent=recent,
+                               scan=max(1000, recent),
                                project_ids=None if project_id else allowed)
 
 

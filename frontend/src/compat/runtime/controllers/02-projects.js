@@ -120,6 +120,7 @@ function showProjectList() {
   if ($("#project-list-page")) $("#project-list-page").hidden = false;
   if ($("#project-detail-page")) $("#project-detail-page").hidden = true;
   updateBackbar();
+  if (typeof syncRoute === "function") syncRoute();
 }
 function showProjectCreate() {
   if ($("#project-list-page")) $("#project-list-page").hidden = false;
@@ -149,6 +150,7 @@ window.openProjectSettings = async (pid) => {
   showProjectDetail();
   await loadProjects();
   renderBreadcrumbs();
+  if (typeof syncRoute === "function") syncRoute();
   // Apply the project's saved provider so the PAT/repo panel starts on the right toggle.
   try {
     const proj = await api(`/api/projects/${pid}`);

@@ -5,6 +5,7 @@ the app never cares which provider is configured.
 import json
 import math
 import os
+import time
 
 import httpx
 
@@ -151,6 +152,21 @@ def _friendly_model_error(provider: str, model: str, r) -> RuntimeError:
     return RuntimeError(f"{msg} Provider said: {detail}" if detail else msg)
 
 
+
+# Waits (seconds) between retries of a model call that failed for a passing reason.
+TRANSIENT_RETRY_WAITS = tuple(
+    float(x) for x in os.getenv("LLM_TRANSIENT_RETRY_WAITS", "2,6,15").split(",") if x.strip())
+_TRANSIENT_STATUS = {408, 409, 425, 429, 500, 502, 503, 504, 529}
+
+
+def _is_transient(e: Exception) -> bool:
+    """A failure worth retrying: no connection, a timeout, or the provider busy."""
+    if isinstance(e, httpx.TransportError):        # connect/read errors, timeouts, resets
+        return True
+    if isinstance(e, httpx.HTTPStatusError):
+        return e.response is not None and e.response.status_code in _TRANSIENT_STATUS
+    return isinstance(e, (ConnectionError, TimeoutError))
+
 class LLM:
     def __init__(self, provider="ollama", model="qwen2.5:7b", api_key="",
                  base_url="", ollama_url="http://localhost:11434", region=""):
@@ -258,12 +274,18 @@ class LLM:
     # ---- unified JSON chat ---------------------------------------------------
     def chat_json(self, system: str, user: str, num_ctx: int = 8192,
                   temperature: float = 0.2, max_tokens: int | None = None, retries: int = 1,
-                  timeout_seconds: float | None = None) -> dict:
+                  timeout_seconds: float | None = None, transient_retry: bool = True) -> dict:
+        """JSON from the model. `retries` re-asks after unparseable JSON; `transient_retry`
+        retries network drops / rate limits with waits (off where a caller keeps its own
+        time budget, e.g. automation coverage review)."""
         last = None
         for _ in range(retries + 1):
             try:
-                content = self._raw_chat(system, user, num_ctx, temperature, max_tokens,
-                                         timeout_seconds=timeout_seconds)
+                content = (self._raw_chat_with_retry(system, user, num_ctx, temperature, max_tokens,
+                                                     timeout_seconds=timeout_seconds)
+                           if transient_retry else
+                           self._raw_chat(system, user, num_ctx, temperature, max_tokens,
+                                          timeout_seconds=timeout_seconds))
                 parsed = json.loads(_extract_json(content))
             except json.JSONDecodeError as e:
                 last = e  # malformed JSON -> retry once
@@ -274,6 +296,24 @@ class LLM:
                 raise RuntimeError("LLM JSON response must be an object")
             return parsed
         raise RuntimeError(f"LLM returned unparseable JSON ({self.provider}): {last}")
+
+    def _raw_chat_with_retry(self, system, user, num_ctx, temperature, max_tokens,
+                             timeout_seconds: float | None = None) -> str:
+        """_raw_chat, retried with growing waits when the failure is passing: the network
+        dropped, the request timed out, or the provider is rate-limiting or overloaded
+        (429, 5xx, Anthropic's 529). One lost connection then no longer fails a whole
+        coverage batch. Anything else (bad key, no credit, unknown model) fails at once."""
+        for attempt, wait in enumerate(TRANSIENT_RETRY_WAITS + (None,)):
+            try:
+                return self._raw_chat(system, user, num_ctx, temperature, max_tokens,
+                                      timeout_seconds=timeout_seconds)
+            except Exception as e:  # noqa: BLE001
+                if wait is None or not _is_transient(e):
+                    raise
+                log.warning("LLM call failed (%s), retrying in %ss (attempt %d of %d): %s",
+                            self.provider, wait, attempt + 1, len(TRANSIENT_RETRY_WAITS), e)
+                time.sleep(wait)
+        raise RuntimeError("unreachable")  # pragma: no cover
 
     def _raw_chat(self, system, user, num_ctx, temperature, max_tokens,
                   timeout_seconds: float | None = None) -> str:

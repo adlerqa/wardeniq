@@ -687,8 +687,18 @@ const handleResetInteraction = () => {
 
             <button
               type="button"
+              className="ghost"
+              id="mm-index"
+              title="Reads and indexes the code (embeddings run locally, no model calls, no cost). New features are then reviewed against this index automatically."
+            >
+              Index code (free)
+            </button>
+
+            <button
+              type="button"
               className="go mindmap-primary-btn"
               id="mm-analyze"
+              title="Reviews every feature's test cases against the code with the model, most relevant code first. Costs money."
             >
               Analyze codebase
             </button>

@@ -175,11 +175,27 @@ def _repo_list_commits(repo: dict, since_iso: str, ref: str = "", per_page: int 
                                pages=pages)
 
 
-def _repo_get_commit(repo: dict, sha: str, max_files: int = 40):
+def _repo_list_branches(repo: dict, pages: int = 10):
     provider, client = _provider_client(repo)
     if provider == "gitlab":
-        return client.get_commit(repo["full_name"], sha, max_files=max_files)
-    return client.get_commit(repo["owner"], repo["name"], sha, max_files=max_files)
+        return client.list_branches(repo["full_name"], pages=pages)
+    return client.list_branches(repo["owner"], repo["name"], pages=pages)
+
+
+def _repo_compare(repo: dict, base: str, head: str, max_files: int = 100):
+    provider, client = _provider_client(repo)
+    if provider == "gitlab":
+        return client.compare(repo["full_name"], base, head, max_files=max_files)
+    return client.compare(repo["owner"], repo["name"], base, head, max_files=max_files)
+
+
+def _repo_get_commit(repo: dict, sha: str, max_files: int = 40, patch_chars: int = 1200):
+    provider, client = _provider_client(repo)
+    if provider == "gitlab":
+        return client.get_commit(repo["full_name"], sha, max_files=max_files,
+                                 patch_chars=patch_chars)
+    return client.get_commit(repo["owner"], repo["name"], sha, max_files=max_files,
+                             patch_chars=patch_chars)
 
 
 def _repo_branch_sha(repo: dict, ref: str):
@@ -260,7 +276,10 @@ def _implementation_repo_docs(project_id: str, repo_ids=None):
     """
     repo_ids = repo_ids or []
     if repo_ids:
-        docs = [store.repos.find_one({"_id": _oid(r)}) for r in repo_ids]
+        # Only this project's repos: the project was checked by the caller, the repo ids
+        # (from the request body) were not.
+        docs = [d for d in (store.repos.find_one({"_id": _oid(r)}) for r in repo_ids)
+                if d and d.get("project_id") == project_id]
     else:
         docs = list(store.repos.find({"project_id": project_id, "repo_type": "app"}))
     return [r for r in docs if _is_app_repo(r)]

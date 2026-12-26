@@ -10,6 +10,7 @@ import "./styles/compat/04-projects-and-coverage.css";
 import "./styles/compat/05-theme.css";
 import "./styles/compat/06-feedback-and-loaders.css";
 import "./styles/compat/07-dashboard-config-sidebar.css";
+import "./styles/compat/08-mobile.css";
 import "./styles/app.css";
 
 // Font 
