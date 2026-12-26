@@ -2050,18 +2050,30 @@ function coverageSources(fid, r) {
           })
           .join(" ")
       : `not checked yet`;
+  // These checks call the model and cost money, so like the other analyses they are
+  // admin-only (the server refuses them for editors too).
+  const isAdmin = typeof ME !== "undefined" && ME && ME.role === "admin";
   // Sources whose model calls failed (or that failed outright) can be redone on their own.
   const failedCount = allBranches.filter((b) => b.status === "failed" || b.error).length;
-  const retryBtn = keys.length && failedCount
-    ? `<button class="ghost needs-editor" type="button" id="cov-retry-btn" onclick="retryFailedTicketBranches('${fid}')" title="Judges again only what failed; results that worked are kept">Retry ${failedCount} failed</button>`
+  const retryBtn = isAdmin && keys.length && failedCount
+    ? `<button class="ghost" type="button" id="cov-retry-btn" onclick="retryFailedTicketBranches('${fid}')" title="Judges again only what failed; results that worked are kept">Retry ${failedCount} failed</button>`
     : "";
-  const branchBtn = keys.length
-    ? `<button class="ghost needs-editor" type="button" id="cov-branches-btn" onclick="scanTicketBranches('${fid}')" title="Reads ${keyText}'s child tickets from Jira if it is an epic, links their PRs, and checks branches and commits on main. Branches and commits already judged that have not changed are kept, not paid for again.">Check ${kids.length ? `${keyText} and child tickets` : `${keyText} branches and main`}</button>${retryBtn}`
+  const rejudgeBtn = isAdmin && keys.length && allBranches.length
+    ? `<button class="ghost" type="button" id="cov-rejudge-btn" onclick="rejudgeAllTicketBranches('${fid}')" title="Judges every branch and main again, even where nothing changed. Costs as much as the first check.">Re-judge all</button>`
+    : "";
+  const branchBtn = isAdmin && keys.length
+    ? `<button class="ghost" type="button" id="cov-branches-btn" onclick="scanTicketBranches('${fid}')" title="Reads ${keyText}'s child tickets from Jira if it is an epic, links their PRs, and checks branches and commits on main. Branches and commits already judged are kept, not paid for again, unless their code or this feature's test cases changed.">Check ${kids.length ? `${keyText} and child tickets` : `${keyText} branches and main`}</button>${retryBtn}${rejudgeBtn}`
     : "";
   const ca = s.code_analysis;
-  const isAdmin = typeof ME !== "undefined" && ME && ME.role === "admin";
+  // How much of the code the review read: it stops at a window cap, so say when it read
+  // only the most relevant part rather than let the result read as the whole repository.
+  const caDepth = ca && ca.windows_swept
+    ? ca.windows_total && ca.windows_total > ca.windows_swept
+      ? ` · <span title="The review reads the code most relevant to this feature first and stopped at its window limit (MINDMAP_MAX_WINDOWS). Cases not found may be in the part it did not read.">read ${ca.windows_swept} of ${ca.windows_total} code windows</span>`
+      : ` · read ${ca.windows_swept} code window${ca.windows_swept === 1 ? "" : "s"}${ca.windows_total ? " (all)" : ""}`
+    : "";
   const caBody = ca
-    ? `${ca.covered_count} covered${ca.partial_count ? ` · ${ca.partial_count} partial` : ""} · ${esc((ca.refs || ca.repos || []).join(", "))} · analysed ${new Date((ca.updated_at || 0) * 1000).toLocaleString()}`
+    ? `${ca.covered_count} covered${ca.partial_count ? ` · ${ca.partial_count} partial` : ""} · ${esc((ca.refs || ca.repos || []).join(", "))}${caDepth} · analysed ${new Date((ca.updated_at || 0) * 1000).toLocaleString()}`
     : "not analysed yet";
   const caBtn = isAdmin
     ? `<button class="ghost" type="button" id="cov-main-btn" onclick="analyzeMainForCoverage('${fid}')">${ca ? "Re-analyse" : "Analyse"} code on main</button>`
@@ -2097,6 +2109,16 @@ window.scanTicketBranches = (fid) =>
   runCoverageJob(fid, "#cov-branches-btn", () =>
     api(`/api/features/${fid}/ticket-branches`, { method: "POST" }),
   );
+window.rejudgeAllTicketBranches = (fid) => {
+  if (!window.confirm("Judge every branch and main again, even where nothing changed? This costs as much as the first check.")) return;
+  runCoverageJob(fid, "#cov-rejudge-btn", () =>
+    api(`/api/features/${fid}/ticket-branches`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ force: true }),
+    }),
+  );
+};
 window.retryFailedTicketBranches = (fid) =>
   runCoverageJob(fid, "#cov-retry-btn", () =>
     api(`/api/features/${fid}/ticket-branches`, {

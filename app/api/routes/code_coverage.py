@@ -136,6 +136,13 @@ def scan_ticket_branches(fid: str, request: Request, body: TicketBranchesIn | No
     if not _implementation_repo_docs(f["project_id"]):
         raise HTTPException(404, "no implementation repos in this project")
     body = body or TicketBranchesIn()
+    # One check per feature at a time: a second one would pay for the same work again,
+    # and the two would race when removing rows of branches that are gone.
+    running = [j for j in store.feature_running_jobs(fid, f["project_id"])
+               if j.get("type") == "ticket_branches"]
+    if running:
+        raise HTTPException(409, "a ticket branch check is already running for this feature "
+                                 f"(job {running[0]['id']})")
     jid = launch_job("ticket_branches", {"feature_id": fid, "only_failed": body.only_failed,
                                          "force": body.force},
                      label=f"Ticket branches — {', '.join(keys)}"

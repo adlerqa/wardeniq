@@ -62,6 +62,7 @@ def test_a_new_feature_is_reviewed_once_the_code_is_indexed(monkeypatch):
     monkeypatch.setattr(g, "launch_job", lambda jtype, params, **kw: launched.append((jtype, params, kw)) or "j1")
     monkeypatch.setattr(g.store, "get_feature", lambda fid: {"id": fid, "name": "Import Leads", "project_id": "p1"})
     monkeypatch.setattr(g.store, "feature_test_case_ids", lambda fid: ["c1"])
+    monkeypatch.setattr(g.store, "feature_running_jobs", lambda fid, pid=None: [])
     import core.deps as deps
     monkeypatch.setattr(deps, "_implementation_repo_docs", lambda pid: [{"_id": "r1"}])
     monkeypatch.setattr(g.store, "get_code_index", lambda rid: None)

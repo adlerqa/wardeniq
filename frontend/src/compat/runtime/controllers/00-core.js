@@ -945,8 +945,20 @@ function parseRoute(hash) {
     .replace(/^#\/?/, "")
     .split("/")
     .filter(Boolean)
-    .map((x) => decodeURIComponent(x));
-  if (!parts.length) return null;
+    .map((x) => {
+      // A malformed link (#/features/%E0) must not stop the app from starting.
+      try {
+        return decodeURIComponent(x);
+      } catch (e) {
+        return null;
+      }
+    });
+  if (!parts.length || parts.some((x) => x === null)) return null;
+  // Ids go into API paths: accept only id-shaped values (no "/", "..", "?"), so a crafted
+  // link can't point the app at another endpoint.
+  if ((parts[0] === "features" || parts[0] === "projects") && parts[1] &&
+      !/^[A-Za-z0-9_-]{1,64}$/.test(parts[1]))
+    return null;
   if (parts[0] === "features" && parts[1] && FEATURE_TOOL_VIEWS[parts[2]])
     return { view: FEATURE_TOOL_VIEWS[parts[2]], feature: parts[1] };
   if (parts[0] === "features" && parts[1]) return { view: "features", feature: parts[1] };
@@ -962,7 +974,7 @@ async function applyRoute(r) {
       await loadViewRuntime("cases");
       let pid = null;
       try {
-        pid = (await api("/api/features/" + r.feature)).project_id;
+        pid = (await api("/api/features/" + encodeURIComponent(r.feature))).project_id;
       } catch (e) {}
       await window.openFeatureTestCases(r.feature, pid);
     } else if (r.feature && r.view !== "features") {
@@ -970,7 +982,7 @@ async function applyRoute(r) {
       // feature and its project become current first, then the tool opens for it.
       currentFeature = r.feature;
       try {
-        const f = await api("/api/features/" + r.feature);
+        const f = await api("/api/features/" + encodeURIComponent(r.feature));
         if (f && f.project_id) currentProject = f.project_id;
       } catch (e) {}
       await navigateTo(r.view);

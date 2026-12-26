@@ -152,7 +152,10 @@ class GitLab:
             out.append({
                 "sha": c.get("id"),
                 "html_url": c.get("web_url"),
-                "commit": {"message": c.get("title") or c.get("message") or ""},
+                # The full message, so a ticket key named only in the body is found, and
+                # the parents in GitHub's shape, so merge commits can be told apart.
+                "commit": {"message": c.get("message") or c.get("title") or ""},
+                "parents": [{"sha": p} for p in (c.get("parent_ids") or [])],
             })
         return out
 

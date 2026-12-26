@@ -326,9 +326,12 @@ class CodeCoverageMixin(_Base):
                     "status": st, "confidence": c.get("confidence"), "signal_type": "code",
                     "code_evidence": c.get("files") or [], "rationale": c.get("rationale", ""),
                     "by_dev_test": False})
+            g = (mm.get("result") or {}).get("grounding") or {}
             main_row = {"refs": mm.get("refs") or [], "repos": mm.get("repos") or [],
                         "covered_count": m_covered, "partial_count": m_partial,
-                        "updated_at": mm.get("updated_at")}
+                        "updated_at": mm.get("updated_at"),
+                        "windows_swept": g.get("windows_swept"),
+                        "windows_total": g.get("windows_total")}
         total = len(all_cases)
         # A case another source fully covers is covered, not partial.
         partial_only = (partial_ids - covered_ids) & set(all_cases)

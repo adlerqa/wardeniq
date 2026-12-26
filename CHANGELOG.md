@@ -9,6 +9,9 @@
   that name it, then judges which test cases that code implements. For an epic, its child
   tickets and sub-tasks count too. A rerun redoes only branches whose commits changed and
   failed results (**Retry N failed**), and links PRs already pulled in that name the ticket.
+  A branch is judged again when the feature's test cases change, and **Re-judge all** redoes
+  everything. Like the other analyses that call the model, it is admin-only (or a token with
+  `analysis:run`), and only one check per feature runs at a time.
   API: `POST /api/features/{fid}/ticket-branches` accepts `only_failed` and `force`.
 - **Shareable addresses for every screen:** `#/projects/<id>`, `#/projects/<id>/features`,
   `#/features/<id>`, and a feature's tools at `#/features/<id>/gap-analysis`, `/test-plan`,
@@ -33,7 +36,7 @@
   calls. A new feature is then reviewed against that index automatically (8 windows by default,
   `MINDMAP_AUTO_REVIEW`, `MINDMAP_AUTO_MAX_WINDOWS`). A Mind Map run can be limited to chosen
   features (`feature_ids`), and its window count capped (`max_windows`, `MINDMAP_MAX_WINDOWS`,
-  default 16).
+  default 16). The feature page says how many code windows a review read ("read 16 of 64").
 - **Phone layout.** Below 820px the sidebar becomes a slide-out menu, the header takes two rows,
   and pages use the full width.
 - **Dashboard tiles open the page behind each number.**
@@ -81,6 +84,12 @@
   job (`LLM_TRANSIENT_RETRY_WAITS`, default 2, 6 and 15 seconds).
 - **`run.sh` starts on Docker kernel 7.0.14 and later**, which fixed the rseq change that broke
   MongoDB's allocator. It still refuses 6.19 through 7.0.13 (#27).
+- **Ticket branch checks:** a branch more than 300 commits ahead is compared at its real head;
+  GitLab merge commits on the default branch no longer count as ticket commits, and keys named
+  only in a commit's body are found; a hand-typed feature key such as "Payments" is no longer
+  treated as a Jira ticket.
+- **A malformed shared link no longer stops the app from loading**, and ids in links must be
+  id-shaped.
 - **The Connect repository form resets Type and Kind for each project.** They kept the last choice
   when you opened another project, so after connecting a test repo in one project, an app repo in
   the next could be connected as a test repo by mistake.

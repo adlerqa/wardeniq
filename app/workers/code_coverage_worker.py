@@ -477,11 +477,13 @@ def _ticket_branches_worker(jid, params):
     found, keep, errors, listed = [], [], [], []
     # A re-run picks up where the last one left off instead of paying for everything again:
     #   "changed" (default): skip a branch already judged without error whose head has not
-    #                        moved, and main when its ticket commits are the same;
+    #                        moved, and main when its ticket commits are the same, as long
+    #                        as the feature's test cases are also unchanged;
     #   "failed": only what failed or was never judged; already-judged work is kept as is;
     #   "all" (force): judge everything again.
     mode = "failed" if params.get("only_failed") else "all" if params.get("force") else "changed"
     prev = {(d.get("repo_id"), d.get("branch")): d for d in store.list_branch_coverage(fid)}
+    cases_fp = _cases_signature(fid)
     skipped = 0
     retried_prs = _retry_failed_prs(jid, fid, repos, errors)
     linked_prs = [] if mode == "failed" else _link_ticket_prs(jid, fid, feature, repos, errors)
@@ -513,7 +515,8 @@ def _ticket_branches_worker(jid, params):
         store.update_job_progress(jid, f"reading {', '.join(keys)} commits on "
                                        f"{repo['full_name']}@{default}", 5)
         res = _judge_default_branch(fid, feature, repo, default, keys, errors,
-                                    prev=prev.get((repo["id"], default)), mode=mode)
+                                    prev=prev.get((repo["id"], default)), mode=mode,
+                                    cases_fp=cases_fp)
         skipped += res.get("status") == "unchanged"
         summary.append(res)
     for i, (repo, branch, key, default) in enumerate(found):
@@ -521,7 +524,8 @@ def _ticket_branches_worker(jid, params):
         store.update_job_progress(jid, f"analysing {repo['full_name']}@{branch}",
                                   10 + int(80 * i / max(1, len(found))))
         row = {"project_id": feature["project_id"], "repo_full_name": repo["full_name"],
-               "ticket_key": key, "base": default, "url": _branch_url(repo, branch)}
+               "ticket_key": key, "base": default, "url": _branch_url(repo, branch),
+               "cases_fp": cases_fp}
         try:
             cmp = _repo_compare(repo, default, branch)
         except Exception as e:  # noqa: BLE001
@@ -531,8 +535,7 @@ def _ticket_branches_worker(jid, params):
             continue
         row.update(ahead_by=cmp["ahead_by"], behind_by=cmp["behind_by"], head_sha=cmp["head_sha"])
         before = prev.get((repo["id"], branch))
-        if _settled(before) and (mode == "failed" or
-                                 (mode == "changed" and before.get("head_sha") == cmp["head_sha"])):
+        if _unchanged(before, mode, cases_fp, before and before.get("head_sha") == cmp["head_sha"]):
             summary.append({"branch": branch, "status": "unchanged"})
             skipped += 1
             continue
@@ -585,6 +588,34 @@ def _ticket_branches_worker(jid, params):
 def _settled(row) -> bool:
     """A stored branch/main result that needs no redo: judged, and the model answered."""
     return bool(row) and row.get("status") in ("done", "none", "merged") and not row.get("error")
+
+
+def _cases_signature(fid) -> str:
+    """A hash of the feature's test cases as they are now (which cases, and their text).
+    A branch judged against other cases must be judged again, even if its code is the
+    same: cases added or edited within the same version would otherwise never be checked."""
+    import hashlib
+    import json
+    from bson import ObjectId
+    ids = sorted(str(i) for i in store.feature_test_case_ids(fid))
+    docs = {str(d["_id"]): d for d in store.cases.find(
+        {"_id": {"$in": [ObjectId(i) for i in ids if ObjectId.is_valid(i)]}},
+        {"title": 1, "steps": 1, "expected_result": 1, "preconditions": 1, "updated_at": 1})}
+    rows = [[i, (docs.get(i) or {}).get("updated_at"), (docs.get(i) or {}).get("title"),
+             (docs.get(i) or {}).get("steps"), (docs.get(i) or {}).get("expected_result"),
+             (docs.get(i) or {}).get("preconditions")] for i in ids]
+    return hashlib.sha1(json.dumps(rows, sort_keys=True, default=str).encode()).hexdigest()
+
+
+def _unchanged(prev, mode, cases_fp, same_code) -> bool:
+    """Whether a stored result can be kept instead of judging again (see the modes in
+    _ticket_branches_worker): only a settled result, and in "changed" mode only when
+    neither the code nor the feature's test cases changed since."""
+    if not _settled(prev):
+        return False
+    if mode == "failed":
+        return True
+    return mode == "changed" and same_code and prev.get("cases_fp") == cases_fp
 
 
 def _retry_failed_prs(jid, fid, repos, errors):
@@ -646,13 +677,14 @@ def _link_ticket_prs(jid, fid, feature, repos, errors):
     return linked
 
 
-def _judge_default_branch(fid, feature, repo, default, keys, errors, prev=None, mode="all"):
+def _judge_default_branch(fid, feature, repo, default, keys, errors, prev=None, mode="all",
+                          cases_fp=None):
     """Judge the commits on the default branch that name the ticket, like a branch."""
     from datetime import datetime, timedelta, timezone
     since = (datetime.now(timezone.utc) - timedelta(days=TICKET_MAIN_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
     row = {"project_id": feature["project_id"], "repo_full_name": repo["full_name"],
            "ticket_key": keys[0], "base": default, "url": _branch_url(repo, default),
-           "kind": "default", "ahead_by": 0, "behind_by": 0}
+           "kind": "default", "ahead_by": 0, "behind_by": 0, "cases_fp": cases_fp}
     try:
         raw = _repo_list_commits(repo, since, ref=default, per_page=100, pages=10)
         commits = [{"sha": c.get("sha") or "",
@@ -663,8 +695,7 @@ def _judge_default_branch(fid, feature, repo, default, keys, errors, prev=None, 
         shas = sorted(c["sha"] for c in commits if not c["merge"])
         row["ticket_shas"] = shas
         # Nothing new on main for these tickets since a run that worked: keep that result.
-        if _settled(prev) and (mode == "failed" or
-                               (mode == "changed" and prev.get("ticket_shas") == shas)):
+        if _unchanged(prev, mode, cases_fp, prev and prev.get("ticket_shas") == shas):
             return {"branch": default, "status": "unchanged"}
         files = []
         if commits:

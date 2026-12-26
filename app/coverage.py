@@ -213,15 +213,20 @@ def extract_keys(*texts) -> list:
     return out
 
 
+_JIRA_KEY_RE = re.compile(r"^[A-Z][A-Z0-9_]+-\d+$")   # same rule as jira.KEY_RE
+
+
 def feature_ticket_keys(feature: dict | None) -> list:
     """The Jira keys a feature is linked to: the tickets it was generated from
-    (`jira_keys`) and its epic (`key`), upper-cased, first-seen order, no duplicates."""
+    (`jira_keys`) and its epic (`key`), upper-cased, first-seen order, no duplicates.
+    Only values shaped like a Jira key count: `key` is typed by hand when a feature is
+    created, and a word like "Payments" would match branches such as fix/payments-refactor."""
     if not feature:
         return []
     seen, out = set(), []
     for k in list(feature.get("jira_keys") or []) + [feature.get("key")]:
         k = str(k or "").strip().upper()
-        if k and k not in seen:
+        if k and k not in seen and _JIRA_KEY_RE.match(k):
             seen.add(k)
             out.append(k)
     return out
@@ -1171,6 +1176,7 @@ def review_code_coverage(llm, feature_name, requirement, cases, code_excerpts, b
     idx = citation_index(code_excerpts)
 
     windows = window_excerpts(code_excerpts, budget, EXCERPT_PER_CHARS, EXCERPT_MAX_CHUNKS)
+    windows_total = len(windows)
     cap = MAX_WINDOWS if max_windows is None else int(max_windows)
     if cap > 0:
         windows = windows[:cap]
@@ -1285,6 +1291,9 @@ def review_code_coverage(llm, feature_name, requirement, cases, code_excerpts, b
     res = {"cases": out, "grounding": {
         "reviewed_file_count": len(idx.get("canon") or {}),
         "windows_swept": len(windows),
+        # Windows that existed before the cap: when larger, only the most relevant part of
+        # the code was read, and the result must say so rather than read as the whole repo.
+        "windows_total": windows_total,
         "chunks_reviewed": sum(len(w) for w in windows),
         "resolved_early": len(resolved),
         "samples": passes,

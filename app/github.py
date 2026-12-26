@@ -194,9 +194,22 @@ class GitHub:
                 break
             commits.extend(batch)
         files = first.get("files") or []
+        head_sha = (commits[-1].get("sha") if commits else "") or ""
+        if len(commits) < first.get("total_commits", 0):
+            # The commits were cut off (oldest first), so the last one read is not the
+            # head: ask for the head commit itself, or "changed" mode would compare against
+            # a fixed older commit and skip the branch forever.
+            try:
+                tip = self._get(f"{self._repo(owner, name)}/commits/"
+                                f"{urllib.parse.quote(validate_ref(head), safe='/')}",
+                                {"per_page": 1}) or {}
+                head_sha = tip.get("sha") or head_sha
+            except Exception:  # noqa: BLE001 -- keep the best guess rather than fail the compare
+                pass
         return {
             "ahead_by": first.get("ahead_by", 0), "behind_by": first.get("behind_by", 0),
-            "head_sha": (commits[-1].get("sha") if commits else "") or "",
+            "total_commits": first.get("total_commits", len(commits)),
+            "head_sha": head_sha,
             "commits": [{"sha": c.get("sha", ""),
                          "message": ((c.get("commit") or {}).get("message") or ""),
                          "merge": len(c.get("parents") or []) > 1}

@@ -70,9 +70,10 @@ TOKEN_SCOPES = {
     ),
     "analysis:run": (
         "Run code analysis",
-        "Start the Mind Map code analysis and commit/PR analysis. These call the model "
+        "Start the Mind Map code analysis, commit/PR analysis and ticket branch checks. These call the model "
         "and can cost money.",
-        [(("POST",), _rx(r"^/api/(?:code-analysis|analyze|analyze-pr)$"))],
+        [(("POST",), _rx(r"^/api/(?:code-analysis|analyze|analyze-pr)$")),
+         (("POST",), _rx(r"^/api/features/[^/]+/ticket-branches$"))],
     ),
     "audit:read": (
         "Read the audit log",

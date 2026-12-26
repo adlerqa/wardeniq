@@ -99,6 +99,7 @@ _ADMIN_ONLY_ROUTES = (
     ("POST",   re.compile(r"^/api/code-analysis$")),                 # heavy code analysis
     ("POST",   re.compile(r"^/api/analyze$")),                        # heavy commit analysis
     ("POST",   re.compile(r"^/api/analyze-pr$")),                    # PR analysis
+    ("POST",   re.compile(r"^/api/features/[^/]+/ticket-branches$")),  # ticket branch analysis
 )
 
 

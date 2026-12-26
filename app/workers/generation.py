@@ -108,7 +108,12 @@ AUTO_REVIEW_MAX_WINDOWS = int(os.getenv("MINDMAP_AUTO_MAX_WINDOWS", "8"))
 
 def _auto_review_new_feature(fid):
     """Start a Mind Map review of one new feature against the project's code index, if the
-    code has been indexed. Returns the job id, or None when nothing was started."""
+    code has been indexed. Returns the job id, or None when nothing was started.
+
+    Cost policy: this calls the model on behalf of whoever generated the feature (an editor
+    can), unlike the other analyses, which are admin-only. It runs only after an admin has
+    indexed the project's code (Index code is admin-only), and each review is capped at
+    MINDMAP_AUTO_MAX_WINDOWS windows (8 by default). MINDMAP_AUTO_REVIEW=false turns it off."""
     if not AUTO_REVIEW or not fid:
         return None
     from core.deps import _implementation_repo_docs
@@ -118,6 +123,9 @@ def _auto_review_new_feature(fid):
     repos = _implementation_repo_docs(f["project_id"])
     if not any(store.get_code_index(str(r["_id"])) for r in repos):
         return None        # never indexed: nothing saved to review against yet
+    if any(j.get("type") == "codeanalysis" and j.get("this_feature")
+           for j in store.feature_running_jobs(fid, f["project_id"])):
+        return None        # a review of this feature is already running
     return launch_job("codeanalysis", {
         "project_id": f["project_id"], "repo_ids": [], "branches": {}, "branch": "",
         "force_reindex": False, "feature_ids": [fid], "index_only": False,
