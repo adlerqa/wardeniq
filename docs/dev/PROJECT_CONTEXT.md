@@ -116,7 +116,8 @@ app/                    FastAPI backend + Dockerfile (also builds UI)
   validator.py  (732)   validator run (Q&A) logic
   report.py     (702)   report/export (reportlab PDF, docx)
   grounding.py  (625)   evidence-backed code grounding (tree-sitter, BM25)
-  automation.py (507)   automation coverage
+  automation.py (360)   test-repo scan: finds tests and extracts each one's code
+  automation_verify.py  automation coverage: e2e classification + code-reading verification
   coverage.py   (435)   coverage computation — still one file across 7 concerns; an
                         optional future split into `coverage/` is scoped in
                         REFACTOR_PLAN.md Phase 9 but not required

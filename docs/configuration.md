@@ -460,6 +460,15 @@ interpreted later.
 
 ### Timeouts and incomplete runs
 
+**Automation coverage review.** When a test repo is scanned, the configured LLM reads candidate
+tests' code to decide whether they verify each case. Two settings bound that work so a scan
+never stalls on a slow model; cases not reached are shown as "not checked" and are not counted:
+
+| Variable | Default | What it does |
+|---|---|---|
+| `AUTOMATION_VERIFY_BUDGET_SECONDS` | `900` | Total time for one scan's review calls. `0` turns the review off (candidates are listed as "not checked"). |
+| `AUTOMATION_VERIFY_CALL_TIMEOUT_SECONDS` | `180` | Timeout for a single review call (never retried). |
+
 By default the pipeline gives each model call 180 to 300 seconds. A CPU-only model decodes
 at roughly 10 to 15 tokens per second, and a single-slot Ollama queues the pipeline's
 parallel workers behind each other, so on CPU a call can be cut off before the model

@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import json
-import os
 import re
 import tarfile
 from typing import Iterable
@@ -63,45 +62,354 @@ def detect_framework(path: str, content: str) -> str:
     return "Other"
 
 
-# ---------------------------------------------------------------- title extract
-_JS_TITLE = re.compile(
-    r"(?:it|test|test\.(?:describe|step|skip|only)|describe)\s*"
-    r"\(\s*(?P<q>['\"`])(?P<title>[^'\"`\n][^'\"`\n]{1,300})(?P=q)",
+# ---------------------------------------------------------------- test extract
+# Each extracted test carries its CODE (`body`), not just its name: automation coverage is
+# decided by what the test does and asserts (automation_verify.py), never by a similar title.
+# `describe(...)` / `test.describe(...)` blocks are suites, not tests: their names become the
+# test's `suite` context and are never matched on their own. `test.step(...)` is part of a test.
+_JS_TEST = re.compile(
+    r"(?<![\w.$])(?P<kw>it|test|xit|fit|specify)(?:\.(?P<mod>only|skip|fixme|fail|slow|concurrent|todo))?"
+    r"\s*\(\s*(?P<q>['\"`])(?P<title>[^'\"`\n][^'\"`\n]{1,300})(?P=q)",
 )
-_PY_FN = re.compile(r"^\s*def\s+(test_[a-zA-Z0-9_]+)\s*\(", re.M)
+_JS_SUITE = re.compile(
+    r"(?<![\w.$])(?P<kw>test\.describe|describe|xdescribe|fdescribe|context|suite)"
+    r"(?:\.(?P<mod>only|skip|serial|parallel|fixme|configure))?"
+    r"\s*\(\s*(?P<q>['\"`])(?P<title>[^'\"`\n][^'\"`\n]{1,300})(?P=q)",
+)
+_PY_FN = re.compile(r"^(?P<indent>[ \t]*)(?:async\s+)?def\s+(?P<name>test_[a-zA-Z0-9_]+)\s*\(", re.M)
+_PY_SKIP = re.compile(r"@(?:pytest\.mark\.skip\b(?!if)|unittest\.skip\b(?!If|Unless))")
+_JAVA_TEST = re.compile(r"@(?:Test|ParameterizedTest|RepeatedTest|TestFactory|TestTemplate)\b")
+_JAVA_METHOD = re.compile(
+    r"\s*(?:(?:public|protected|private|static|final|synchronized|default)\s+)*"
+    r"(?:<[^>]*>\s*)?[\w.<>\[\],?\s]*?\b(?P<name>[A-Za-z_]\w*)\s*\(")
+_JAVA_DISPLAY = re.compile(r"@DisplayName\(\s*\"(?P<t>[^\"]{1,240})\"\s*\)")
+_JAVA_SKIP = re.compile(r"@(?:Disabled|Ignore)\b")
 _FEATURE = re.compile(r"^\s*(?:Scenario(?:\s+Outline)?|Example):\s*(?P<t>.+)$", re.M)
+_FEATURE_BOUNDARY = re.compile(r"^\s*(?:Scenario(?:\s+Outline)?|Example|Feature|Rule):", re.M)
 _FEATURE_NAME = re.compile(r"^\s*Feature:\s*(?P<t>.+)$", re.M)
 _MD_TC = re.compile(r"^(?:#+\s*|[-*]\s*)(?:TC[-_ ]?\d+[:\-\s]+)?(?P<t>[^\n]{6,200})$", re.M | re.IGNORECASE)
 _JSON_KEYS = ("testcases", "test_cases", "tests", "cases", "scenarios", "items",
               "api_tests", "e2e_tests", "ui_validations", "edge_cases", "business_tests")
+MAX_BODY_CHARS = 6000      # code kept per test; enough for a long e2e flow
+_SCAN_LIMIT = 40000         # never scan further than this for the end of one block
+
+
+# A `/` starts a regex literal (not division) after one of these, or at the start of a line.
+_REGEX_BEFORE = set("(,=:[!&|?{};+-*%<>~^")
+
+
+def _span_of_call(content: str, open_paren: int, stop: int | None = None) -> tuple[int, bool]:
+    """(end, closed): index just past the `)` that closes the call whose `(` is at `open_paren`.
+
+    Tracks (), {}, [] and skips strings, template literals, regex literals and comments, so a
+    test's whole callback is captured however deeply it nests. Scanning never goes past
+    `stop` (the next test's declaration: tests don't nest) or the scan limit; `closed` is
+    False when it had to stop there, i.e. the end could not be found with certainty.
+    """
+    n = min(len(content), open_paren + _SCAN_LIMIT, stop if stop is not None else len(content))
+    depth, i, prev = 0, open_paren, ""
+    while i < n:
+        ch = content[i]
+        if ch in "\"'`":
+            q, i = ch, i + 1
+            while i < n and content[i] != q:
+                if content[i] == "\n" and q != "`":
+                    break           # an unclosed ' or " never spans lines (JSX text: Don't)
+                i += 2 if content[i] == "\\" else 1
+        elif ch == "/" and i + 1 < n and content[i + 1] == "/":
+            nl = content.find("\n", i)
+            i = n if nl == -1 else nl
+            continue
+        elif ch == "/" and i + 1 < n and content[i + 1] == "*":
+            end = content.find("*/", i + 2)
+            i = n if end == -1 else end + 1
+        elif ch == "/" and (prev in _REGEX_BEFORE or prev == ""):
+            i += 1
+            in_class = False
+            while i < n and content[i] != "\n":
+                c = content[i]
+                if c == "\\":
+                    i += 2
+                    continue
+                if c == "[":
+                    in_class = True
+                elif c == "]":
+                    in_class = False
+                elif c == "/" and not in_class:
+                    break
+                i += 1
+        elif ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            depth -= 1
+            if depth == 0:
+                return i + 1, True
+        if not ch.isspace():
+            prev = ch
+        i += 1
+    return n, False
+
+
+def _line_of(content: str, pos: int) -> int:
+    return content.count("\n", 0, pos) + 1
+
+
+def _humanize(name: str) -> str:
+    return re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", name.replace("test_", "", 1)).replace("_", " ").strip()
+
+
+def _js_tests(content: str) -> list[dict]:
+    suites = []
+    for m in _JS_SUITE.finditer(content):
+        paren = content.index("(", m.start("kw"))
+        end, _ = _span_of_call(content, paren)
+        suites.append((m.start(), end, m.group("title").strip(),
+                       m.group("kw").startswith("x") or m.group("mod") in ("skip", "fixme")))
+    found = list(_JS_TEST.finditer(content))
+    out = []
+    for k, m in enumerate(found):
+        paren = content.index("(", m.start("kw"))
+        # tests never nest, so a test ends before the next one starts, whatever the scanner says
+        nxt = found[k + 1].start() if k + 1 < len(found) else None
+        end, closed = _span_of_call(content, paren, stop=nxt)
+        inside = [s for s in suites if s[0] < m.start() < s[1]]
+        out.append({
+            "title": m.group("title").strip(), "line": _line_of(content, m.start()),
+            "body": content[m.start():end][:MAX_BODY_CHARS], "span": (m.start(), end),
+            "uncertain": not closed,
+            "suite": " › ".join(s[2] for s in inside),
+            "skipped": (m.group("kw") == "xit" or m.group("mod") in ("skip", "fixme", "todo")
+                        or any(s[3] for s in inside)),
+        })
+    return out
+
+
+def _py_skip_marked(src: str) -> bool:
+    return bool(_PY_SKIP.search(src))
+
+
+def _py_tests_ast(content: str) -> list[dict] | None:
+    """pytest/unittest tests located with `ast` (exact function extent, class- and
+    module-level skips). None when the file doesn't parse; the caller falls back."""
+    import ast
+    try:
+        tree = ast.parse(content)
+    except (SyntaxError, ValueError):
+        return None
+    lines = content.splitlines(keepends=True)
+    offsets, pos = [], 0
+    for ln in lines:
+        offsets.append(pos)
+        pos += len(ln)
+    offsets.append(pos)
+
+    def seg(a, b):       # lines a..b, 1-based inclusive
+        return "".join(lines[a - 1:b])
+
+    module_skip = False
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "pytestmark"
+                                                for t in node.targets):
+            module_skip = module_skip or bool(re.search(r"pytest\.mark\.skip\b(?!if)",
+                                                        seg(node.lineno, node.end_lineno)))
+    out = []
+
+    def visit(nodes, cls_name="", cls_skip=False):
+        for node in nodes:
+            if isinstance(node, ast.ClassDef):
+                deco = seg(node.decorator_list[0].lineno, node.lineno - 1) if node.decorator_list else ""
+                visit(node.body, node.name, cls_skip or _py_skip_marked(deco))
+            elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test_"):
+                first = node.decorator_list[0].lineno if node.decorator_list else node.lineno
+                deco = seg(first, node.lineno - 1) if node.decorator_list else ""
+                start = offsets[first - 1]
+                end = offsets[min(node.end_lineno, len(lines))]
+                out.append({"title": _humanize(node.name), "line": node.lineno,
+                            "body": content[start:end][:MAX_BODY_CHARS], "span": (start, end),
+                            "uncertain": False, "suite": cls_name,
+                            "skipped": module_skip or cls_skip or _py_skip_marked(deco)})
+    visit(tree.body)
+    return out
+
+
+def _py_tests(content: str) -> list[dict]:
+    parsed = _py_tests_ast(content)
+    if parsed is not None:
+        return parsed
+    # fallback for files `ast` can't read: indentation-based, marked uncertain
+    lines = content.splitlines(keepends=True)
+    out = []
+    for m in _PY_FN.finditer(content):
+        indent = len(m.group("indent").expandtabs())
+        first = _line_of(content, m.start()) - 1
+        last = first + 1
+        while last < len(lines):
+            ln = lines[last]
+            if ln.strip() and len(ln) - len(ln.lstrip()) <= indent and not ln.lstrip().startswith((")", "]", "}", "#")):
+                break
+            last += 1
+        deco_start = first
+        while deco_start > 0 and lines[deco_start - 1].lstrip().startswith("@"):
+            deco_start -= 1
+        decorators = "".join(lines[deco_start:first])
+        start = sum(len(x) for x in lines[:deco_start])
+        end = sum(len(x) for x in lines[:last])
+        out.append({"title": _humanize(m.group("name")), "line": first + 1,
+                    "body": content[start:end][:MAX_BODY_CHARS], "span": (start, end),
+                    "uncertain": True, "suite": "", "skipped": _py_skip_marked(decorators)})
+    return out
+
+
+def _code_boundaries(content: str) -> list[int]:
+    """Positions of `;`, `{`, `}` outside strings and comments (Java/Kotlin), so an
+    annotation like @Disabled("flaky; see X") is not cut at the `;` in its string."""
+    out, i, n = [], 0, len(content)
+    while i < n:
+        ch = content[i]
+        if ch == '"' and content.startswith('"""', i):
+            end = content.find('"""', i + 3)
+            i = n if end == -1 else end + 3
+            continue
+        if ch in "\"'":
+            i += 1
+            while i < n and content[i] != ch and content[i] != "\n":
+                i += 2 if content[i] == "\\" else 1
+        elif content.startswith("//", i):
+            nl = content.find("\n", i)
+            i = n if nl == -1 else nl
+            continue
+        elif content.startswith("/*", i):
+            end = content.find("*/", i + 2)
+            i = n if end == -1 else end + 1
+        elif ch in ";{}":
+            out.append(i)
+        i += 1
+    return out
+
+
+def _annotations_before(content: str, pos: int, bounds: list[int]) -> str:
+    import bisect
+    k = bisect.bisect_left(bounds, pos)
+    start = bounds[k - 1] + 1 if k else 0
+    return content[start:pos]
+
+
+def _skip_annotations(content: str, i: int) -> int:
+    """Index after any annotations (with arguments) starting at or after `i`."""
+    while True:
+        m = re.compile(r"\s*@[\w.]+").match(content, i)
+        if not m:
+            return i
+        i = m.end()
+        par = re.compile(r"\s*\(").match(content, i)
+        if par:
+            i, _ = _span_of_call(content, par.end() - 1)
+
+
+def _java_tests(content: str) -> list[dict]:
+    bounds = _code_boundaries(content)
+    class_skip = False
+    for cm in re.finditer(r"\bclass\s+\w+", content):
+        if _JAVA_SKIP.search(_annotations_before(content, cm.start(), bounds)):
+            class_skip = True
+    found = list(_JAVA_TEST.finditer(content))
+    out = []
+    for k, m in enumerate(found):
+        after = _skip_annotations(content, m.end())
+        par = re.compile(r"\s*\(").match(content, m.end())
+        if par:                           # @Test(groups = ...) arguments
+            after = _skip_annotations(content, _span_of_call(content, par.end() - 1)[0])
+        mm = _JAVA_METHOD.match(content, after)
+        if not mm:
+            continue
+        brace = content.find("{", mm.end())
+        if brace == -1:
+            continue
+        nxt = found[k + 1].start() if k + 1 < len(found) else None
+        end, closed = _span_of_call(content, brace, stop=nxt)
+        annotations = _annotations_before(content, m.start(), bounds) + content[m.start():mm.start()]
+        disp = _JAVA_DISPLAY.search(annotations)
+        out.append({"title": disp.group("t") if disp else _humanize(mm.group("name")),
+                    "line": _line_of(content, m.start()),
+                    "body": content[m.start():end][:MAX_BODY_CHARS], "span": (m.start(), end),
+                    "uncertain": not closed, "suite": "",
+                    "skipped": class_skip or bool(_JAVA_SKIP.search(annotations))})
+    return out
+
+
+def _cucumber_tests(content: str) -> list[dict]:
+    feat_match = _FEATURE_NAME.search(content)
+    feature_name = (feat_match.group("t") or "").strip() if feat_match else ""
+    bounds = [b.start() for b in _FEATURE_BOUNDARY.finditer(content)] + [len(content)]
+    out = []
+    for m in _FEATURE.finditer(content):
+        end = next((b for b in bounds if b > m.start()), len(content))
+        before = content[:m.start()].rstrip().splitlines()
+        tags = before[-1] if before and before[-1].lstrip().startswith("@") else ""
+        out.append({"title": m.group("t").strip(), "line": _line_of(content, m.start()),
+                    "body": content[m.start():end][:MAX_BODY_CHARS], "span": (m.start(), end),
+                    "uncertain": False, "suite": feature_name,
+                    "skipped": bool(re.search(r"@(?:skip|ignore|wip|disabled)\b", tags, re.I))})
+    return out
+
+
+def _postman_body(obj: dict) -> str:
+    """A Postman item as plain text: request line plus its test script, one line each, so
+    a check quoted by the reviewer matches the code as written (not JSON-escaped)."""
+    req = obj.get("request") or {}
+    url = req.get("url")
+    if isinstance(url, dict):
+        url = url.get("raw") or "/".join(url.get("path") or [])
+    lines = [str(obj.get("name") or ""), f"{req.get('method', '')} {url or ''}".strip()]
+    for ev in obj.get("event") or []:
+        if isinstance(ev, dict) and ev.get("listen") == "test":
+            ex = (ev.get("script") or {}).get("exec") or []
+            lines.extend(ex if isinstance(ex, list) else str(ex).splitlines())
+    return "\n".join(str(x) for x in lines)[:MAX_BODY_CHARS]
+
+
+def file_context(content: str, tests: list[dict]) -> str:
+    """The file without its tests' own code: imports, hooks (beforeEach, fixtures),
+    module-level set-up. Classification looks at a test's body plus this shared part, so a
+    stub inside one test no longer marks every other test in the file."""
+    spans = sorted(t["span"] for t in tests if t.get("span"))
+    parts, pos = [], 0
+    for a, b in spans:
+        if a > pos:
+            parts.append(content[pos:a])
+        pos = max(pos, b)
+    parts.append(content[pos:])
+    return "".join(parts)
 
 
 def extract_tests(path: str, content: str, framework: str) -> list[dict]:
-    """Return list of {title, line, raw_excerpt} for tests found in this file.
+    """Return [{title, line, body, suite, skipped}] for the tests in this file.
 
-    A best-effort extractor — wraps each framework's typical declaration style.
+    `body` is the test's own code (or scenario text), capped at MAX_BODY_CHARS. A best-effort
+    extractor that understands each framework's usual declaration style.
     """
     out: list[dict] = []
     seen = set()
 
-    def _add(title: str, line: int = 0):
-        t = (title or "").strip().strip("`'\"")
-        if 4 <= len(t) <= 240 and t.lower() not in seen:
-            seen.add(t.lower())
-            out.append({"title": t, "line": line})
+    def _add(t: dict):
+        title = (t.get("title") or "").strip().strip("`'\"")
+        key = (title.lower(), t.get("suite", "").lower())
+        if 4 <= len(title) <= 240 and key not in seen:
+            seen.add(key)
+            out.append({"title": title, "line": t.get("line", 0), "body": t.get("body", ""),
+                        "suite": t.get("suite", ""), "skipped": bool(t.get("skipped")),
+                        "span": t.get("span"), "uncertain": bool(t.get("uncertain"))})
 
     if framework == "Cucumber":
-        feat_match = _FEATURE_NAME.search(content)
-        feature_name = (feat_match.group("t") or "").strip() if feat_match else ""
-        for m in _FEATURE.finditer(content):
-            line = content[:m.start()].count("\n") + 1
-            _add((feature_name + " — " if feature_name else "") + m.group("t").strip(), line)
+        for t in _cucumber_tests(content):
+            _add(t)
         return out
 
     if framework == "Markdown":
+        # documented (manual) cases: kept so the scan shows them, never counted as automation
         for m in _MD_TC.finditer(content):
-            line = content[:m.start()].count("\n") + 1
-            _add(m.group("t").strip(), line)
+            _add({"title": m.group("t").strip(), "line": _line_of(content, m.start()),
+                  "body": m.group(0)})
         return out
 
     if framework == "JSON":
@@ -113,13 +421,16 @@ def extract_tests(path: str, content: str, framework: str) -> list[dict]:
         def _walk(obj):
             if isinstance(obj, dict):
                 if "title" in obj and isinstance(obj["title"], str):
-                    _add(obj["title"])
+                    _add({"title": obj["title"], "body": json.dumps(obj)[:MAX_BODY_CHARS]})
+                elif "name" in obj and isinstance(obj["name"], str) and ("request" in obj or "event" in obj):
+                    _add({"title": obj["name"], "body": _postman_body(obj)})  # Postman item
                 for k in _JSON_KEYS:
                     if k in obj and isinstance(obj[k], list):
                         for it in obj[k]:
                             _walk(it)
-                for v in obj.values():
-                    _walk(v) if isinstance(v, (dict, list)) else None
+                for k, v in obj.items():
+                    if k not in _JSON_KEYS and isinstance(v, (dict, list)):
+                        _walk(v)
             elif isinstance(obj, list):
                 for it in obj:
                     _walk(it)
@@ -128,17 +439,18 @@ def extract_tests(path: str, content: str, framework: str) -> list[dict]:
         return out
 
     if framework == "Pytest":
-        for m in _PY_FN.finditer(content):
-            line = content[:m.start()].count("\n") + 1
-            t = m.group(1).replace("test_", "").replace("_", " ")
-            _add(t, line)
-        # also catch docstring-style test names
+        for t in _py_tests(content):
+            _add(t)
         return out
 
-    # JS / TS / Playwright / Cypress / Jest / Mocha — same syntax surface.
-    for m in _JS_TITLE.finditer(content):
-        line = content[:m.start()].count("\n") + 1
-        _add(m.group("title"), line)
+    if framework == "JUnit / TestNG":
+        for t in _java_tests(content):
+            _add(t)
+        return out
+
+    # JS / TS / Playwright / Cypress / Jest / Mocha / WebdriverIO: same syntax surface.
+    for t in _js_tests(content):
+        _add(t)
     return out
 
 
@@ -177,303 +489,6 @@ def files_from_tarball(tar_bytes: bytes,
                     break
             except Exception:  # noqa: BLE001
                 continue
-
-
-# ---------------------------------------------------------------- mapping
-_STOP = {"a", "an", "the", "and", "or", "of", "for", "to", "in", "on", "with",
-         "should", "must", "be", "is", "are", "by", "when", "then", "given",
-         "test", "case", "verify", "check", "ensure", "via", "as", "if"}
-
-_TOKEN = re.compile(r"[a-z0-9]+")
-_HTTP_VERBS = {"get", "post", "put", "patch", "delete"}
-_API_PATH = re.compile(r"/[a-z][a-z0-9_/{}-]+")
-_STATUS_CODE = re.compile(r"\b(?:2\d\d|3\d\d|4\d\d|5\d\d)\b")
-
-
-def _tokenize(s: str) -> set[str]:
-    return {t for t in _TOKEN.findall((s or "").lower()) if t not in _STOP and len(t) > 1}
-
-
-def _domain_signal(s: str) -> tuple[set[str], set[str], set[str]]:
-    s_low = (s or "").lower()
-    return (
-        {v for v in _HTTP_VERBS if v in s_low},
-        set(_API_PATH.findall(s_low)),
-        set(_STATUS_CODE.findall(s_low)),
-    )
-
-
-def jaccard_score(a: str, b: str) -> float:
-    ta, tb = _tokenize(a), _tokenize(b)
-    if not ta or not tb:
-        return 0.0
-    inter = ta & tb
-    union = ta | tb
-    j = len(inter) / len(union) if union else 0.0
-    # Domain boost (HTTP/path/status alignment) — up to +0.4
-    boost = 0.0
-    va, pa, sa = _domain_signal(a)
-    vb, pb, sb = _domain_signal(b)
-    if va & vb:
-        boost += 0.10
-    if pa & pb:
-        boost += 0.20
-    if sa & sb:
-        boost += 0.10
-    return min(j + boost, 1.0)
-
-
-# ---------------------------------------------------------------- LLM verifier
-_HYBRID_SYS = (
-    "You are matching one wardenIQ-generated test case against a small set of automation "
-    "tests from a repository. Decide which automation test (if any) implements the same "
-    "behaviour as the generated case. Return JSON only."
-)
-
-_HYBRID_BATCH_SYS = (
-    "You are matching wardenIQ-generated test cases against automation tests from a "
-    "repository. For each generated case you'll get a small candidate list. Decide which "
-    "candidate (if any) implements the same behaviour. Return JSON only."
-)
-
-
-def llm_verify_batch(llm, items: list[dict]) -> dict:
-    """One LLM call resolves up to ~20 ambiguous cases at once. `items` is a
-    list of {generated:{id,title,type,steps}, candidates:[{id,title,framework,file_path}, ...]}.
-
-    Returns {decisions: [{generated_id, match_id|null, score, rationale}]}.
-    The same per-call try/except contract as the single-case variant — caller
-    treats exceptions as 'no match' for every item in this batch."""
-    if not items:
-        return {"decisions": []}
-    prompt = (
-        "For each generated test case below, choose the SINGLE candidate that best "
-        "implements the same behaviour. If none of the candidates match, return "
-        "match_id=null. Score 0.0-1.0. Only score ≥0.6 counts as a real match.\n\n"
-        f"INPUT:\n{json.dumps({'items': items})[:8000]}\n\n"
-        'Return JSON: {"decisions":[{"generated_id":"...", "match_id":"<id or null>",'
-        '"score":0.0-1.0,"rationale":"one sentence"}]}.'
-    )
-    try:
-        data = llm.chat_json(_HYBRID_BATCH_SYS, prompt, temperature=0.1,
-                             max_tokens=2400, retries=0)
-    except Exception as e:  # noqa: BLE001
-        return {"decisions": [{"generated_id": it["generated"]["id"],
-                                "match_id": None, "score": 0.0,
-                                "rationale": f"llm error: {e}"} for it in items]}
-    out = []
-    for d in (data.get("decisions") or []):
-        if not isinstance(d, dict):
-            continue
-        out.append({
-            "generated_id": d.get("generated_id"),
-            "match_id": d.get("match_id"),
-            "score": float(d.get("score") or 0.0),
-            "rationale": str(d.get("rationale", ""))[:300],
-        })
-    return {"decisions": out}
-
-
-def _format_step(s):
-    if isinstance(s, dict):
-        return {"action": s.get("action") or "", "expected": s.get("expected") or ""}
-    s_str = str(s or "")
-    if " -> " in s_str:
-        parts = s_str.split(" -> ", 1)
-        return {"action": parts[0], "expected": parts[1]}
-    return {"action": s_str, "expected": ""}
-
-
-def llm_verify_match(llm, generated_case: dict, candidates: list[dict]) -> dict:
-    """Ask the LLM to pick the best match (or none) for a single generated case.
-
-    Returns {"match_id": str|None, "score": 0..1, "rationale": str}.
-    The candidates list should already be Jaccard-prefiltered to ~5 entries to
-    keep this prompt cheap.
-    """
-    if not candidates:
-        return {"match_id": None, "score": 0.0, "rationale": "no candidates"}
-    payload = {
-        "generated": {
-            "id": generated_case.get("id"),
-            "title": generated_case.get("title"),
-            "type": generated_case.get("type"),
-            "steps": [_format_step(s) for s in (generated_case.get("steps") or [])[:6]],
-        },
-        "candidates": [{
-            "id": c.get("id"),
-            "title": c.get("title"),
-            "framework": c.get("framework", ""),
-            "file_path": c.get("file_path", ""),
-        } for c in candidates[:5]],
-    }
-    prompt = (
-        "Given a wardenIQ-generated test case and a small list of automation tests from a "
-        "repository, choose the SINGLE candidate that best implements the same behaviour. "
-        "If none of them match, return match_id=null.\n\n"
-        f"INPUT:\n{json.dumps(payload)[:3500]}\n\n"
-        'Return JSON: {"match_id":"<candidate id or null>","score":0.0-1.0,'
-        '"rationale":"one sentence"}. Score ≥0.6 means a real match; below 0.6, return null.'
-    )
-    try:
-        # Short timeout — match decisions don't need long generation budgets.
-        # Falls through to "no match" if the model is slow or unavailable.
-        data = llm.chat_json(_HYBRID_SYS, prompt, temperature=0.1,
-                             max_tokens=400, retries=0)
-    except Exception as e:  # noqa: BLE001
-        return {"match_id": None, "score": 0.0, "rationale": f"llm error: {e}"}
-    mid = data.get("match_id")
-    score = float(data.get("score") or 0.0)
-    if score < 0.6:
-        return {"match_id": None, "score": score,
-                "rationale": str(data.get("rationale", ""))[:300]}
-    valid_ids = {c.get("id") for c in candidates}
-    if mid not in valid_ids:
-        return {"match_id": None, "score": 0.0, "rationale": "model returned unknown id"}
-    return {"match_id": str(mid), "score": min(score, 1.0),
-            "rationale": str(data.get("rationale", ""))[:300]}
-
-
-def hybrid_match_generated_to_scanned(llm, generated_cases: list[dict],
-                                       scanned_cases: list[dict],
-                                       jaccard_threshold: float = 0.18,
-                                       jaccard_fast_path: float = 0.65,
-                                       top_k: int = 3,
-                                       batch_size: int = 20,
-                                       use_llm: bool = True,
-                                       progress_fn=None) -> list[dict]:
-    """For each generated case, find the best matching scanned automation test.
-
-    Three-tier strategy:
-      Jaccard >= jaccard_fast_path → accept immediately, NO LLM call.
-      jaccard_threshold ≤ score < jaccard_fast_path → batched LLM verifier.
-      < jaccard_threshold → no match.
-
-    The LLM verifier is now BATCHED — one call resolves up to `batch_size`
-    ambiguous cases. For a typical feature with ~67 generated cases this
-    collapses 67 LLM calls into 1–4, dropping scan time from minutes to
-    seconds. Per-call try/except still applies — a stuck batch falls through
-    to 'no match' for every case in it without blocking the rest.
-
-    `progress_fn(done, total)` fires after each generated case.
-
-    Returns a list aligned with `generated_cases`:
-        {"generated_id", "match": {"id","title","file_path","framework","score","rationale"} | None}
-    """
-    by_id = {c.get("id"): c for c in scanned_cases}
-    total = len(generated_cases)
-    out_by_gid = {}
-    candidate_lookup = {}      # generated_id → {"top": (score, scanned), "candidates": [...] }
-    fast_path_hits = 0
-
-    # ---- pass 1: Jaccard scoring + fast-path bucketing ----------------------
-    for idx, g in enumerate(generated_cases):
-        gid = g.get("id")
-        title = g.get("title", "")
-        scored = []
-        for s in scanned_cases:
-            sc = jaccard_score(title, s.get("title", ""))
-            if sc >= jaccard_threshold:
-                scored.append((sc, s))
-        scored.sort(key=lambda x: x[0], reverse=True)
-        top = scored[0] if scored else None
-        if not top:
-            out_by_gid[gid] = {"generated_id": gid, "match": None}
-            if progress_fn:
-                progress_fn(idx + 1, total)
-            continue
-        top_score, top_match = top
-        if top_score >= jaccard_fast_path:
-            fast_path_hits += 1
-            out_by_gid[gid] = {"generated_id": gid, "match": {
-                "id": top_match.get("id"), "title": top_match.get("title"),
-                "file_path": top_match.get("file_path", ""),
-                "framework": top_match.get("framework", ""),
-                "score": round(top_score, 3),
-                "rationale": f"high title overlap (jaccard {top_score:.2f})"}}
-            if progress_fn:
-                progress_fn(idx + 1, total)
-            continue
-        candidate_lookup[gid] = {
-            "generated": g, "top": top,
-            "candidates": [s for _, s in scored[:top_k]],
-        }
-        if progress_fn:
-            progress_fn(idx + 1, total)
-
-    ambiguous = [gid for gid in (g.get("id") for g in generated_cases)
-                 if gid in candidate_lookup]
-
-    # ---- pass 2: batched LLM verifier on the ambiguous middle ---------------
-    llm_hits = 0
-    llm_misses = 0
-    if ambiguous and use_llm:
-        for start in range(0, len(ambiguous), batch_size):
-            batch_ids = ambiguous[start:start + batch_size]
-            items = [{
-                "generated": {
-                    "id": gid,
-                    "title": candidate_lookup[gid]["generated"].get("title", ""),
-                    "type": candidate_lookup[gid]["generated"].get("type", ""),
-                    "steps": [_format_step(s) for s in (candidate_lookup[gid]["generated"].get("steps") or [])[:4]],
-                },
-                "candidates": [{
-                    "id": c.get("id"), "title": c.get("title", ""),
-                    "framework": c.get("framework", ""),
-                    "file_path": c.get("file_path", ""),
-                } for c in candidate_lookup[gid]["candidates"]],
-            } for gid in batch_ids]
-            try:
-                resp = llm_verify_batch(llm, items)
-            except Exception as e:  # noqa: BLE001
-                resp = {"decisions": [{"generated_id": gid, "match_id": None,
-                                        "score": 0.0, "rationale": f"llm error: {e}"}
-                                       for gid in batch_ids]}
-            decisions_by_gid = {d.get("generated_id"): d
-                                for d in (resp.get("decisions") or [])}
-            for gid in batch_ids:
-                d = decisions_by_gid.get(gid) or {"match_id": None, "score": 0.0,
-                                                    "rationale": "no decision returned"}
-                mid = d.get("match_id")
-                score = float(d.get("score") or 0.0)
-                if mid and mid in by_id and score >= 0.6:
-                    best = by_id[mid]
-                    out_by_gid[gid] = {"generated_id": gid, "match": {
-                        "id": best.get("id"), "title": best.get("title"),
-                        "file_path": best.get("file_path", ""),
-                        "framework": best.get("framework", ""),
-                        "score": round(score, 3),
-                        "rationale": d.get("rationale", "")}}
-                    llm_hits += 1
-                else:
-                    out_by_gid[gid] = {"generated_id": gid, "match": None}
-                    llm_misses += 1
-    elif ambiguous and not use_llm:
-        # Jaccard-only mode: take the prefilter's top.
-        for gid in ambiguous:
-            top_score, top_match = candidate_lookup[gid]["top"]
-            out_by_gid[gid] = {"generated_id": gid, "match": {
-                "id": top_match.get("id"), "title": top_match.get("title"),
-                "file_path": top_match.get("file_path", ""),
-                "framework": top_match.get("framework", ""),
-                "score": round(top_score, 3),
-                "rationale": "jaccard prefilter only"}}
-
-    # Preserve input order.
-    out_list = [out_by_gid.get(g.get("id"),
-                               {"generated_id": g.get("id"), "match": None})
-                for g in generated_cases]
-    stats = {"fast_path": fast_path_hits, "llm_hits": llm_hits,
-             "llm_misses": llm_misses, "total": total,
-             "llm_batches": ((len(ambiguous) + batch_size - 1) // batch_size
-                              if ambiguous else 0)}
-    # Wrap in a subclass so the worker can introspect stats while still passing
-    # the list around like a plain list.
-    class _MatchList(list):
-        pass
-    wrapped = _MatchList(out_list)
-    wrapped._match_stats = stats
-    return wrapped
 
 
 # ---------------------------------------------------------------- URL helpers
