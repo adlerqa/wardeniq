@@ -1,5 +1,4 @@
 
-import os
 import re
 import time
 
@@ -15,6 +14,7 @@ from core.logging_setup import get_logger
 from core.state import store  # noqa: F401  (bare name-import is safe: store is
                                # mutated, never rebound)
 import automation as auto_cov
+import automation_verify as auto_verify
 import github
 import sheet_import as sheet_mod
 import size_limits
@@ -26,7 +26,8 @@ log = get_logger("repo_scan")
 
 def _test_repo_scan_worker(jid, params):
     """Scan a connected test repo (or an app repo that contains its own tests),
-    extract test titles, run hybrid matching against generated cases.
+    extract each test with its code, and decide from that code which generated cases are
+    automated end to end (automation_verify.py).
 
     Params:
       repo_id (required)       — which test repo to scan
@@ -131,9 +132,16 @@ def _test_repo_scan_worker(jid, params):
             files_seen += 1
             fw = auto_cov.detect_framework(rel, text)
             for t in auto_cov.extract_tests(rel, text, fw):
+                kind = auto_verify.classify_test({**t, "framework": fw}, text)
                 scanned.append({
                     "id": f"trc:{repo_id}:{len(scanned)+1}",
                     "title": t["title"],
+                    "suite": t.get("suite", ""),
+                    "body": t.get("body", ""),
+                    "skipped": bool(t.get("skipped")),
+                    "level": kind["level"],
+                    "level_reason": kind["reason"],
+                    "asserts": kind["asserts"],
                     "file_path": rel,
                     "line": t.get("line") or 0,
                     "framework": fw,
@@ -170,61 +178,53 @@ def _test_repo_scan_worker(jid, params):
                     jid, f"Matching {_fname or 'feature'} · {done}/{total}",
                     min(95, base + inc))
 
-            # Default to Jaccard-only matching to match Node's behavior +
-            # eliminate any LLM-stall risk. Set AUTOMATION_USE_LLM=true on the
-            # container to enable the slower, semantically-richer LLM verifier.
-            use_llm = os.getenv("AUTOMATION_USE_LLM", "false").lower() == "true"
+            # The tests' CODE decides coverage (automation_verify.py): a case counts only when an
+            # end-to-end test performs its steps and asserts its expected result. The old
+            # name-only matcher (and its AUTOMATION_USE_LLM switch) is gone: a similar test name
+            # was enough to count a case as automated.
             try:
-                matches = auto_cov.hybrid_match_generated_to_scanned(
-                    llm, gen, clean_scanned, use_llm=use_llm,
-                    progress_fn=_prog)
+                results = auto_verify.verify_cases(llm, gen, clean_scanned, progress_fn=_prog)
             except Exception as match_err:  # noqa: BLE001
                 # Match failure on one feature must NOT kill the whole scan.
                 log.warning("match error on feature %s: %s", f.get("name"), match_err)
-                matches = [{"generated_id": g["id"], "match": None}
-                           for g in gen]
+                results = [{"case_id": g["id"], "status": "unverified", "match": None, "verdict": "none",
+                            "evidence": "", "missing": "", "needs_review": True, "candidates": [],
+                            "rationale": f"Could not check this case: {match_err}"[:300]} for g in gen]
 
-            idx = {c["id"]: c for c in clean_scanned}
-            covered_count = 0
+            def _link(sc):
+                return auto_cov.build_blob_url(
+                    sc.get("git_provider", "github"), sc.get("repo_full_name", ""),
+                    sc.get("default_branch", "main"), sc.get("file_path", ""), sc.get("line") or None)
+
             items = []
-            for g, m in zip(gen, matches):
-                mt = m.get("match")
-                if mt:
-                    covered_count += 1
-                    sc = idx.get(mt["id"]) or {}
-                    file_url = auto_cov.build_blob_url(
-                        sc.get("git_provider", "github"),
-                        sc.get("repo_full_name", ""),
-                        sc.get("default_branch", "main"),
-                        sc.get("file_path", ""),
-                        sc.get("line") or None)
-                    items.append({
-                        "generated_id": g["id"],
-                        "generated_title": g["title"],
-                        "generated_type": g.get("type", ""),
-                        "priority": g.get("priority"),
-                        "display_id": g.get("display_id"),
-                        "status": "covered",
-                        "match": {**mt, "file_url": file_url,
-                                  "repo_full_name": sc.get("repo_full_name", ""),
-                                  "commit_sha": sc.get("commit_sha", ""),
-                                  "line": sc.get("line") or 0}})
-                else:
-                    items.append({
-                        "generated_id": g["id"],
-                        "generated_title": g["title"],
-                        "generated_type": g.get("type", ""),
-                        "priority": g.get("priority"),
-                        "display_id": g.get("display_id"),
-                        "status": "missing",
-                        "match": None})
-            matched_total += covered_count
+            for g, r in zip(gen, results):
+                sc = r.get("match")
+                match = None
+                if sc:
+                    match = {
+                        "id": sc.get("id"), "title": sc.get("title"), "suite": sc.get("suite", ""),
+                        "file_path": sc.get("file_path", ""), "framework": sc.get("framework", ""),
+                        "level": sc.get("level", ""), "level_reason": sc.get("level_reason", ""),
+                        "verdict": r.get("verdict"), "evidence": r.get("evidence", ""),
+                        "missing": r.get("missing", ""), "needs_review": bool(r.get("needs_review")),
+                        "score": {"covered": 0.9, "partial": 0.5}.get(r["status"], 0.0),
+                        "rationale": r.get("rationale", ""), "file_url": _link(sc),
+                        "repo_full_name": sc.get("repo_full_name", ""),
+                        "commit_sha": sc.get("commit_sha", ""), "line": sc.get("line") or 0}
+                items.append({
+                    "generated_id": g["id"],
+                    "generated_title": g["title"],
+                    "generated_type": g.get("type", ""),
+                    "priority": g.get("priority"),
+                    "display_id": g.get("display_id"),
+                    "status": r["status"],
+                    "reason": r.get("rationale", ""),
+                    "match": match})
+            summary = auto_verify.summarize(results)
+            matched_total += summary["covered_count"]
             store.save_automation_coverage(fid, pid, f.get("version", 1), {
-                "total_generated": len(gen),
-                "covered_count": covered_count,
-                "missing_count": len(gen) - covered_count,
-                "coverage_pct": (round(100 * covered_count / len(gen), 1)
-                                  if gen else 0.0),
+                **summary,
+                "method": "code",       # judged from each test's code (automation_verify.py)
                 "items": items,
                 "scanned_repo_id": repo_id,
                 "scanned_repo_full_name": repo["full_name"],

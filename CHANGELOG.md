@@ -2,6 +2,38 @@
 
 ## Unreleased
 
+### Changed
+
+- **Automation coverage now reads the tests' code, and counts only end-to-end tests that
+  check the case.** Automation coverage compared test *names* only. Any test whose name shared
+  about 18% of its words with a generated case counted as automating it, with no LLM check by
+  default (`AUTOMATION_USE_LLM` was off). So a "user login with valid credentials" test covered
+  "user can reset password with a valid email", one broad test covered many cases, and
+  `describe(...)` group names counted as tests. Features showed ~90% automation next to 20–30%
+  code coverage. Now (`app/automation_verify.py`):
+  - Each scanned test is stored with its **code** (Playwright, Cypress, WebdriverIO, Jest/Mocha,
+    pytest, JUnit/TestNG, Cucumber), its `describe`/class/feature as context, and whether it is
+    skipped. `describe` blocks and `test.step` are no longer tests.
+  - Each test is classified from its code and file: **end to end** (drives the running app in a
+    browser, or calls its HTTP API), **integration** (app run inside the test process, e.g.
+    supertest or FastAPI `TestClient`, or a UI test with the backend stubbed by `route.fulfill` /
+    `cy.intercept`), **unit**, or **manual** (Markdown or JSON test descriptions).
+  - Candidates are found by BM25 over each test's name **and code**, then an LLM reads the code
+    next to the case's steps and expected result and answers verified / partial / none, quoting
+    the assertion it relied on.
+  - The verdict is checked against the code: the quoted assertion must be in that test, the test
+    must assert something, and it must be end to end and not skipped. An unsupported "verified"
+    becomes "partial" (needs review).
+  - Statuses: **verified end to end** (the only one counted), **partly verified**, **not end to
+    end**, **not checked** (the LLM call failed) and **no test**. Gap Analysis shows the quoted
+    check, what the test doesn't check, and why a test isn't end to end. The CSV/PDF exports use
+    the same statuses.
+
+  `AUTOMATION_USE_LLM` is removed: there is no name-only mode any more. **Rescan your test repos**
+  after upgrading. Older scans stored no code, so they show as "matched by test name only (older
+  scan)" until rescanned, and their tests are not used as evidence.
+
+
 ### Added
 
 - **Single-repo projects, and projects without a separate test repo.** A repository could be

@@ -54,7 +54,10 @@ export default function GapWorkspace() {
           <div className="sub" style={{ margin: "6px 0 12px" }}>
             For each generated test case, wardenIQ finds the best-matching test in your connected{" "}
             <b>Test</b>{" "}
-            repos (Playwright, Cypress, Cucumber, Jest, Pytest, Markdown, JSON, etc.) using a Jaccard prefilter + LLM verifier. Covered tests link to the exact file at the scanned commit.
+            repos and reads its code. A case counts as automated only when an <b>end-to-end</b> test (browser or
+            HTTP API against the running app, backend not stubbed) performs its steps and asserts its expected
+            result. A similar test name is not enough. Unit and integration tests are shown but not counted.
+            Each verified case links to the test and quotes the check it makes.
           </div>
           <div id="gap-auto-repos" style={{ display: "flex", flexDirection: "column", gap: "8px", marginBottom: "14px" }}></div>
           <div id="gap-auto-stats" style={{ display: "none" }}>
@@ -65,11 +68,15 @@ export default function GapWorkspace() {
               </div>
               <div className="kpi">
                 <div className="v" id="gap-auto-covered">—</div>
-                <div className="l">Covered</div>
+                <div className="l">Verified end to end</div>
+              </div>
+              <div className="kpi">
+                <div className="v" id="gap-auto-partly">—</div>
+                <div className="l">Partly / not end to end</div>
               </div>
               <div className="kpi">
                 <div className="v" id="gap-auto-missing">—</div>
-                <div className="l">Missing</div>
+                <div className="l">No test</div>
               </div>
               <div className="kpi">
                 <div className="v" id="gap-auto-total">—</div>
