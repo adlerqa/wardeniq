@@ -147,6 +147,11 @@ def _codeanalysis_worker(jid, params):
                              "impl_files": len(repo_paths), "test_files": repo_tests,
                              "non_impl_files": repo_non_impl,
                              "extensions": stats["top_ext"],
+                             # Files not indexed and why, so a gap in coverage can be traced.
+                             "skipped_too_large": stats.get("skipped_too_large", []),
+                             "skipped_too_large_count": stats.get("skipped_too_large_count", 0),
+                             "skipped_generated": stats.get("skipped_generated", []),
+                             "skipped_generated_count": stats.get("skipped_generated_count", 0),
                              "impl_sample": repo_paths[:40],
                              "sample": stats["sample"] if not files else []})
             log.info("%s@%s: %d impl files, %d tests skipped, %d non-implementation "
