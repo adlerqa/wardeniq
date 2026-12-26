@@ -35,6 +35,7 @@ from testgen.prompt_builder import (
     REASON_UI_RULE_NOT_IN_DOCUMENTS,
 )
 from testgen import tickets
+from testgen.code_apis import code_api_surface
 from testgen.lineage import (
     REUSE_SIMILARITY_API,
     REUSE_SIMILARITY_GENERAL,
@@ -274,6 +275,12 @@ def _parse_raw_api_spec(raw_spec: str | None) -> list[dict]:
     return list(found.values())
 
 
+def _api_briefs(apis: list) -> list:
+    """Endpoints without their handler code, for prompts that only need to know they exist."""
+    return [{k: v for k, v in api.items() if k != "handler_code"} if isinstance(api, dict) else api
+            for api in apis]
+
+
 def _api_key(value: dict) -> str:
     return f"{str(value.get('method') or 'GET').upper()}:{normalize_endpoint(value.get('endpoint'))}"
 
@@ -311,9 +318,12 @@ def _only_jira_sources(chunks: list) -> bool:
     return bool(sources) and all(source.startswith("jira:") for source in sources)
 
 
-def _drop_invented_status_codes(suites: dict) -> None:
-    """Tickets state no HTTP status, so a status_code on any case is the model's guess."""
-    for cases in suites.values():
+def _drop_invented_status_codes(suites: dict, keep: tuple = ()) -> None:
+    """Tickets state no HTTP status, so a status_code on any case is the model's guess
+    (except in the suites named in `keep`, whose cases test endpoints read from code)."""
+    for name, cases in suites.items():
+        if name in keep:
+            continue
         for case in cases:
             result = case.get("expected_result")
             if isinstance(result, dict):
@@ -1741,9 +1751,22 @@ def generate_fresh_testcases_pipeline(store, llm, embedder, params, update_job_f
     )
     _mark("discovery_pass_2")
 
+    # No document writes the endpoints out: take the real ones from the project's code index
+    # (the code the Mind Map reads) instead of leaving tickets with no API or guessing one.
+    # See testgen/code_apis.py for how an endpoint is matched to the feature.
+    code_apis = []
+    if not spec_apis and not explicit_apis:
+        log_progress(update_job_fn, "Pass 2: looking up the feature's endpoints in the code index", 19)
+        code_apis = code_api_surface(store, embedder, project_id, raw_text)
+        if code_apis:
+            log_progress(update_job_fn, f"Pass 2: {len(code_apis)} endpoint(s) found in the code", 20)
+    context["flags"]["codeApis"] = bool(code_apis)
+
     log_progress(update_job_fn, "Pass 2: constrained CRUD inference", 20)
     inferred = []
-    if jira_only:
+    if code_apis:
+        log_progress(update_job_fn, "Pass 2 inference skipped: the code declares the endpoints", 22)
+    elif jira_only:
         log_progress(update_job_fn, "Pass 2 skipped: Jira tickets describe no endpoints to infer from", 22)
     elif not spec_apis:
         inferred_result = call_llm_json_with_repair(
@@ -1753,7 +1776,11 @@ def generate_fresh_testcases_pipeline(store, llm, embedder, params, update_job_f
             value for value in _as_list(inferred_result.get("apis"))
             if isinstance(value, dict) and not is_few_shot_leak(value, corpus)
         ]
-    api_surface = _merge_api_candidates(explicit_apis, spec_apis, inferred)
+    api_surface = _merge_api_candidates(explicit_apis, spec_apis, code_apis, inferred)
+    # API tests on endpoints read from code are checked against that code too: a field, a
+    # limit or a status code taken from a handler is grounded even though no ticket says it.
+    api_corpus = corpus + "".join(
+        f"\n{api.get('handler_code') or ''}".lower() for api in code_apis)
     log_progress(
         update_job_fn,
         f"Discovery complete: {len(api_surface)} grounded API endpoint(s)",
@@ -2111,7 +2138,7 @@ def generate_fresh_testcases_pipeline(store, llm, embedder, params, update_job_f
                 llm,
                 SYSTEM,
                 build_e2e_agent_prompt(
-                    context, api_surface[:80], ui_tests[:100], e2e_rag_context, len(api_surface),
+                    context, _api_briefs(api_surface[:80]), ui_tests[:100], e2e_rag_context, len(api_surface),
                     top_k=_category_top_k("e2e", is_ollama),
                     # edge_cases and business_tests are produced by this SAME call
                     # (build_e2e_agent_prompt's output has all three keys) but neither has
@@ -2140,7 +2167,7 @@ def generate_fresh_testcases_pipeline(store, llm, embedder, params, update_job_f
                 llm,
                 SYSTEM,
                 build_e2e_fallback_prompt(
-                    context, api_surface[:80], ui_tests[:100], e2e_rag_context,
+                    context, _api_briefs(api_surface[:80]), ui_tests[:100], e2e_rag_context,
                     top_k=_category_top_k("e2e", is_ollama),
                 ),
                 max_tokens=8000,
@@ -2293,13 +2320,14 @@ def generate_fresh_testcases_pipeline(store, llm, embedder, params, update_job_f
     # same broad `corpus` used for entities/API grounding -- preserves the existing
     # broad-RAG-context-for-grounding architecture, adds no LLM call.
     suites = {
-        name: _filter_ungrounded_claims(cases, corpus)
+        name: _filter_ungrounded_claims(cases, api_corpus if name == "api_tests" else corpus)
         for name, cases in suites.items()
     }
     # Prompt few-shots are examples, not the user's feature. Reject verbatim and
     # hybrid copies on every suite before persist (issue #36).
     for name, cases in suites.items():
-        kept, rejected = filter_prompt_exemplar_copies_with_reasons(cases, corpus)
+        kept, rejected = filter_prompt_exemplar_copies_with_reasons(
+            cases, api_corpus if name == "api_tests" else corpus)
         suites[name] = kept
         filter_rejections.extend(rejected)
     # A UI validation must cite the numbered document lines that state its rule; the
@@ -2320,8 +2348,10 @@ def generate_fresh_testcases_pipeline(store, llm, embedder, params, update_job_f
         filter_rejections.extend((case, REASON_EDGE_SUPPRESSED) for case in suites["edge_cases"])
         suites["edge_cases"] = []
 
-    if jira_only and not api_surface:
-        _drop_invented_status_codes(suites)
+    if jira_only and not (explicit_apis or spec_apis):
+        # Tickets give no status codes. An API test on an endpoint read from code keeps the
+        # one its handler shows; every other case loses the one the model made up.
+        _drop_invented_status_codes(suites, keep=("api_tests",) if code_apis else ())
     units, unit_vectors, carried_now = [], [], []
     ticket_report = None
     embed_memo: dict = {}
@@ -2452,6 +2482,10 @@ def generate_fresh_testcases_pipeline(store, llm, embedder, params, update_job_f
         "inherited_rejected": inherited_rejected,
         "context_overflows": context_overflows,
         "discovered_api_count": len(api_surface),
+        # Endpoints read from the code index, and why each belongs to this feature.
+        "code_apis": [{k: api.get(k) for k in ("method", "endpoint", "source_file",
+                                               "matched_to", "matched_by")}
+                      for api in code_apis],
         "rag_gap_count": len(gaps),
         "errors": errors,
         # #64: generated/persisted/rejected summary for the exemplar/grounding/dedup

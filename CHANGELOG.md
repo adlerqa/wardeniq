@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### Added
+
+- **Features built from Jira tickets get API tests on the endpoints in their code.** Tickets
+  name no endpoints, so these features had no API tests at all ("api: no evidence"): asking
+  the model for endpoints made them up. wardenIQ now reads them from the project's code index.
+  For each ticket it takes the endpoints declared in the files the ticket's pull requests
+  changed, and the endpoints whose handler calls code those PRs changed. A ticket that changed
+  only screens gets none, and a ticket with no PR yet gets one only on a strict similarity
+  match. Endpoint declarations are read without a model: Express, Koa, Gin, FastAPI, Flask,
+  NestJS, Spring, Go and Firebase HTTP and callable functions. The API prompt gets each
+  endpoint's handler code and takes request fields and status codes from it, and the API
+  tests are checked against that code. Other cases still carry no invented status code.
+  Features whose documents write out no endpoint use these endpoints instead of guessing
+  CRUD routes. The job result lists them under `code_apis`. `TESTGEN_CODE_API_LIMIT` (default
+  12, `0` off) caps how many are used.
+
 ## v1.0.0 — 2026-12-26
 
 ### Generally available
