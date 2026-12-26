@@ -61,7 +61,8 @@ class TestFingerprintStability:
         # bug invisibly. sha256 of the patterns is reproducible here; hash() is not.
         # The file limit is part of the input too (raising it must rebuild a cut-off index).
         expected = "indexrules:" + hashlib.sha256(
-            "\n".join(cov._INDEX_RULE_PATTERNS + (f"max_files={cov._max_source_files()}",))
+            "\n".join(cov._INDEX_RULE_PATTERNS + (f"max_files={cov._max_source_files()}",
+                                                   f"chunker={cov._chunker_version()}"))
             .encode("utf-8")).hexdigest()[:16]
         assert cov.INDEX_RULES_FINGERPRINT == expected
 

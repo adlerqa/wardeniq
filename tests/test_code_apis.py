@@ -13,7 +13,7 @@ import unittest
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../app")))
 
 from testgen.code_apis import (  # noqa: E402
-    code_api_surface, declared_endpoints, defined_names, sections,
+    _PREFILTER as PREFILTER, code_api_surface, declared_endpoints, defined_names, sections,
 )
 from testgen.prompt_builder import build_jira_only_notice  # noqa: E402
 from tests.test_jira_only_generation import _llm, _store  # noqa: E402
@@ -145,6 +145,96 @@ class DeclarationsAreReadFromCode(unittest.TestCase):
 
     def test_defined_names(self):
         self.assertEqual({"refundTotalsFor"}, defined_names(REFUNDS))
+
+
+class HandlerCodeIsBoundedInEveryFramework(unittest.TestCase):
+    """Review of #370: each handler's code must be its own, whatever the framework."""
+
+    def test_fastapi_route_gets_its_function_body(self):
+        code = ('@router.post("/orders")\n'
+                'async def create_order(body: OrderIn):\n'
+                '    if body.qty > 10:\n'
+                '        raise HTTPException(status_code=422, detail="too many")\n'
+                '    return {"ok": True}\n\n\n'
+                '@router.get("/orders/{oid}")\n'
+                'async def get_order(oid: str):\n'
+                '    return {"id": oid}\n')
+        by = {(e["method"], e["endpoint"]): e["body"] for e in declared_endpoints(code)}
+        self.assertIn('status_code=422', by[("POST", "/orders")])
+        self.assertIn('return {"ok": True}', by[("POST", "/orders")])
+        self.assertNotIn("get_order", by[("POST", "/orders")])
+        self.assertIn('return {"id": oid}', by[("GET", "/orders/{oid}")])
+
+    def test_a_wrapped_python_signature_and_stacked_decorators(self):
+        code = ('@router.post("/refunds")\n'
+                '@requires_role("admin")\n'
+                'async def refund(\n'
+                '    order_id: str,\n'
+                '    reason: str,\n'
+                '):\n'
+                '    raise HTTPException(status_code=409)\n'
+                'def unrelated():\n'
+                '    pass\n')
+        body = declared_endpoints(code)[0]["body"]
+        self.assertIn("status_code=409", body)
+        self.assertNotIn("unrelated", body)
+
+    def test_firebase_v1_with_region_and_runwith(self):
+        region = ("exports.refund = functions.region('europe-west1').https.onRequest("
+                  "async (req, res) => {\n  res.status(200).json({ ok: req.body.id });\n});\n")
+        run_with = ("exports.refund2 = functions.runWith({memory: '1GB'}).https.onCall("
+                    "async (data) => {\n  return { ok: true };\n});\n")
+        chained = ("exports.refund3 = functions.region('us-east1').runWith({ timeoutSeconds: 60 })"
+                   ".https.onRequest((req, res) => res.send('ok'));\n")
+        found = [(e["method"], e["endpoint"], e["kind"]) for e in
+                 declared_endpoints(region + run_with + chained)]
+        self.assertEqual([("POST", "/refund", "firebase_onRequest"),
+                          ("POST", "/refund2", "firebase_onCall"),
+                          ("POST", "/refund3", "firebase_onRequest")], found)
+        self.assertIn("req.body.id", declared_endpoints(region)[0]["body"])
+        self.assertTrue(all(re.search(PREFILTER, t) for t in (region, run_with, chained)))
+
+    def test_spring_methods_do_not_swallow_the_next_one(self):
+        code = ('@RestController\n@RequestMapping("/api")\npublic class OrderController {\n'
+                '    @PostMapping("/orders")\n'
+                '    public ResponseEntity<Order> create(@RequestBody Order o) {\n'
+                '        if (o == null) { return ResponseEntity.badRequest().build(); }\n'
+                '        return ResponseEntity.status(201).body(o);\n    }\n\n'
+                '    @GetMapping("/orders/{id}")\n'
+                '    public ResponseEntity<Order> get(@PathVariable String id) {\n'
+                '        return ResponseEntity.status(404).build();\n    }\n}\n')
+        by = {(e["method"], e["endpoint"]): e["body"] for e in declared_endpoints(code)}
+        self.assertEqual({("POST", "/api/orders"), ("GET", "/api/orders/{id}")}, set(by))
+        self.assertIn("status(201)", by[("POST", "/api/orders")])
+        self.assertNotIn("404", by[("POST", "/api/orders")])
+
+    def test_express_routes_inside_a_function(self):
+        code = ("module.exports = (app) => {\n"
+                "  app.post('/orders', async (req, res) => {\n    res.status(201).json({ id: 1 });\n  });\n"
+                "  app.get('/orders/:id', async (req, res) => {\n    res.status(404).end();\n  });\n};\n")
+        by = {(e["method"], e["endpoint"]): e["body"] for e in declared_endpoints(code)}
+        self.assertIn("201", by[("POST", "/orders")])
+        self.assertNotIn("404", by[("POST", "/orders")])
+
+    def test_flask_route_with_methods(self):
+        code = ('@app.route("/login", methods=["POST"])\ndef login():\n'
+                '    if not request.json.get("user"):\n        return {"error": "user required"}, 400\n'
+                '    return {"ok": True}\n\n@app.route("/health")\ndef health():\n    return "ok"\n')
+        by = {(e["method"], e["endpoint"]): e["body"] for e in declared_endpoints(code)}
+        self.assertEqual({("POST", "/login"), ("GET", "/health")}, set(by))
+        self.assertIn("400", by[("POST", "/login")])
+        self.assertNotIn("health", by[("POST", "/login")])
+
+    def test_nestjs_bare_decorators_with_controller_prefix(self):
+        code = ("@Controller('items')\nexport class ItemsController {\n"
+                "  @Post()\n  create(@Body() dto: CreateItemDto) {\n"
+                "    if (!dto.name) { throw new BadRequestException('name'); }\n"
+                "    return this.items.create(dto);\n  }\n\n"
+                "  @Get(':id')\n  findOne(@Param('id') id: string) {\n    return this.items.find(id);\n  }\n}\n")
+        by = {(e["method"], e["endpoint"]): e["body"] for e in declared_endpoints(code)}
+        self.assertEqual({("POST", "/items"), ("GET", "/items/:id")}, set(by))
+        self.assertIn("BadRequestException", by[("POST", "/items")])
+        self.assertNotIn("findOne", by[("POST", "/items")])
 
 
 class TheFeatureIsSplitIntoItsSources(unittest.TestCase):

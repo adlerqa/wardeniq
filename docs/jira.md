@@ -59,7 +59,8 @@ Good to know:
   with no PR yet gets one only when an endpoint is among the closest matches to its text,
   calls code similar to it, and shares a rare word with it. Endpoints are read from Express,
   Koa, Gin, FastAPI, Flask, NestJS, Spring and Go route declarations and from Firebase HTTP
-  and callable functions. Each API test is checked against its endpoint's handler code, which
+  and callable functions (also with `.region()` / `.runWith()`). Files are matched as a whole:
+  a PR that touched one handler in a file with many counts for all of them. Each API test is checked against its endpoint's handler code, which
   is where its fields and status codes come from. The job result lists the endpoints under
   `code_apis`, with the ticket each serves and why. At most 12 are used
   (`TESTGEN_CODE_API_LIMIT`). Add a document with an API spec to choose them yourself.

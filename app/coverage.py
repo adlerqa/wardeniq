@@ -983,10 +983,16 @@ def _max_source_files():
     return extract.MAX_SOURCE_FILES
 
 
+def _chunker_version():
+    import grounding
+    return grounding.CHUNKER_VERSION
+
+
 # The file limit is part of the fingerprint: raising it must rebuild an index that was
-# cut off at the old limit.
+# cut off at the old limit. So is the chunker: chunks made the old way must be rebuilt.
 INDEX_RULES_FINGERPRINT = "indexrules:" + hashlib.sha256(
-    "\n".join(_INDEX_RULE_PATTERNS + (f"max_files={_max_source_files()}",)).encode("utf-8")
+    "\n".join(_INDEX_RULE_PATTERNS + (f"max_files={_max_source_files()}",
+                                       f"chunker={_chunker_version()}")).encode("utf-8")
 ).hexdigest()[:16]
 # Output tokens reserved for the reply. ~10 verdicts of JSON needs well under 1k; the
 # old 4000 crowded out the code it was supposed to be judging.

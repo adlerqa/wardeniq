@@ -7,10 +7,13 @@ indexed for the Mind Map. This module finds the ones that belong to a feature, w
 a model for any of them:
 
 1. Every endpoint declared in the code index is a candidate. Declarations are read with
-   regular expressions: Express/Koa/Gin routes, FastAPI/Flask/NestJS decorators, Spring
-   mappings and Go HandleFunc (the patterns grounding.py uses for diffs), plus Firebase Cloud
-   Functions (`exports.name = functions.https.onRequest(...)` or `onCall(...)`), which have
-   no route string at all.
+   regular expressions: Express/Koa/Gin routes, FastAPI decorators, Spring mappings and Go
+   HandleFunc (the patterns grounding.py uses for diffs), Flask `@app.route(...)`, NestJS
+   `@Post(...)` under `@Controller(...)`, and Firebase Cloud Functions
+   (`exports.name = functions[.region(...)][.runWith(...)].https.onRequest(...)` or
+   `onCall(...)`, v1 and v2), which have no route string at all. Each endpoint keeps its own
+   code: a call ends at its closing parenthesis, a Python handler at the first line indented
+   no deeper than its `def`, a Java/TypeScript method at its closing brace.
 2. The feature text is split into its tickets (or documents), because an epic often gathers
    unrelated stories, and each is matched on its own.
 3. A ticket whose pull requests are known (their title or branch names its key) gets the
@@ -29,6 +32,7 @@ import os
 import re
 
 from core.logging_setup import get_logger
+from automation import _span_of_call
 from coverage import contains_token, extract_key, is_test_file
 from grounding import _ENDPOINT_RX, _bm25_tokens, cosine
 
@@ -45,17 +49,33 @@ HELPER_HITS = 30
 MAX_HELPER_CALLERS = 3
 RARE_NAME_SHARE = 50        # a name word counts if at most 1 in this many endpoints use it
 
-# Firebase Cloud Functions over HTTP: v1 `functions.https.onRequest(` / `onCall(`, v2 bare
-# `onRequest(` / `onCall(`, assigned to `exports.name` or `export const name`.
+# Firebase Cloud Functions over HTTP: v1 `functions.https.onRequest(` / `onCall(`, also with
+# `.region(...)` / `.runWith(...)` before `.https`, and v2 bare `onRequest(` / `onCall(`,
+# assigned to `exports.name` or `export const name`.
+_CALL_ARGS = r"\((?:[^()]|\([^()]*\))*\)"          # (...) with one level of nested parentheses
 _FIREBASE_RX = re.compile(
-    r"(?:\bexports\.|\bexport\s+const\s+)(\w+)\s*=\s*(?:functions\s*\.\s*)?(?:https\s*\.\s*)?"
-    r"(onCall|onRequest)\s*\(")
+    r"(?:\bexports\.|\bexport\s+const\s+)(\w+)\s*=\s*"
+    r"(?:functions\s*(?:\.\s*(?:region|runWith)\s*" + _CALL_ARGS + r"\s*)*\.\s*)?"
+    r"(?:https\s*\.\s*)?(onCall|onRequest)\s*\(")
 
-# A cheap Mongo-side filter so only chunks that can declare an endpoint are loaded.
+# Routes grounding._ENDPOINT_RX does not cover: Flask's `@app.route("/x", methods=[...])`
+# and NestJS's bare `@Post('items')` (no object before the decorator).
+_FLASK_ROUTE_RX = re.compile(
+    r"""@\s*\w+\.route\s*\(\s*['"]([^'"]+)['"](?P<rest>[^)]*)\)""")
+_NEST_ROUTE_RX = re.compile(
+    r"""@(Get|Post|Put|Patch|Delete)\s*\(\s*(?:['"]([^'"]*)['"])?\s*\)""")
+_NEST_CONTROLLER_RX = re.compile(r"""@Controller\s*\(\s*['"]([^'"]*)['"]""")
+
+# A cheap Mongo-side filter so only chunks that can declare an endpoint are loaded. It is an
+# unanchored $regex over the project's chunks, run once per generation: fine at the sizes
+# seen so far (a few thousand chunks scan in well under a second). If it ever is not, store
+# the parsed endpoints on each chunk when the index is built.
 _PREFILTER = (
-    r"(exports\.|export\s+const\s+)\w+\s*=\s*(functions\s*\.\s*)?(https\s*\.\s*)?on(Call|Request)\s*\("
+    r"(exports\.|export\s+const\s+)\w+\s*=\s*(functions\b|on(Call|Request)\s*\()"
     r"|\.(get|post|put|patch|delete)\s*\(\s*['\"]/"
+    r"|\.route\s*\(\s*['\"]/"
     r"|@(Get|Post|Put|Patch|Delete|Request)Mapping"
+    r"|@(Get|Post|Put|Patch|Delete)\s*\("
     r"|HandleFunc\s*\(")
 
 _METHOD_CHECK_RX = re.compile(
@@ -88,6 +108,9 @@ def _http_method(handler: str, declared: str | None) -> tuple[str, str]:
     """The method a handler answers, and what that is based on."""
     if declared and declared.upper() not in {"ALL", "USE", "ANY", "REQUEST"}:
         return declared.upper(), "declared"
+    spring = re.search(r"RequestMethod\.(GET|POST|PUT|PATCH|DELETE)\b", (handler or "")[:400])
+    if spring:
+        return spring.group(1), "declared"
     checked = _METHOD_CHECK_RX.search(handler or "")
     if checked:
         return checked.group(1).upper(), "method check in the handler"
@@ -102,11 +125,70 @@ def _http_method(handler: str, declared: str | None) -> tuple[str, str]:
 _TOP_LEVEL_RX = re.compile(
     r"\n(?=(?:exports\.|module\.exports|export\s|(?:async\s+)?function\b|const\s|let\s|var\s"
     r"|class\s|@|def\s|async\s+def\s|router\.|app\.))")
+_PY_DEF_RX = re.compile(r"[ \t]*(?:async[ \t]+)?def\b")
 
 
-def _handler_body(text: str, start: int, decl_end: int) -> str:
-    """The code of one endpoint: from its declaration to the next top-level statement, so
-    helpers that sit between two endpoints are not taken as part of either."""
+def _decorated_body(text: str, line_start: int) -> str:
+    """A handler declared by decorators: the decorators, then the function or method they
+    sit on. Python ends at the first line indented no deeper than its `def`; Java, Kotlin
+    and TypeScript methods end at the brace that closes their body."""
+    pos = line_start
+    while True:                     # skip the decorators, each to its closing parenthesis
+        stripped = text[pos:].lstrip(" \t")
+        if not stripped.startswith("@"):
+            break
+        at = len(text) - len(stripped)
+        line_end = text.find("\n", at)
+        line_end = len(text) if line_end == -1 else line_end
+        paren = text.find("(", at, line_end)
+        end = _span_of_call(text, paren)[0] if paren != -1 else line_end
+        nl = text.find("\n", end)
+        if nl == -1:
+            return text[line_start:]
+        pos = nl + 1
+    if _PY_DEF_RX.match(text, pos):
+        indent = len(text[pos:]) - len(text[pos:].lstrip(" \t"))
+        signature = _span_of_call(text, text.find("(", pos))[0]   # a signature can wrap
+        nl = text.find("\n", signature)
+        while nl != -1:
+            line = text[nl + 1:text.find("\n", nl + 1) if text.find("\n", nl + 1) != -1 else len(text)]
+            if line.strip() and len(line) - len(line.lstrip(" \t")) <= indent:
+                return text[line_start:nl]
+            nl = text.find("\n", nl + 1)
+        return text[line_start:]
+    brace = text.find("{", pos)
+    if brace == -1:
+        return text[line_start:pos]
+    end, closed = _span_of_call(text, brace)
+    return text[line_start:end] if closed else text[line_start:]
+
+
+def _decorates_class(text: str, line_start: int) -> bool:
+    """True when the decorators starting at `line_start` sit on a class (a Spring or NestJS
+    controller), whose mapping is a prefix for its methods rather than an endpoint."""
+    pos = line_start
+    while text[pos:].lstrip(" \t").startswith("@"):
+        nl = text.find("\n", pos)
+        if nl == -1:
+            return False
+        pos = nl + 1
+    return bool(re.match(r"[ \t]*(?:(?:public|final|abstract|open|export|default|internal)\s+)*class\b",
+                         text[pos:]))
+
+
+def _handler_body(text: str, start: int, decl_end: int, open_paren: int | None = None) -> str:
+    """The code of one endpoint, so neither a neighbouring handler nor a helper between two
+    endpoints is taken as part of it. A decorated handler is delimited by _decorated_body;
+    a call (`exports.x = functions.https.onRequest(...)`, `router.post('/x', ...)`) ends at
+    the parenthesis that closes it, however deeply it is indented."""
+    line_start = text.rfind("\n", 0, start) + 1
+    if text[start] == "@" or text[line_start:start].strip() == "@":
+        return _decorated_body(text, line_start)
+    paren = open_paren if open_paren is not None else text.find("(", start, max(decl_end, start + 1) + 200)
+    if paren != -1:
+        end, closed = _span_of_call(text, paren)
+        if closed:
+            return text[start:end]
     nxt = _TOP_LEVEL_RX.search(text, decl_end)
     return text[start:nxt.start() if nxt else len(text)]
 
@@ -121,7 +203,7 @@ def declared_endpoints(text: str) -> list[dict]:
     matches = list(_FIREBASE_RX.finditer(text))
     for n, m in enumerate(matches):
         name, kind = m.group(1), m.group(2)
-        body = _handler_body(text, m.start(), m.end())
+        body = _handler_body(text, m.start(), m.end(), open_paren=m.end() - 1)
         if kind == "onCall":
             method, basis = "POST", "Firebase callable functions are called with POST"
         else:
@@ -131,11 +213,19 @@ def declared_endpoints(text: str) -> list[dict]:
             seen.add(key)
             out.append({"name": name, "method": method, "endpoint": f"/{name}",
                         "kind": f"firebase_{kind}", "method_basis": basis, "body": body})
+    # A mapping on a controller class is the prefix of its methods' paths, not an endpoint.
+    class_prefix, class_mappings = "", set()
+    for m in re.finditer(r"""@(?:Request|Get|Post|Put|Patch|Delete)Mapping\s*\(\s*(?:value\s*=\s*)?['"]([^'"]*)['"]""", text):
+        if _decorates_class(text, text.rfind("\n", 0, m.start()) + 1):
+            class_prefix = class_prefix or "/" + m.group(1).strip("/")
+            class_mappings.add(m.start())
     for method_group, path_group, rx in _ENDPOINT_RX:
         for m in rx.finditer(text):
             path = m.group(path_group)
-            if not path or not path.startswith("/"):
+            if not path or not path.startswith("/") or m.start() in class_mappings:
                 continue
+            if class_prefix and text[m.start()] == "@" and "Mapping" in m.group(0):
+                path = class_prefix.rstrip("/") + path
             body = _handler_body(text, m.start(), m.end())
             method, basis = _http_method(body, m.group(method_group) if method_group else None)
             key = (method, path)
@@ -143,6 +233,29 @@ def declared_endpoints(text: str) -> list[dict]:
                 seen.add(key)
                 out.append({"name": path, "method": method, "endpoint": path,
                             "kind": "route", "method_basis": basis, "body": body})
+    for m in _FLASK_ROUTE_RX.finditer(text):
+        path = m.group(1)
+        if not path.startswith("/"):
+            continue
+        listed = re.findall(r"""['"](GET|POST|PUT|PATCH|DELETE)['"]""", m.group("rest"), re.I)
+        methods = [x.upper() for x in listed] or ["GET"]          # Flask's default is GET
+        body = _handler_body(text, m.start(), m.end())
+        for method in methods:
+            if (method, path) not in seen:
+                seen.add((method, path))
+                out.append({"name": path, "method": method, "endpoint": path, "kind": "route",
+                            "method_basis": "declared" if listed else "Flask routes default to GET",
+                            "body": body})
+    controller = _NEST_CONTROLLER_RX.search(text)
+    prefix = "/" + controller.group(1).strip("/") if controller and controller.group(1).strip("/") else ""
+    for m in _NEST_ROUTE_RX.finditer(text):
+        sub = (m.group(2) or "").strip("/")
+        path = (prefix + ("/" + sub if sub else "")) or "/"
+        method = m.group(1).upper()
+        if (method, path) not in seen:
+            seen.add((method, path))
+            out.append({"name": path, "method": method, "endpoint": path, "kind": "route",
+                        "method_basis": "declared", "body": _handler_body(text, m.start(), m.end())})
     return out
 
 
