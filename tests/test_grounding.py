@@ -295,6 +295,35 @@ class TestFunctionChunking:
         assert any("def logout" in c for c in chunks)
         assert "import os" in joined
 
+    def test_a_handler_keeps_the_statement_that_declares_it(self):
+        src = ("const functions = require('firebase-functions');\n\n"
+               "exports.removeItem = functions.https.onRequest(\n"
+               "  async (req, res) => {\n"
+               "    await db.remove(req.body.id);\n"
+               "    res.status(200).json({ ok: true });\n"
+               "  }\n"
+               ");\n\n"
+               "function unrelated(a) {\n  return a + 1;\n}\n")
+        chunks = g.chunk_code_by_function(src, "items.js")
+        handler = next(c for c in chunks if "db.remove" in c)
+        assert handler.startswith("exports.removeItem = functions.https.onRequest(")
+        assert handler.rstrip().endswith(");")
+        assert "unrelated" not in handler
+
+    def test_a_decorated_python_route_keeps_its_decorator(self):
+        src = "import os\n\n@router.post('/api/login')\ndef login(p):\n    return issue_session(p)\n"
+        chunks = g.chunk_code_by_function(src, "auth.py")
+        assert any(c.startswith("@router.post('/api/login')") and "issue_session" in c for c in chunks)
+
+    def test_functions_of_one_object_do_not_swallow_each_other(self):
+        src = ("module.exports = {\n"
+               "  first(a) {\n    return a + 1;\n  },\n"
+               "  second(b) {\n    return b * 2;\n  },\n"
+               "};\n")
+        chunks = g.chunk_code_by_function(src, "math.js")
+        second = next(c for c in chunks if "b * 2" in c)
+        assert "a + 1" not in second
+
     def test_fallback_for_unknown_language(self):
         chunks = g.chunk_code_by_function("key: value\nother: 1\n", "config.yaml")
         assert chunks and "key: value" in "\n".join(chunks)

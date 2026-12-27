@@ -62,7 +62,8 @@ class TestFingerprintStability:
         # The reader's limits are part of the input too (raising one must rebuild a
         # cut-off index).
         expected = "indexrules:" + hashlib.sha256(
-            "\n".join(cov._INDEX_RULE_PATTERNS + cov._extraction_rules())
+            "\n".join(cov._INDEX_RULE_PATTERNS + cov._extraction_rules()
+                      + (f"chunker={cov._chunker_version()}",))
             .encode("utf-8")).hexdigest()[:16]
         assert cov.INDEX_RULES_FINGERPRINT == expected
 
