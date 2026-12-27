@@ -599,7 +599,11 @@ def project_mindmap(pid: str):
             "index_only": bool(r.get("index_only")),
         }
     return {"project_id": pid, "features": out, "last_analysis": last_analysis,
-            "code_index": _code_index_summary(pid)}
+            "code_index": _code_index_summary(pid),
+            # The project's implementation repos: a feature the code review hasn't reached
+            # yet is shown under them rather than under a made-up "(no repository)".
+            "repos": [r.get("full_name") for r in _implementation_repo_docs(pid)
+                      if r.get("full_name")]}
 
 
 def _code_index_summary(pid):
