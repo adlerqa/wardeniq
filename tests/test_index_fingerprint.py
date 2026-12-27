@@ -59,9 +59,10 @@ class TestFingerprintStability:
     def test_is_not_derived_from_builtin_hash(self):
         # Guards against a well-meaning revert to `hash()`, which would reintroduce the
         # bug invisibly. sha256 of the patterns is reproducible here; hash() is not.
-        # The file limit is part of the input too (raising it must rebuild a cut-off index).
+        # The reader's limits are part of the input too (raising one must rebuild a
+        # cut-off index).
         expected = "indexrules:" + hashlib.sha256(
-            "\n".join(cov._INDEX_RULE_PATTERNS + (f"max_files={cov._max_source_files()}",))
+            "\n".join(cov._INDEX_RULE_PATTERNS + cov._extraction_rules())
             .encode("utf-8")).hexdigest()[:16]
         assert cov.INDEX_RULES_FINGERPRINT == expected
 
@@ -126,3 +127,19 @@ class TestFingerprintSemantics:
         legacy = "testfilter:" + hashlib.sha256(
             cov.TEST_FILE_RE.pattern.encode("utf-8")).hexdigest()[:16]
         assert cov.INDEX_RULES_FINGERPRINT != legacy
+
+
+class TestFingerprintFollowsTheReader:
+    def test_the_per_file_size_cap_moves_the_fingerprint(self):
+        """Files used to be cut at 40 KB; an index built that way must not be reused
+        after the cap changes, or the cut-off code stays invisible."""
+        assert (_fingerprint_from_fresh_process({"MINDMAP_MAX_FILE_KB": "64"})
+                != cov.INDEX_RULES_FINGERPRINT)
+
+    def test_the_file_count_limit_still_moves_it(self):
+        assert (_fingerprint_from_fresh_process({"MINDMAP_MAX_FILES": "17"})
+                != cov.INDEX_RULES_FINGERPRINT)
+
+    def test_the_total_budget_moves_it(self):
+        assert (_fingerprint_from_fresh_process({"MINDMAP_MAX_TOTAL_MB": "7"})
+                != cov.INDEX_RULES_FINGERPRINT)

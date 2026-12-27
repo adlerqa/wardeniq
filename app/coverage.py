@@ -978,15 +978,22 @@ _INDEX_RULE_PATTERNS = (
     _TYPE_ONLY_DECL_RE.pattern,
     _COMMENT_RE.pattern,
 )
-def _max_source_files():
+def _extraction_rules() -> tuple:
+    """What the archive reader keeps: the file limit, the per-file size cap, and the rules
+    that drop a large file as generated or minified."""
     import extract
-    return extract.MAX_SOURCE_FILES
+    return (f"max_files={extract.MAX_SOURCE_FILES}",
+            f"max_file_bytes={extract.MAX_SOURCE_FILE_BYTES}",
+            f"max_total_bytes={extract.MAX_SOURCE_TOTAL_BYTES}",
+            f"generated_from={extract.GENERATED_CHECK_FROM_BYTES}",
+            extract._GENERATED_PATH_RE.pattern, extract._GENERATED_HEADER_RE.pattern,
+            "whole_files")
 
 
-# The file limit is part of the fingerprint: raising it must rebuild an index that was
-# cut off at the old limit.
+# The reader's limits are part of the fingerprint: raising one must rebuild an index that
+# was cut off at the old value (files used to be cut at 40 KB, which "whole_files" marks).
 INDEX_RULES_FINGERPRINT = "indexrules:" + hashlib.sha256(
-    "\n".join(_INDEX_RULE_PATTERNS + (f"max_files={_max_source_files()}",)).encode("utf-8")
+    "\n".join(_INDEX_RULE_PATTERNS + _extraction_rules()).encode("utf-8")
 ).hexdigest()[:16]
 # Output tokens reserved for the reply. ~10 verdicts of JSON needs well under 1k; the
 # old 4000 crowded out the code it was supposed to be judging.
