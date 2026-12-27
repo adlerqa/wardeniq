@@ -222,7 +222,7 @@ releases list their upgrade steps in [CHANGELOG.md](../CHANGELOG.md).
    ```
    With the bundled stack, add the same files the installer used:
    `-f docker-compose.mongodb.yml -f docker-compose.ollama.yml`. If `.env` pins a version
-   (`APP_IMAGE=adlerqa/wardeniq:1.0.0`), change it to the new version first; with
+   (`APP_IMAGE=adlerqa/wardeniq:1.0.1`), change it to the new version first; with
    `adlerqa/wardeniq:latest`, step 3 picks up the newest release.
 4. **Check it's up:** `docker compose -f docker-compose.app.yml ps` shows the app running;
    sign in, and `/api/status` reports the new `version` with `"mongo_connected": true`.

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.0.1 — 2026-12-27
+
 ### Added
 
 - **Features built from Jira tickets get API tests on the endpoints in their code.** Tickets
