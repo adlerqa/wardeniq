@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Fixed
+
+- **The Mind Map now uses the same coverage figures as the rest of the app.** A reviewed feature
+  showed only the Mind Map review's own verdicts, while an unreviewed feature showed coverage
+  from all sources, and the header counted reviewed features only. Every feature and the header
+  now use coverage from all sources (linked PRs, ticket branches, merged commits and the code
+  review), and the header is the average of the features, as on the Dashboard. The code
+  review's own verdicts are shown on a separate line and in the feature tooltips. A feature
+  with no review is placed under the project's repository instead of a "(no repository)"
+  branch, which was also counted as a second repository. The project Mind Map API now returns
+  `repos`.
+
 ## v1.0.0 — 2026-12-26
 
 ### Generally available
