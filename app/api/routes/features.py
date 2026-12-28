@@ -29,6 +29,7 @@ import coverage as cov
 import extract as extractmod
 import figma
 import jira
+import ticket_refresh
 from size_limits import read_upload_many
 from extract import chunk as chunk_doc, extract_text, UnsupportedDocumentError
 
@@ -328,15 +329,25 @@ async def new_version(fid: str, text: str = Form(""), name: str = Form(""), key:
     raw = "\n\n".join(parts)
     if not raw.strip():
         raise HTTPException(400, "no document text provided")
-    emb = state.embedder.embed(raw[:2000])
     try:
         focus_d = _json.loads(focus) if focus else None
     except Exception:  # noqa: BLE001
         focus_d = None
-    prev_cases = store.cases_brief(store.feature_test_case_ids(fid))
-    is_replace = str(replace).lower() == "true"
+    return _make_version(prev, parts, sources, raw, jira_keys=jira_keys, figma_data=figma_data,
+                         name=name, key=key, focus=focus_d, total=int(total),
+                         replace=str(replace).lower() == "true")
 
-    if is_replace:
+
+def _make_version(prev, parts, sources, raw, *, jira_keys, figma_data=None, name="", key="",
+                  focus=None, total=GEN_TOTAL, replace=False, job_params=None):
+    """Make the next version of `prev` from its new sources (or replace its content), carry
+    the cases the version diff keeps, and start generation. Shared by New version and
+    Refresh tickets. Returns {"feature_id", "version", "diff", "job_id"}."""
+    fid = prev["id"]
+    emb = state.embedder.embed(raw[:2000])
+    prev_cases = store.cases_brief(store.feature_test_case_ids(fid))
+
+    if replace:
         removed = store.reset_feature_content(fid)
         summary = _generate_feature_summary(prev.get("name", "Feature"), raw)
         store.update_feature_doc(fid, sources, raw, summary, emb, jira_keys=jira_keys)
@@ -377,12 +388,73 @@ async def new_version(fid: str, text: str = Form(""), name: str = Form(""), key:
         store.set_feature_figma(newfid, figma_data)
 
     store.add_feature_chunks(newfid, prev["project_id"], chunks_for_index(parts, sources))
-    jid = launch_job("generate", {"feature_id": newfid, "text": raw, "focus": focus_d,
-                                  "total": int(total)},
+    jid = launch_job("generate", {"feature_id": newfid, "text": raw, "focus": focus,
+                                  "total": int(total), **(job_params or {})},
                      label=f"Generate v{diff_summary['version']} — {prev.get('name')}",
                      project_id=prev["project_id"], feature_id=newfid)
     return {"feature_id": newfid, "version": diff_summary["version"], "diff": diff_summary,
             "job_id": jid}
+
+
+class RefreshTicketsIn(BaseModel):
+    # True: only say what changed. False: also make the next version when something did.
+    dry_run: bool = True
+
+
+def _last_generation_params(fid) -> dict:
+    """The size and focus the feature's last generation used, so a refresh keeps them."""
+    last = store.latest_job_for_feature(fid, ("ingest", "generate"))
+    params = ((store.get_job(last["id"]) or {}).get("params") or {}) if last else {}
+    return {"total": int(params.get("total") or GEN_TOTAL), "focus": params.get("focus")}
+
+
+@router.post("/api/features/{fid}/refresh-tickets")
+def refresh_tickets(fid: str, request: Request, body: RefreshTicketsIn | None = None):
+    """Read the feature's Jira tickets again (an epic brings every ticket under it now) and
+    say which were added, changed or removed since this version was built. Unless it is a
+    dry run, a change makes the next version from the tickets as they are now, keeping the
+    version's other sources, and starts generation; when that finishes, automation
+    coverage, the code review and the ticket branch and PR check run on the new version.
+    Either way the epic's child tickets are stored again, so PRs that name a new ticket
+    link to this feature from now on."""
+    _require_feature_project(request, fid)
+    body = body or RefreshTicketsIn()
+    prev = store.get_feature(fid)
+    if not prev:
+        raise HTTPException(404, "feature not found")
+    keys = list(prev.get("jira_keys") or [])
+    if not keys:
+        raise HTTPException(400, "This version was not read from Jira tickets. Use New version "
+                                 "and pick the Jira tickets card instead.")
+    latest = (prev.get("versions") or [{}])[-1]
+    if latest.get("id") and latest["id"] != fid:
+        raise HTTPException(409, f"A newer version (v{latest.get('version')}) exists; "
+                                 "refresh that one instead")
+    _check_jira_keys(prev["project_id"], keys)
+    j = jira_client()
+    try:
+        fresh = j.collect_tickets(keys, comments=ticket_refresh.has_comments(prev.get("text", "")))
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(502, f"Could not read {', '.join(keys)} from Jira: {e}") from e
+    if not fresh:
+        raise HTTPException(502, f"No tickets found for {', '.join(keys)} (deleted, or no access)")
+    cov.refresh_ticket_children(store, prev, j)
+    changes = ticket_refresh.ticket_changes(prev.get("text", ""), fresh)
+    out = {"ticket_keys": keys, "changes": changes,
+           "changed": ticket_refresh.has_changes(changes),
+           "limit_reached": len(fresh) >= jira.MAX_ISSUES}
+    if body.dry_run or not out["changed"]:
+        return out
+    running = [x for x in store.feature_running_jobs(fid, prev["project_id"])
+               if x.get("type") in ("ingest", "generate")]
+    if running:
+        raise HTTPException(409, f"Test cases are still being generated (job {running[0]['id']})")
+    parts, sources = ticket_refresh.rebuild(prev.get("text", ""), prev.get("sources") or [], fresh)
+    last = _last_generation_params(fid)
+    made = _make_version(prev, parts, sources, "\n\n".join(parts), jira_keys=keys,
+                         figma_data=prev.get("figma"), total=last["total"],
+                         focus=last["focus"], job_params={"after_ticket_refresh": True})
+    return {**out, **made}
 
 
 @router.get("/api/features")

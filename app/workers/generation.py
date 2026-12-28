@@ -8,8 +8,8 @@ import coverage as cov
 from core import state
 from core.config import ENV_FILE_PATH
 from core.deps import (
-    _gather_external, _generate_feature_summary, _oid, _write_env_var, chunks_for_index,
-    current_embedder, current_llm, gh_client,
+    _gather_external, _generate_feature_summary, _implementation_repo_docs, _oid,
+    _write_env_var, chunks_for_index, current_embedder, current_llm, gh_client,
 )
 from core.logging_setup import get_logger
 from core.state import store  # noqa: F401  (bare name-import is safe: store is
@@ -77,6 +77,13 @@ def _gen_worker(jid, params):
                 cov.refresh_ticket_children(store, feat3, jira_client())
         except Exception as ch_e:  # noqa: BLE001
             log.warning("[ticket-children] skipped: %s", ch_e)
+        # Refresh tickets: the new version's cases are ready, so judge the tickets' branches
+        # and PRs against them (a new ticket's work included).
+        if params.get("after_ticket_refresh"):
+            try:
+                _check_ticket_work(params.get("feature_id"))
+            except Exception as tb_e:  # noqa: BLE001
+                log.warning("[ticket-refresh] ticket branch check skipped: %s", tb_e)
         # Once the project's code has been indexed (Mind Map → "Index code"), every new
         # feature is reviewed against that saved index straight away, on a bounded budget:
         # the code is ranked by relevance to this feature and only the top windows are
@@ -100,6 +107,24 @@ def _gen_worker(jid, params):
             store.merge_job_result(jid, stage_timings=stage_durations(_timing_sink))
         store.update_job(jid, status="failed", stage="error", error=str(e))
         raise e
+
+
+def _check_ticket_work(fid):
+    """Start the ticket branch and PR check for a feature, as the Ticket branches button does,
+    unless the feature has no ticket, the project has no implementation repo or a check is
+    already running. Returns the job id or None."""
+    feature = store.get_feature(fid) if fid else None
+    if not feature:
+        return None
+    keys = cov.feature_ticket_keys(feature)
+    if not keys or not _implementation_repo_docs(feature["project_id"]):
+        return None
+    if any(j.get("type") == "ticket_branches"
+           for j in store.feature_running_jobs(fid, feature["project_id"])):
+        return None
+    return launch_job("ticket_branches", {"feature_id": fid, "only_failed": False, "force": False},
+                      label=f"Ticket branches — {', '.join(keys)}",
+                      project_id=feature["project_id"], feature_id=fid)
 
 
 AUTO_REVIEW = os.getenv("MINDMAP_AUTO_REVIEW", "true").lower() != "false"
