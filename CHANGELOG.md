@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Fixed
+
+- **Hung or deadlocked workers no longer keep their heartbeat alive indefinitely (#140).**
+  `workers/heartbeat.py` now stops refreshing `updated_at` once a running job goes
+  longer than `HEARTBEAT_MAX_SILENCE_SECONDS` (default `max(1800, LLM_TIMEOUT_SECONDS)`s)
+  without advancing `progress_at` (`update_job_progress()`, `merge_job_result()`, an
+  explicit worker `update_job()`, or a changing dynamic `heartbeat(..., message=...)`
+  caption), letting `sweep_stale_jobs()` mark stalled jobs failed and unblock migrations.
+
 ## v1.0.1 — 2026-12-27
 
 ### Added

@@ -31,15 +31,18 @@ class JobsMixin(_Base):
     BaseStore.__init__ sets up (composed last in store/__init__.py's Store MRO)."""
 
     def create_job(self, jtype, params, label="", project_id=None, feature_id=None):
+        now = time.time()
         return str(self.db["jobs"].insert_one({
             "type": jtype, "label": label, "status": "running", "stage": "starting",
-            "progress": 0, "logs": [{"stage": "starting", "progress": 0, "at": time.time()}],
+            "progress": 0, "logs": [{"stage": "starting", "progress": 0, "at": now}],
             "params": params, "result": {}, "error": None,
             "project_id": project_id, "feature_id": feature_id,
-            "created_at": time.time(), "updated_at": time.time()}).inserted_id)
+            "created_at": now, "updated_at": now, "progress_at": now}).inserted_id)
 
     def update_job(self, jid, **fields):
-        fields["updated_at"] = time.time()
+        now = time.time()
+        fields["updated_at"] = now
+        fields["progress_at"] = now
         self.db["jobs"].update_one({"_id": ObjectId(jid)}, {"$set": fields})
         stage = fields.get("stage")
         status = fields.get("status")
@@ -57,9 +60,16 @@ class JobsMixin(_Base):
         if len(parts) > 1:
             (log.error if error else log.info)(" ".join(parts))
 
+    def beat_job_heartbeat(self, jid, stage=None):
+        """Refresh `updated_at` (and optional stage caption) without advancing `progress_at`."""
+        fields = {"updated_at": time.time()}
+        if stage is not None:
+            fields["stage"] = stage
+        self.db["jobs"].update_one({"_id": ObjectId(jid)}, {"$set": fields})
+
     def update_job_progress(self, jid, stage, progress=None):
         now = time.time()
-        fields = {"stage": stage, "updated_at": now}
+        fields = {"stage": stage, "updated_at": now, "progress_at": now}
         if progress is not None:
             fields["progress"] = max(0, min(100, int(progress)))
         self.db["jobs"].update_one(
@@ -78,8 +88,10 @@ class JobsMixin(_Base):
         log.info("job=%s %s%s", jid, stage, prog_str)
 
     def merge_job_result(self, jid, **fields):
+        now = time.time()
         upd = {f"result.{k}": v for k, v in fields.items()}
-        upd["updated_at"] = time.time()
+        upd["updated_at"] = now
+        upd["progress_at"] = now
         self.db["jobs"].update_one({"_id": ObjectId(jid)}, {"$set": upd})
 
     def get_job(self, jid):
