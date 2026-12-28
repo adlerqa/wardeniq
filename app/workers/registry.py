@@ -1,5 +1,6 @@
 
 import threading
+from contextlib import contextmanager
 from collections.abc import Callable
 
 import usage
@@ -88,12 +89,42 @@ def _admit_and_create_job(jtype, params, label, project_id, feature_id, before_s
         return store.create_job(jtype, params, label, project_id, feature_id)
 
 
+USAGE_FLUSH_SECONDS = 20
+
+
+@contextmanager
+def _live_usage(jid, rec, interval=USAGE_FLUSH_SECONDS):
+    """Save the job's token usage so far every `interval` seconds while it runs, so Usage &
+    Cost shows a long job's spend as it happens, and a restart or crash mid-job loses at
+    most the last few seconds of it instead of all of it. The final save still happens
+    when the job ends."""
+    stop = threading.Event()
+
+    def _loop():
+        while not stop.wait(interval):
+            try:
+                snap = usage.snapshot(rec)
+                if snap:
+                    prices = store.get_settings().get("llm_prices") or {}
+                    store.set_job_usage(jid, usage.summarize(snap, prices))
+            except Exception as e:  # noqa: BLE001
+                log.warning("[usage] live save failed for job %s: %s", jid, e)
+
+    t = threading.Thread(target=_loop, daemon=True)
+    t.start()
+    try:
+        yield
+    finally:
+        stop.set()
+        t.join(timeout=1)
+
+
 def launch_job(jtype, params, label="", project_id=None, feature_id=None, before_start=None):
     """Create a persisted job and run its worker in a background thread."""
     jid = _admit_and_create_job(jtype, params, label, project_id, feature_id, before_start)
 
     def run():
-        usage.start()   # record all LLM/embedding tokens spent by this job's thread
+        rec = usage.start()   # record all LLM/embedding tokens spent by this job's thread
         try:
             # Wraps the ENTIRE worker call, not just the pieces that already call
             # update_job_progress() themselves — a worker's single long blocking
@@ -101,7 +132,7 @@ def launch_job(jtype, params, label="", project_id=None, feature_id=None, before
             # updated_at stale long enough to look "unresponsive" to the frontend's
             # stall detector or the backend's own stale-job sweep, even though it's
             # still working. See workers/heartbeat.py for the full rationale.
-            with heartbeat(jid):
+            with heartbeat(jid), _live_usage(jid, rec):
                 JOB_WORKERS[jtype](jid, params)
             j = store.get_job(jid)
             if j and j.get("status") == "running":
@@ -131,12 +162,12 @@ def run_tracked(jtype, fn, *, label="", project_id=None, feature_id=None):
     """
     jid = _admit_and_create_job(jtype, {}, label, project_id, feature_id)
     result = None
-    usage.start()
+    rec = usage.start()
     try:
         # Same reasoning as launch_job's heartbeat wrap above: `fn()` here is
         # typically a single long LLM-judged coverage/impact call (PR coverage,
         # test-plan generation) with no internal progress ticks of its own.
-        with heartbeat(jid):
+        with heartbeat(jid), _live_usage(jid, rec):
             result = fn()
         j = store.get_job(jid)
         if j and j.get("status") == "running":

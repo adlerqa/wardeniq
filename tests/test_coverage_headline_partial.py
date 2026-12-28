@@ -60,6 +60,9 @@ def _report_store(case_ids, pr_covers):
     s.coverage = _FakeCollection([{"pr_id": f"pr{i}", "covered": c}
                                   for i, c in enumerate(pr_covers)])
     s.cases = _FakeCollection([])
+    # No ticket branches and no code analysis: these tests are about PR coverage only.
+    s.list_branch_coverage = lambda fid: []
+    s.get_code_coverage = lambda fid: None
     # feature_coverage_report looks cases up by ObjectId; the fake returns None -> "(removed)".
     return s
 

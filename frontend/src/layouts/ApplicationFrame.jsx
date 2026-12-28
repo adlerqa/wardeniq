@@ -19,6 +19,7 @@ export default function ApplicationFrame() {
   return (
     <div className="app min-h-screen" id="app-shell">
       <Sidebar />
+      <div className="mobile-nav-backdrop" id="mobile-nav-backdrop" aria-hidden="true" />
       <div className="content min-w-0">
         <div
           className="boot-banner"

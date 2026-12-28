@@ -17,6 +17,15 @@ from bson import ObjectId
 from store import Store
 
 
+class _Cursor(list):
+    """A list that also accepts pymongo's cursor.sort(field, direction)."""
+
+    def sort(self, key=None, direction=1, **kw):
+        if isinstance(key, str):
+            return _Cursor(sorted(self, key=lambda d: d.get(key) or 0, reverse=direction < 0))
+        return self
+
+
 class _FakeCollection:
     """In-memory stand-in supporting exactly the query shapes dashboard.py
     issues: find({...}) with plain equality / $in, find_one, count_documents."""
@@ -34,7 +43,7 @@ class _FakeCollection:
         return True
 
     def find(self, query=None, projection=None):
-        return [d for d in self.docs if self._matches(d, query)]
+        return _Cursor(d for d in self.docs if self._matches(d, query))
 
     def find_one(self, query=None, projection=None, **kw):
         matches = self.find(query)
@@ -63,6 +72,8 @@ def _store(*, coverage_docs=None, automation_docs=None, features=None,
     s.prs = _FakeCollection([])
     s.repos = _FakeCollection([])
     s.steps = _FakeCollection([])
+    s.branch_cov = _FakeCollection([])
+    s.code_cov = _FakeCollection([])
     return s
 
 
@@ -194,3 +205,63 @@ class TestDashboardAutomationPct:
         result = s.dashboard()
         assert result["coverage"]["automated_cases"] == 0
         assert result["coverage"]["automation_pct"] == 0
+
+
+def test_dashboard_counts_branch_and_mind_map_coverage_like_the_feature_page():
+    """The Dashboard's code coverage uses every source the feature page uses."""
+    from store.dashboard import DashboardMixin
+
+    class Coll:
+        def __init__(self, docs):
+            self.docs = docs
+
+        def find(self, *a, **k):
+            return list(self.docs)
+
+    class S(DashboardMixin):
+        coverage = Coll([{"covered": [{"test_case_id": "pr", "status": "covered"}]}])
+        branch_cov = Coll([{"covered": [{"test_case_id": "br", "status": "covered"},
+                                        {"test_case_id": "bp", "status": "partial"}]}])
+        code_cov = Coll([{"result": {"cases": [{"test_case_id": "mm", "status": "covered"},
+                                               {"test_case_id": "mu", "status": "uncovered"}]}}])
+        automation_coverage = Coll([])
+
+    covered, partial, dev = S()._coverage_sets()
+    assert covered == {"pr", "br", "mm"} and partial == {"bp"}
+
+
+def test_dashboard_coverage_is_the_average_of_the_features():
+    """The headline and per-project figures are the average of what each feature
+    shows, so two features at 75% and 25% automation read 50%, whatever their sizes."""
+    project_oid = ObjectId()
+    pid = str(project_oid)
+    f1, f2 = str(ObjectId()), str(ObjectId())
+    f1_cases = [str(ObjectId()) for _ in range(4)]
+    f2_cases = [str(ObjectId()) for _ in range(8)]
+    s = _store()
+    s.projects = _FakeCollection([{"_id": project_oid, "name": "P"}])
+    s.features = _FakeCollection([
+        {"_id": ObjectId(f1), "group_id": "g1", "version": 1, "project_id": pid},
+        {"_id": ObjectId(f2), "group_id": "g2", "version": 1, "project_id": pid},
+    ])
+    s.assoc = _FakeCollection([{"feature_id": f1, "test_case_id": c} for c in f1_cases]
+                              + [{"feature_id": f2, "test_case_id": c} for c in f2_cases])
+    s.cases = _FakeCollection([{"_id": ObjectId(c), "type": "functional"}
+                               for c in f1_cases + f2_cases])
+    s.db["automation_coverage"] = _FakeCollection([
+        {"feature_id": f1, "version": 1, "coverage_pct": 75.0, "covered_count": 3},
+        {"feature_id": f2, "version": 1, "coverage_pct": 25.0, "covered_count": 2},
+    ])
+    reports = {f1: {"total_test_cases": 4, "coverage_pct": 50.0, "covered": 2, "partial": 0},
+               f2: {"total_test_cases": 8, "coverage_pct": 12.5, "covered": 1, "partial": 1}}
+    s.feature_coverage_report = lambda fid: reports[fid]
+
+    result = s.dashboard()
+
+    cov = result["coverage"]
+    assert cov["automation_pct"] == 50.0           # (75 + 25) / 2, not 5 / 12
+    assert cov["code_pct"] == 31.2                 # (50 + 12.5) / 2
+    assert cov["automated_cases"] == 5 and cov["covered_cases"] == 3
+    assert cov["partial_cases"] == 1 and cov["features_averaged"] == 2
+    assert result["projects"][0]["automation_pct"] == 50.0
+    assert result["projects"][0]["code_pct"] == 31.2

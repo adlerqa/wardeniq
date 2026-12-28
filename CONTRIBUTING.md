@@ -124,8 +124,9 @@ reason.
   model, update the `_ensure_*` helpers in `app/store/base.py` so fresh
   installs and existing databases converge, and document the change in
   `CHANGELOG.md`.
-- **Keep diffs small and compatible.** wardenIQ is `v0.5.0`; users are
-  running it. Prefer additive changes over breaking ones.
+- **Keep diffs small and compatible.** wardenIQ is generally available (1.x) and
+  runs in production, under semantic versioning: no breaking change to data,
+  `.env` settings or the API outside a major release. Prefer additive changes.
 - **Do not commit generated artifacts, `.env` files, credentials, or
   vendored model weights.**
 - **Environment variables and `.env.example` comments:** Keep comments on

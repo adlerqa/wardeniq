@@ -386,6 +386,43 @@ class FeaturesMixin(_Base):
         self.features.update_many({"group_id": gid}, {"$set": {"match_key": mk}})
         return mk
 
+    def features_with_ticket_keys(self, project_id):
+        """Latest-version (feature_id, [jira keys]) for every feature in the project that
+        was generated from Jira tickets (`jira_keys`); see coverage.feature_ticket_keys."""
+        best = {}
+        for f in self.features.find(
+                {"project_id": project_id, "jira_keys": {"$exists": True, "$ne": []}},
+                {"_id": 1, "group_id": 1, "version": 1, "jira_keys": 1}):
+            gid = f.get("group_id", str(f["_id"]))
+            v = f.get("version", 1)
+            if gid not in best or v > best[gid][1]:
+                keys = [str(k).strip().upper() for k in (f.get("jira_keys") or []) if str(k).strip()]
+                best[gid] = (str(f["_id"]), v, keys)
+        return [(fid, keys) for (fid, _v, keys) in best.values() if keys]
+
+    def set_feature_ticket_children(self, fid, children):
+        """Store the child tickets of the feature's epic(s), as read from Jira:
+        {epic key: [child keys]}."""
+        self.features.update_one({"_id": ObjectId(fid)}, {"$set": {
+            "ticket_children": {str(k): list(v or []) for k, v in (children or {}).items()},
+            "ticket_children_at": time.time()}})
+
+    def features_with_child_ticket_keys(self, project_id):
+        """Latest-version (feature_id, [(child key, epic key)]) for every feature in the
+        project whose epic has child tickets stored (see set_feature_ticket_children)."""
+        best = {}
+        for f in self.features.find(
+                {"project_id": project_id, "ticket_children": {"$exists": True, "$ne": {}}},
+                {"_id": 1, "group_id": 1, "version": 1, "ticket_children": 1}):
+            gid = f.get("group_id", str(f["_id"]))
+            v = f.get("version", 1)
+            if gid not in best or v > best[gid][1]:
+                pairs = [(str(c).strip().upper(), str(epic).upper())
+                         for epic, kids in (f.get("ticket_children") or {}).items()
+                         for c in (kids or []) if str(c).strip()]
+                best[gid] = (str(f["_id"]), v, pairs)
+        return [(fid, pairs) for (fid, _v, pairs) in best.values() if pairs]
+
     def features_with_match_key(self, project_id):
         """Latest-version (feature_id, match_key) for every feature in the project
         that has a manual PR match tag set."""
@@ -711,6 +748,7 @@ class FeaturesMixin(_Base):
         # are not associated to any other feature (keep shared/reused cases).
         case_ids = self.feature_test_case_ids(fid)
         self.assoc.delete_many({"feature_id": fid})
+        self.branch_cov.delete_many({"feature_id": fid})   # ticket-branch coverage
         removed_cases = 0
         preserved_shared_cases = 0
         for cid in case_ids:
@@ -747,7 +785,12 @@ class FeaturesMixin(_Base):
             self.validator_answers.delete_many({"validator_run_id": {"$in": run_ids}})
         self.validator_runs.delete_many({"feature_id": fid})
         self.test_plan_runs.delete_many({"feature_id": fid})
-        self.db["jobs"].delete_many({"feature_id": fid})
+        feature = self.features.find_one({"_id": ObjectId(fid)}, {"name": 1, "project_id": 1}) or {}
+        project = None
+        if ObjectId.is_valid(feature.get("project_id") or ""):
+            project = self.projects.find_one({"_id": ObjectId(feature["project_id"])}, {"name": 1})
+        self.archive_jobs({"feature_id": fid}, project_name=(project or {}).get("name"),
+                          feature_name=feature.get("name"))
         self.features.delete_one({"_id": ObjectId(fid)})
         self.cleanup_orphaned_steps()
         return {

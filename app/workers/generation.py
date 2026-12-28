@@ -1,4 +1,5 @@
 
+import os
 import re
 import time
 
@@ -65,6 +66,25 @@ def _gen_worker(jid, params):
                         project_id=feature["project_id"], feature_id=fid)
         except Exception as auto_e:  # noqa: BLE001
             log.warning("[auto-scan] skipped: %s", auto_e)
+        # An epic's child tickets link their PRs, branches and commits to this feature:
+        # read them now so PRs that arrive from here on are linked as they come in.
+        try:
+            import coverage as cov
+            from core.deps import jira_client
+            fid3 = params.get("feature_id")
+            feat3 = store.get_feature(fid3) if fid3 else None
+            if feat3 and cov.feature_ticket_keys(feat3):
+                cov.refresh_ticket_children(store, feat3, jira_client())
+        except Exception as ch_e:  # noqa: BLE001
+            log.warning("[ticket-children] skipped: %s", ch_e)
+        # Once the project's code has been indexed (Mind Map → "Index code"), every new
+        # feature is reviewed against that saved index straight away, on a bounded budget:
+        # the code is ranked by relevance to this feature and only the top windows are
+        # read by the model. MINDMAP_AUTO_REVIEW=false turns this off.
+        try:
+            _auto_review_new_feature(params.get("feature_id"))
+        except Exception as ar_e:  # noqa: BLE001
+            log.warning("[auto-review] skipped: %s", ar_e)
         # GAP4: a freshly (re)generated feature may now match rows sitting in the
         # imported pool — rescan and promote the evidence-backed ones.
         try:
@@ -80,6 +100,38 @@ def _gen_worker(jid, params):
             store.merge_job_result(jid, stage_timings=stage_durations(_timing_sink))
         store.update_job(jid, status="failed", stage="error", error=str(e))
         raise e
+
+
+AUTO_REVIEW = os.getenv("MINDMAP_AUTO_REVIEW", "true").lower() != "false"
+AUTO_REVIEW_MAX_WINDOWS = int(os.getenv("MINDMAP_AUTO_MAX_WINDOWS", "8"))
+
+
+def _auto_review_new_feature(fid):
+    """Start a Mind Map review of one new feature against the project's code index, if the
+    code has been indexed. Returns the job id, or None when nothing was started.
+
+    Cost policy: this calls the model on behalf of whoever generated the feature (an editor
+    can), unlike the other analyses, which are admin-only. It runs only after an admin has
+    indexed the project's code (Index code is admin-only), and each review is capped at
+    MINDMAP_AUTO_MAX_WINDOWS windows (8 by default). MINDMAP_AUTO_REVIEW=false turns it off."""
+    if not AUTO_REVIEW or not fid:
+        return None
+    from core.deps import _implementation_repo_docs
+    f = store.get_feature(fid)
+    if not f or not f.get("project_id") or not store.feature_test_case_ids(fid):
+        return None
+    repos = _implementation_repo_docs(f["project_id"])
+    if not any(store.get_code_index(str(r["_id"])) for r in repos):
+        return None        # never indexed: nothing saved to review against yet
+    if any(j.get("type") == "codeanalysis" and j.get("this_feature")
+           for j in store.feature_running_jobs(fid, f["project_id"])):
+        return None        # a review of this feature is already running
+    return launch_job("codeanalysis", {
+        "project_id": f["project_id"], "repo_ids": [], "branches": {}, "branch": "",
+        "force_reindex": False, "feature_ids": [fid], "index_only": False,
+        "max_windows": AUTO_REVIEW_MAX_WINDOWS},
+        label=f"Mind Map — new feature · {f.get('name') or fid}",
+        project_id=f["project_id"], feature_id=fid)
 
 
 JOB_WORKERS["generate"] = _gen_worker

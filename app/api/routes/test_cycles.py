@@ -230,5 +230,6 @@ def create_cycle_from_template(tid: str, body: TemplateIn, request: Request):
 
 
 @router.delete("/api/cycle-templates/{tid}")
-def delete_cycle_template(tid: str):
+def delete_cycle_template(tid: str, request: Request):
+    _require_cycle_template_project(request, tid)
     return store.delete_cycle_template(tid)

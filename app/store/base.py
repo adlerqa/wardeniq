@@ -104,6 +104,8 @@ class BaseStore:
         self.repos = self.db["repos"]
         self.prs = self.db["pull_requests"]
         self.coverage = self.db["pr_coverage"]
+        # Coverage from unmerged branches named after a feature's Jira ticket (no PR needed).
+        self.branch_cov = self.db["branch_coverage"]
         self.commit_analysis = self.db["commit_analysis"]
         self.users = self.db["users"]
         self.api_tokens = self.db["api_tokens"]
@@ -155,6 +157,7 @@ class BaseStore:
         self.repos.create_index([("project_id", 1), ("full_name", 1)], unique=True)
         self.prs.create_index([("repo_id", 1), ("number", 1)], unique=True)
         self.coverage.create_index([("pr_id", 1)], unique=True)
+        self.branch_cov.create_index([("feature_id", 1), ("repo_id", 1), ("branch", 1)], unique=True)
         self.validator_questions.create_index([("validator_run_id", 1), ("order_index", 1)])
         self.validator_answers.create_index([("validator_run_id", 1), ("question_id", 1)], unique=True)
         self.test_plan_runs.create_index([("feature_id", 1), ("run_number", 1)], unique=True)

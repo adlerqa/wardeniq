@@ -282,7 +282,7 @@ button.danger {
   background: rgba(188, 140, 255, 0.16);
   color: #d8bbff;
 }
-/* Repo kind badges (BE/FE/Test/Infra; 'other' = legacy). */
+/* Repo kind badges (BE/FE/Mono/Test/Infra; 'other' = legacy). */
 .badge.be {
   background: rgba(88, 166, 255, 0.16);
   color: #9cc7ff;
@@ -290,6 +290,10 @@ button.danger {
 .badge.fe {
   background: rgba(240, 171, 252, 0.15);
   color: #f5c2fb;
+}
+.badge.mono {
+  background: rgba(188, 140, 255, 0.16);
+  color: #d8bbff;
 }
 .badge.test {
   background: rgba(52, 211, 153, 0.16);

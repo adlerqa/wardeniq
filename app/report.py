@@ -852,6 +852,10 @@ def build_gap_pr_pdf(feature: dict, runs: list, cases: list) -> bytes:
     return buf.getvalue()
 
 
+_AUTOMATION_STATUS = {"covered": "Verified end to end", "partial": "Partly verified",
+                      "not_e2e": "Not end to end", "unverified": "Not checked", "missing": "No test"}
+
+
 def _automation_rows(items: list) -> list:
     rows = []
     for it in items or []:
@@ -862,7 +866,7 @@ def _automation_rows(items: list) -> list:
         rows.append([it.get("display_id") or it.get("generated_id", "") or "",
                      _clean_summary(it.get("generated_title", "")),
                      _type_label(it.get("generated_type", "")),
-                     "Covered" if it.get("status") == "covered" else "Missing",
+                     _AUTOMATION_STATUS.get(it.get("status"), "No test"),
                      loc, _clean_summary(mt.get("title", ""))])
     return rows
 
@@ -872,7 +876,10 @@ def build_gap_automation_csv(feature: dict, snapshot: dict) -> bytes:
     return _gap_csv(
         [["Feature", feature.get("name", "")], ["Version", feature.get("version", 1)],
          ["Report", "Automation Test Coverage"], ["Coverage %", snap.get("coverage_pct", 0)],
-         ["Covered", snap.get("covered_count", 0)], ["Missing", snap.get("missing_count", 0)],
+         ["Verified end to end", snap.get("covered_count", 0)],
+         ["Partly verified", snap.get("partial_count", 0)],
+         ["Not end to end", snap.get("not_e2e_count", 0)],
+         ["No test", snap.get("missing_count", 0)],
          ["Scanned repo", snap.get("scanned_repo_full_name", "")]],
         ["Case ID", "Title", "Category", "Automation", "Test location", "Matched test"],
         _automation_rows(snap.get("items", [])))
@@ -881,7 +888,7 @@ def build_gap_automation_csv(feature: dict, snapshot: dict) -> bytes:
 def build_gap_automation_pdf(feature: dict, snapshot: dict) -> bytes:
     snap = snapshot or {}
     sub = (f"Version {feature.get('version', 1)} • {snap.get('coverage_pct', 0)}% covered"
-           f" • {snap.get('covered_count', 0)} covered / {snap.get('missing_count', 0)} missing")
+           f" • {snap.get('covered_count', 0)} verified end to end / {snap.get('missing_count', 0)} with no test")
     rows = [[r[0], r[1], r[2], r[3], r[5]] for r in _automation_rows(snap.get("items", []))]
     return _gap_table_pdf(f"Automation Test Coverage — {feature.get('name', '')}", sub,
                           ["Case ID", "Title", "Category", "Automation", "Matched test"], rows)

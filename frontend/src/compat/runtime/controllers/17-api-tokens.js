@@ -24,6 +24,8 @@ async function loadApiTokens() {
     renderApiTokenProjectPicker();
     const r = await api("/api/api-tokens");
     window._API_TOKENS_CACHE = r.tokens || [];
+    window._API_SCOPES = r.scopes || [];
+    renderApiTokenScopePicker();
     renderApiTokens();
   } catch (e) {
     list.innerHTML = `<div class="err">${esc(e.message)}</div>`;
@@ -39,6 +41,24 @@ function renderApiTokenProjectPicker() {
       ).join("")
     : '<span class="empty">No projects yet — create one first, or grant access to all.</span>';
 }
+function renderApiTokenScopePicker() {
+  const box = $("#at-scope-list");
+  if (!box) return;
+  const ticked = new Set([...box.querySelectorAll("input:checked")].map((c) => c.value));
+  box.innerHTML = (window._API_SCOPES || [])
+    .map(
+      (s) =>
+        `<label class="at-scope"><input type="checkbox" value="${esc(s.scope)}" ${ticked.has(s.scope) ? "checked" : ""}/>
+          <span><b>${esc(s.label)}</b> <code>${esc(s.scope)}</code><br/><span class="muted">${esc(s.description)}</span></span></label>`,
+    )
+    .join("");
+}
+function _apiTokenScopesCell(t) {
+  const labels = Object.fromEntries((window._API_SCOPES || []).map((s) => [s.scope, s.label]));
+  const sc = t.scopes || [];
+  if (!sc.length) return '<span class="muted">none</span>';
+  return `<span class="access-cell">${sc.map((s) => `<span class="chip" title="${esc(labels[s] || s)}">${esc(s)}</span>`).join("")}</span>`;
+}
 function renderApiTokens() {
   const rows = window._API_TOKENS_CACHE || [];
   if (!rows.length) {
@@ -48,7 +68,7 @@ function renderApiTokens() {
   }
   const fmt = (ts) => (ts ? new Date(ts * 1000).toLocaleString() : "never");
   $("#at-list").innerHTML =
-    `<table><tr><th>Name</th><th>Role</th><th>Access</th><th>Status</th><th>Last used</th><th>Expires</th><th></th></tr>` +
+    `<table><tr><th>Name</th><th>Role</th><th>Scopes</th><th>Access</th><th>Status</th><th>Last used</th><th>Expires</th><th></th></tr>` +
     rows
       .map((t) => {
         const status = t.active
@@ -58,7 +78,7 @@ function renderApiTokens() {
         const action = t.active
           ? `<button class="u-action danger" onclick="revokeApiToken('${t.id}','${esc(t.name)}')">Revoke</button>`
           : "";
-        return `<tr><td>${esc(t.name)}</td><td>${esc(t.role)}</td><td>${_apiTokenAccessCell(t)}</td>
+        return `<tr><td>${esc(t.name)}</td><td>${esc(t.role)}</td><td>${_apiTokenScopesCell(t)}</td><td>${_apiTokenAccessCell(t)}</td>
         <td>${status}</td><td class="muted">${fmt(t.last_used_at)}</td><td class="muted">${expires}</td>
         <td><div class="u-actions">${action}</div></td></tr>`;
       })
@@ -107,7 +127,8 @@ $("#at-create") &&
       toast("Select at least one project, or choose All projects.", true);
       return;
     }
-    const body = { name, role, ...scope };
+    const scopes = [...document.querySelectorAll("#at-scope-list input:checked")].map((c) => c.value);
+    const body = { name, role, ...scope, scopes };
     if (expiresDaysRaw) body.expires_in_days = Number(expiresDaysRaw);
     try {
       const r = await api("/api/api-tokens", {
@@ -117,6 +138,7 @@ $("#at-create") &&
       });
       $("#at-name").value = "";
       $("#at-expires-days").value = "";
+      document.querySelectorAll("#at-scope-list input:checked").forEach((c) => (c.checked = false));
       await uiModalHTML(
         "Token created — copy it now",
         `<p style="margin:0 0 10px">This token won't be shown again. Store it somewhere safe (e.g. a CI secret).</p>

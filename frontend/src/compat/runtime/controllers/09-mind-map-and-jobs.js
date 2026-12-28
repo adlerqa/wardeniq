@@ -140,6 +140,7 @@ async function openGitRepoPicker(pid, reload) {
             repo_full_name: p.value,
             default_branch: p.dataset.def || "main",
             repo_type: "app",
+            kind: DEFAULT_APP_REPO_KIND,
           }),
         });
         ok++;
@@ -169,6 +170,40 @@ async function loadMindmapRepos() {
     fillBranchDropdowns("mm-repo", r.repos);
   } catch (e) {}
 }
+if ($("#mm-index"))
+  $("#mm-index").onclick = async () => {
+    const ids = [...document.querySelectorAll(".mm-repo-chk")].filter((c) => c.checked).map((c) => c.value);
+    if (!ids.length) {
+      toast("Select at least one repo", true);
+      return;
+    }
+    const pid = $("#mm-proj").value || currentProject;
+    $("#mm-index").disabled = true;
+    $("#mm-status").textContent = "Indexing the code (no model calls)…";
+    try {
+      const r = await api("/api/code-analysis", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ project_id: pid, repo_ids: ids, branches: collectBranches("mm-repo"), index_only: true }),
+      });
+      watchJob(r.job_id, (j) => {
+        $("#mm-status").innerHTML =
+          j.status === "running"
+            ? `⏳ ${esc(formatMindmapStage(j.stage))}`
+            : j.status === "failed"
+              ? `<span class="err">Indexing failed: ${esc(j.error || "")}</span>`
+              : `Code index ready · ${esc((j.result && j.result.note) || "")}`;
+        if (j.status !== "running") {
+          $("#mm-index").disabled = false;
+          renderMindmapDiag((j.result && j.result.per_repo) || []);
+          loadMindmap();
+        }
+      });
+    } catch (e) {
+      $("#mm-status").innerHTML = `<span class="err">${esc(e.message)}</span>`;
+      $("#mm-index").disabled = false;
+    }
+  };
 $("#mm-analyze").onclick = async () => {
   const ids = [...document.querySelectorAll(".mm-repo-chk")]
     .filter((c) => c.checked)
@@ -331,13 +366,28 @@ async function loadMindmap() {
       tot.uncovered += f.counts.uncovered;
     });
     const grand = tot.covered + tot.partial + tot.uncovered;
-    const head = `<div class="mindmap-summary-card"><div class="mindmap-summary-head"><h2>Project coverage map</h2>
-      <div class="mindmap-chip-row">${mmChip("covered", tot.covered)} ${mmChip("partial", tot.partial)} ${mmChip("uncovered", tot.uncovered)}</div></div>
-      ${grand ? mmBar(tot, grand) : `<div class="sub">Not analyzed yet — click <b>Analyze codebase</b> to read the code and map coverage.</div>`}</div>
+    // Until the code review has run, the counts come from all the other sources (linked
+    // PRs, ticket branches, merged commits), the same numbers the feature pages show.
+    const allSrc = { covered: 0, partial: 0, uncovered: 0 };
+    r.features.forEach((f) => {
+      const cb = mmCountsOf(f);
+      allSrc.covered += cb.covered;
+      allSrc.partial += cb.partial;
+      allSrc.uncovered += cb.uncovered;
+    });
+    // All sources (PRs, ticket branches, merged commits and the code review), like the
+    // feature tiles; the review's own verdicts stay on each feature's card below.
+    const shown = allSrc;
+    const shownTotal = allSrc.covered + allSrc.partial + allSrc.uncovered;
+    const head = `<div class="mindmap-summary-card"><div class="mindmap-summary-head"><h2>Project coverage map <span class="muted" style="font-size:12px;font-weight:400">— from linked PRs, ticket branches, merged commits and the code review</span></h2>
+      <div class="mindmap-chip-row">${mmChip("covered", shown.covered)} ${mmChip("partial", shown.partial)} ${mmChip("uncovered", shown.uncovered)}</div></div>
+      ${grand ? mmBar(allSrc, shownTotal, ` test cases. The bar counts cases across all features; the % covered elsewhere is the average of each feature's own %, as on the Dashboard.`) : `<div class="sub">The code review on main hasn't run yet — click <b>Index code</b> (free) once, then <b>Analyze codebase</b>. Each feature below also shows its coverage from linked PRs and ticket branches.</div>`}
+      ${mmIndexLine(r.code_index, r.last_analysis)}</div>
       ${grand ? "" : analysisEmptyReasonHtml(r.last_analysis)}`;
     const cards = r.features
       .map((f) => {
         const c = f.counts;
+        const shownC = mmCountsOf(f);
         const t = c.covered + c.partial + c.uncovered;
         const cases = (f.cases || [])
           .slice()
@@ -352,10 +402,11 @@ async function loadMindmap() {
           .join("");
         const open = c.uncovered > 0 || c.partial > 0 ? " open" : "";
         return `<details class="mindmap-feature-card"${open}><summary>
-        <div class="mindmap-summary-main"><div class="mindmap-feature-title"><strong>${esc(f.feature)}</strong> <span class="pill">v${f.version}</span> ${f.analyzed ? "" : '<span class="badge">not analyzed</span>'}</div>
+        <div class="mindmap-summary-main"><div class="mindmap-feature-title"><strong>${esc(f.feature)}</strong> <span class="pill">v${f.version}</span> ${f.analyzed ? "" : `<span class="badge">${f.combined && f.combined.total ? "code review not run · PRs and branches" : "not analyzed"}</span>`}</div>
         ${f.repos && f.repos.length ? `<div class="mindmap-feature-meta">Reviewed against ${f.repos.map((rp) => `<span class="pill">${esc(rp)}</span>`).join(" ")}</div>` : ""}</div>
-        <div class="mindmap-chip-row">${mmChip("covered", c.covered)} ${mmChip("partial", c.partial)} ${mmChip("uncovered", c.uncovered)}</div></summary>
+        <div class="mindmap-chip-row">${mmChip("covered", shownC.covered)} ${mmChip("partial", shownC.partial)} ${mmChip("uncovered", shownC.uncovered)}</div></summary>
         <div class="mindmap-feature-body">
+        ${mmCombinedLine(f.combined)}
         ${t ? mmBar(c, t) : `<div class="muted" style="margin:6px 0">${f.case_count || 0} test cases — run analysis to map them to code.</div>`}
         ${
           // #21: "found code, judged uncovered" reads very differently from
@@ -377,9 +428,9 @@ async function loadMindmap() {
 }
 const mmRank = (s) => ({ covered: 0, partial: 1, uncovered: 2 })[s] ?? 3;
 const mmChip = (s, n) => `<span class="badge mm-${s}">${n} ${s}</span>`;
-function mmBar(c, t) {
+function mmBar(c, t, note = "") {
   const p = (k) => Math.round(((c[k] || 0) / t) * 100);
-  return `<div class="mm-bar" title="${c.covered} covered · ${c.partial} partial · ${c.uncovered} uncovered">
+  return `<div class="mm-bar" title="${c.covered} covered · ${c.partial} partial · ${c.uncovered} uncovered${note}">
     <span class="mm-seg covered" style="width:${p("covered")}%"></span><span class="mm-seg partial" style="width:${p("partial")}%"></span><span class="mm-seg uncovered" style="width:${p("uncovered")}%"></span></div>`;
 }
 
@@ -467,7 +518,36 @@ function mmLabel(f, feats) {
   const d = feats.filter((x) => x.name === f.name);
   return d.length < 2 ? f.name : `${f.name} (${d.indexOf(f) + 1}/${d.length})`;
 }
+// The counts to show for a feature: coverage from all sources (linked PRs, ticket
+// branches, merged commits and the code review), the same numbers the feature tiles and
+// the Dashboard use; the code review's own verdicts only when there is nothing else.
+// Uncovered = every case neither covered nor partial.
+function mmCountsOf(f) {
+  const cb = f.combined;
+  if (cb && cb.total)
+    return { covered: cb.covered || 0, partial: cb.partial || 0, uncovered: Math.max(0, cb.total - (cb.covered || 0) - (cb.partial || 0)) };
+  const c = f.mm_counts || f.counts || {};
+  return { covered: c.covered || 0, partial: c.partial || 0, uncovered: c.uncovered || 0 };
+}
+function mmCombinedLine(cb) {
+  if (!cb || !cb.total) return "";
+  const pct = Math.round((1000 * (cb.covered || 0)) / cb.total) / 10;
+  const from = [cb.prs ? `${cb.prs} PR${cb.prs === 1 ? "" : "s"}` : "", cb.branches ? `${cb.branches} branch${cb.branches === 1 ? "" : "es"}/main` : ""].filter(Boolean).join(", ");
+  return `<div class="mm-combined">All sources: <b>${pct}%</b> covered (${cb.covered} of ${cb.total}${cb.partial ? ` · ${cb.partial} partial` : ""})${from ? ` <span class="muted">from ${from} and this review</span>` : ""}</div>`;
+}
+function mmIndexLine(ix, last) {
+  const when = (ts) => (ts ? new Date(ts * 1000).toLocaleString() : "");
+  const failed = last && last.status === "failed" ? ` <span class="warn">Last run failed: ${esc(last.error || "")}</span>` : "";
+  if (!ix || !ix.chunks) return `<div class="mm-index-line muted">Code index: not built yet.${failed}</div>`;
+  if (ix.outdated)
+    return `<div class="mm-index-line"><span class="warn">Code index is out of date: ${ix.files} files, built ${esc(when(ix.updated_at))} under the old 400-file limit, so most of the repo is missing.</span> Click <b>Index code (free)</b> to read the whole repo.${failed}</div>`;
+  return `<div class="mm-index-line muted">Code index: ${ix.files} files · ${ix.chunks} chunks · built ${esc(when(ix.updated_at))}. New features are reviewed against it automatically.${failed}</div>`;
+}
 function mmModel(data) {
+  // The project's repos: from the server, or else the repos any feature was reviewed against.
+  const projectRepos = (data && data.repos && data.repos.length)
+    ? data.repos
+    : [...new Set(((data && data.features) || []).flatMap((f) => f.repos || []))];
   const feats = ((data && data.features) || []).map((f, i) => {
     const c = f.counts || {},
       total = MM_ST.reduce((s, k) => s + (c[k] || 0), 0);
@@ -476,29 +556,39 @@ function mmModel(data) {
       (cs.files || []).forEach((x) => files.add(x)),
     );
     (f.reviewed_files || []).forEach((x) => files.add(x));
+    const shown = mmCountsOf({ combined: f.combined, counts: c });
     return {
       i,
       id: f.feature_id,
       name: f.feature,
       version: f.version,
-      counts: c,
-      total,
+      // What the map draws (bars, coverage nodes, totals): all sources, like the tiles.
+      counts: shown,
+      total: shown.covered + shown.partial + shown.uncovered,
+      // The code review's own verdicts, shown separately.
+      mm_counts: c,
+      mm_total: total,
       cases: (f.cases || [])
         .slice()
         .sort((a, b) => mmRank(a.status) - mmRank(b.status)),
+      // Only the repos the code review read; empty for a feature it hasn't reviewed yet.
       repos: f.repos || [],
       files: [...files],
       case_count: f.case_count || 0,
+      combined: f.combined || null,
     };
   });
   feats.forEach((f) => (f.label = mmLabel(f, feats)));
   const totals = { covered: 0, partial: 0, uncovered: 0 };
   feats.forEach((f) => MM_ST.forEach((k) => (totals[k] += f.counts[k] || 0)));
   // group features under the repo they were reviewed against (a feature spanning
-  // several repos is listed under each, which is what "reviewed against" means)
+  // several repos is listed under each, which is what "reviewed against" means). One the
+  // review hasn't read yet goes under the project's first repo only: under every repo it
+  // would be drawn once per repo, and a "(no repository)" branch would count as a repo.
   const groups = new Map();
+  const unreviewedHome = projectRepos.length ? [projectRepos[0]] : ["(no repository)"];
   feats.forEach((f) => {
-    (f.repos.length ? f.repos : ["(no repository)"]).forEach((r) => {
+    (f.repos.length ? f.repos : unreviewedHome).forEach((r) => {
       if (!groups.has(r)) groups.set(r, []);
       groups.get(r).push(f);
     });
@@ -514,9 +604,23 @@ function mmModel(data) {
       }),
     ),
   );
+  // Coverage from all sources (PRs, ticket branches, merged commits, this review).
+  const comb = { covered: 0, total: 0 };
+  feats.forEach((f) => {
+    if (f.combined) {
+      comb.covered += f.combined.covered || 0;
+      comb.total += f.combined.total || 0;
+    }
+  });
+  const mmTotals = { covered: 0, partial: 0, uncovered: 0 };
+  feats.forEach((f) => MM_ST.forEach((k) => (mmTotals[k] += f.mm_counts[k] || 0)));
   return {
     feats,
     totals,
+    comb,
+    mmTotals,
+    mmGrand: MM_ST.reduce((s, k) => s + mmTotals[k], 0),
+    mmReviewed: feats.filter((f) => f.mm_total).length,
     grand: MM_ST.reduce((s, k) => s + totals[k], 0),
     repos: [...groups.keys()],
     groups,
@@ -550,9 +654,12 @@ function mmStatBar(x, y, w, f) {
 }
 const mmFeatTip = (f) =>
   mmTip(
-    `<b>${esc(f.label)}</b> · v${f.version}<br>${mmPct(f.counts.covered || 0, f.total || 1)}% implemented · ${f.total || f.case_count} cases` +
+    `<b>${esc(f.label)}</b> · v${f.version}<br>${mmFeatPct(f)}% covered (all sources) · ${f.total || f.case_count} cases` +
+      (f.mm_total
+        ? `<br>Code review: ${f.mm_counts.covered || 0} covered · ${f.mm_counts.partial || 0} partial · ${f.mm_counts.uncovered || 0} uncovered`
+        : "<br>Code review on main: not run yet") +
       (f.repos.length ? `<br>${esc(f.repos.join(", "))}` : "") +
-      `<br><i>click to expand</i>`,
+      `<br><i>click to expand the code review's verdicts per case</i>`,
   );
 const mmCaseTip = (c) =>
   mmTip(
@@ -633,16 +740,16 @@ function mmRadial(m) {
       <rect x="${fx - BW / 2}" y="${fy - bh / 2}" width="${BW}" height="${bh}" rx="12" class="mm-card" filter="url(#mmSh)"/>
       ${lines.map((l, li) => `<text x="${fx}" y="${fy - bh / 2 + 19 + li * 14}" class="mm-card-t">${esc(l)}</text>`).join("")}
       ${mmStatBar(fx - 66, fy + bh / 2 - 15, 132, f)}
-      <text x="${fx}" y="${fy + bh / 2 - 2}" class="mm-card-m">v${f.version} · ${f.total || f.case_count} cases · ${mmPct(f.counts.covered || 0, f.total || 1)}%</text></g>`;
+      <text x="${fx}" y="${fy + bh / 2 - 2}" class="mm-card-m">v${f.version} · ${f.total || f.case_count} cases · ${mmFeatPct(f)}%</text></g>`;
   });
   return mmStage(rings + links + mmHub(m, cx, cy) + nodes + clus, W, H);
 }
 function mmHub(m, cx, cy) {
-  const pct = mmPct(m.totals.covered, m.grand);
-  return `<g class="mm-node" ${mmTip(`<b>${m.feats.length} features · ${m.grand} judged cases</b><br>${m.totals.covered} covered · ${m.totals.partial} partial · ${m.totals.uncovered} uncovered`)}>
+  const pct = mmHubPct(m);
+  return `<g class="mm-node" ${mmTip(`<b>${m.feats.length} features · ${m.grand} cases</b> (all sources)<br>${m.totals.covered} covered · ${m.totals.partial} partial · ${m.totals.uncovered} uncovered`)}>
     <circle cx="${cx}" cy="${cy}" r="76" fill="url(#mmHubG)" stroke="${MM_C.hub}" stroke-width="2" filter="url(#mmSh)"/>
     <text x="${cx}" y="${cy - 8}" class="mm-hub-n">${pct}%</text>
-    <text x="${cx}" y="${cy + 11}" class="mm-hub-l">implemented</text>
+    <text x="${cx}" y="${cy + 11}" class="mm-hub-l">${mmHubLabel(m)}</text>
     <text x="${cx}" y="${cy + 30}" class="mm-hub-s">${m.grand} cases · ${m.feats.length} features</text></g>`;
 }
 function mmRadialFocus(m) {
@@ -682,7 +789,7 @@ function mmRadialFocus(m) {
   const hub = `<g class="mm-node mm-hub-back" ${mmTip("back to all features")}>
     <circle cx="${cx}" cy="${cy}" r="94" fill="url(#mmHubG)" stroke="${MM_C.feat}" stroke-width="2" filter="url(#mmSh)"/>
     ${ttl.map((l, i) => `<text x="${cx}" y="${cy - 34 + i * 15}" class="mm-hub-l" style="font-size:12px;fill:#e6edf6">${esc(l)}</text>`).join("")}
-    <text x="${cx}" y="${cy + 2}" class="mm-hub-n" style="font-size:22px">${mmPct(f.counts.covered || 0, f.total || 1)}%</text>
+    <text x="${cx}" y="${cy + 2}" class="mm-hub-n" style="font-size:22px">${mmFeatPct(f)}%</text>
     <text x="${cx}" y="${cy + 20}" class="mm-hub-s">${cs.length} ${esc(MM_FILTER || "cases")}</text>
     ${mmStatBar(cx - 75, cy + 30, 150, f)}
     <text x="${cx}" y="${cy + 58}" class="mm-hub-s">← back</text></g>`;
@@ -756,11 +863,11 @@ function mmTree(m) {
       : "") +
     `<text x="${COL.feat}" y="30" class="mm-col-h">FEATURE (${m.feats.length})</text>` +
     `<text x="${COL.leaf}" y="30" class="mm-col-h">${MM_SEL != null ? "TEST CASES" : "COVERAGE"}</text>`;
-  const pct = mmPct(m.totals.covered, m.grand);
-  out += `<g class="mm-node" ${mmTip(`<b>${m.feats.length} features · ${m.grand} judged cases</b><br>${m.totals.covered} covered · ${m.totals.partial} partial · ${m.totals.uncovered} uncovered`)}>
+  const pct = mmHubPct(m);
+  out += `<g class="mm-node" ${mmTip(`<b>${m.feats.length} features · ${m.grand} cases</b> (all sources)<br>${m.totals.covered} covered · ${m.totals.partial} partial · ${m.totals.uncovered} uncovered`)}>
     <rect x="${COL.root}" y="${rootY - 31}" width="186" height="62" rx="13" fill="url(#mmHubG)" stroke="${MM_C.hub}" stroke-width="1.6" filter="url(#mmSh)"/>
     <text x="${COL.root + 16}" y="${rootY - 8}" class="mm-tree-pct">${pct}%</text>
-    <text x="${COL.root + 70}" y="${rootY - 9}" class="mm-hub-l" style="text-anchor:start">implemented</text>
+    <text x="${COL.root + 70}" y="${rootY - 9}" class="mm-hub-l" style="text-anchor:start">${mmHubLabel(m)}</text>
     <text x="${COL.root + 16}" y="${rootY + 11}" class="mm-hub-s" style="text-anchor:start">${m.grand} cases · ${m.feats.length} features</text>
     ${mmStatBar(COL.root + 16, rootY + 18, 154, { total: m.grand, counts: m.totals })}</g>`;
   groups.forEach((g) => {
@@ -791,7 +898,7 @@ function mmTree(m) {
         <rect x="${fx}" y="${it.y - 21}" width="252" height="42" rx="11" class="mm-card" filter="url(#mmSh)"/>
         <text x="${fx + 13}" y="${it.y - 5}" class="mm-card-t" style="text-anchor:start">${esc(mmTrunc(f.label, 30))}</text>
         ${mmStatBar(fx + 13, it.y + 2, 140, f)}
-        <text x="${fx + 161}" y="${it.y + 8}" class="mm-card-m" style="text-anchor:start">v${f.version} · ${f.total || f.case_count}c · ${mmPct(f.counts.covered || 0, f.total || 1)}%</text>
+        <text x="${fx + 161}" y="${it.y + 8}" class="mm-card-m" style="text-anchor:start">v${f.version} · ${f.total || f.case_count}c · ${mmFeatPct(f)}%</text>
         <text x="${fx + 239}" y="${it.y - 5}" class="mm-chev">${sel ? "▾" : "▸"}</text></g>`;
       it.kids.forEach((k) => {
         out += edge(
@@ -827,17 +934,41 @@ function mmTree(m) {
   return mmStage(out, W, H, true);
 }
 // ---- chrome ---------------------------------------------------------------
+// A feature's percentage: from the code review when it has run, otherwise from all the
+// other sources (linked PRs, ticket branches, merged commits on main), so a feature with
+// real coverage never reads 0% just because the review on main hasn't run.
+function mmFeatPct(f) {
+  if (f.combined && f.combined.total && f.combined.pct != null) return f.combined.pct;
+  return f.total ? Math.round((1000 * (f.counts.covered || 0)) / f.total) / 10 : 0;
+}
+// The average of the features' own percentages, as on the Dashboard, so a big feature
+// doesn't outweigh a small one and the two pages always agree.
+function mmHubPct(m) {
+  const fs = m.feats.filter((f) => f.total);
+  if (!fs.length) return 0;
+  return Math.round((10 * fs.reduce((s, f) => s + mmFeatPct(f), 0)) / fs.length) / 10;
+}
+function mmHubLabel(m) {
+  return "covered";
+}
+function mmReviewLine(m) {
+  if (!m.mmGrand) return "";
+  const t = m.mmTotals;
+  return `Code review on main: ${m.mmReviewed} of ${m.feats.length} feature${m.feats.length === 1 ? "" : "s"} reviewed, ${m.mmGrand} cases judged · ${t.covered} covered · ${t.partial} partial · ${t.uncovered} uncovered`;
+}
 function mmSummary(m) {
-  const pct = mmPct(m.totals.covered, m.grand);
   if (!m.grand)
     return `<span class="mm-sum-x">Not analyzed yet — run <b>Analyze codebase</b> to build the map.</span>`;
-  return `<span class="mm-sum-hero">${pct}%</span><span class="mm-sum-l">implemented</span><span class="mm-sum-sep"></span>
-    <span class="mm-sum-i"><b>${m.grand}</b> cases judged</span>
+  const review = mmReviewLine(m);
+  return `<span class="mm-sum-hero">${mmHubPct(m)}%</span><span class="mm-sum-l">covered</span><span class="mm-sum-sep"></span>
+    <span class="mm-sum-i" title="The average of each feature's coverage, as on the feature tiles and the Dashboard">average of ${m.feats.length} feature${m.feats.length === 1 ? "" : "s"}, from linked PRs, ticket branches, merged commits and the code review</span>
+    <span class="mm-sum-i"><b>${m.grand}</b> cases</span>
     <span class="mm-sum-i cov"><b>${m.totals.covered}</b> covered</span>
     <span class="mm-sum-i par"><b>${m.totals.partial}</b> partial</span>
     <span class="mm-sum-i unc"><b>${m.totals.uncovered}</b> uncovered</span>
     <span class="mm-sum-i"><b>${m.feats.length}</b> features</span>
-    <span class="mm-sum-i"><b>${m.repos.length}</b> repo${m.repos.length === 1 ? "" : "s"}</span>`;
+    <span class="mm-sum-i"><b>${m.repos.length}</b> repo${m.repos.length === 1 ? "" : "s"}</span>
+    ${review ? `<span class="mm-sum-x">${review}${m.mmReviewed < m.feats.length ? `. The others haven't been reviewed yet: use <b>Analyse code on main</b> on their feature page.` : ""}</span>` : `<span class="mm-sum-x">The code review on main hasn't run yet: click <b>Index code</b> once, then <b>Analyze codebase</b>.</span>`}`;
 }
 function mmDetail(m) {
   if (MM_SEL == null) {
@@ -882,7 +1013,9 @@ function mmDetail(m) {
       }</div>`,
         )
         .join("") ||
-      `<div class="mm-detail-empty">No ${esc(MM_FILTER || "")} cases here.</div>`
+      (f.total
+        ? `<div class="mm-detail-empty">No ${esc(MM_FILTER || "")} cases here.</div>`
+        : `<div class="mm-detail-empty">The code review on main hasn't run for this feature yet${f.combined && f.combined.total ? `: from linked PRs and ticket branches it is ${mmFeatPct(f)}% covered (${f.combined.covered} of ${f.combined.total}). Open the feature for the case-by-case detail` : ""}. Use <b>Analyse code on main</b> on the feature page, or <b>Analyze codebase</b> here.</div>`)
     }</div>`;
 }
 function renderMmGraph() {

@@ -74,19 +74,22 @@ export default function ProjectDetailPanel() {
                 }}
               ></div>
             </div>
-            <div style={{ width: "115px" }}>
+            <div style={{ width: "190px" }}>
               <label htmlFor="repo-type">Type</label>
               <select id="repo-type">
                 <option value="app">App (with webhook)</option>
+                <option value="app+tests">App + tests in the same repo</option>
                 <option value="test">Test (no webhook)</option>
               </select>
             </div>
-            <div style={{ width: "135px" }}>
+            <div style={{ width: "185px" }}>
               <label htmlFor="repo-kind">Kind</label>
               <select id="repo-kind">
+                <option value="mono">Single repo (mono)</option>
                 <option value="BE">Backend</option>
                 <option value="FE">Frontend</option>
-                <option value="test">Test</option>
+                {/* Offered only for Type = Test; see syncRepoKindToType(). */}
+                <option value="test" hidden disabled>Test</option>
                 <option value="infra">Infrastructure</option>
               </select>
             </div>

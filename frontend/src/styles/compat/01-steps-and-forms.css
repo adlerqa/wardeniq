@@ -664,7 +664,7 @@ tr.click:hover {
 .badge.nfr {
   color: var(--accent);
 }
-/* Repo kind badges (BE/FE/Test/Infra; 'other' = legacy). */
+/* Repo kind badges (BE/FE/Mono/Test/Infra; 'other' = legacy). */
 .badge.be,
 .pill.be {
   color: var(--blue);
@@ -672,6 +672,10 @@ tr.click:hover {
 .badge.fe,
 .pill.fe {
   color: #f0abfc;
+}
+.badge.mono,
+.pill.mono {
+  color: #d8bbff;
 }
 .badge.test,
 .pill.test {

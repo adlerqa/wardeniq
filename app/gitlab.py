@@ -134,30 +134,67 @@ class GitLab:
             f"{self.api}/projects/{self._enc(project_path)}/repository/archive.tar.gz",
             headers=self._headers(), params=params, timeout=180.0)
 
-    def list_commits(self, project_path, since_iso, per_page=50, ref=""):
-        params = {"since": since_iso, "per_page": per_page}
-        if ref:
-            params["ref_name"] = ref
-        commits = self._get(
-            f"/projects/{self._enc(project_path)}/repository/commits",
-            params,
-        )
+    def list_commits(self, project_path, since_iso, per_page=50, ref="", pages=1):
+        commits = []
+        for page in range(1, max(1, pages) + 1):
+            params = {"since": since_iso, "per_page": per_page, "page": page}
+            if ref:
+                params["ref_name"] = ref
+            batch = self._get(
+                f"/projects/{self._enc(project_path)}/repository/commits",
+                params,
+            ) or []
+            commits.extend(batch)
+            if len(batch) < per_page:
+                break
         out = []
         for c in commits or []:
             out.append({
                 "sha": c.get("id"),
                 "html_url": c.get("web_url"),
-                "commit": {"message": c.get("title") or c.get("message") or ""},
+                # The full message, so a ticket key named only in the body is found, and
+                # the parents in GitHub's shape, so merge commits can be told apart.
+                "commit": {"message": c.get("message") or c.get("title") or ""},
+                "parents": [{"sha": p} for p in (c.get("parent_ids") or [])],
             })
         return out
 
-    def get_commit(self, project_path, sha, max_files=40):
+    def compare(self, project_path, base, head, max_files=100):
+        """What `head` adds on top of `base` (same shape as GitHub.compare)."""
+        enc = self._enc(project_path)
+        ahead = self._get(f"/projects/{enc}/repository/compare",
+                          {"from": base, "to": head, "straight": "false"}) or {}
+        behind = self._get(f"/projects/{enc}/repository/compare",
+                           {"from": head, "to": base, "straight": "false"}) or {}
+        commits = ahead.get("commits") or []
+        files = []
+        for f in (ahead.get("diffs") or [])[:max_files]:
+            diff = (f.get("diff") or "")[:1500]
+            files.append({
+                "filename": f.get("new_path") or f.get("old_path") or "",
+                "status": ("added" if f.get("new_file") else
+                           "removed" if f.get("deleted_file") else
+                           "renamed" if f.get("renamed_file") else "modified"),
+                "additions": sum(1 for ln in diff.splitlines()
+                                 if ln.startswith("+") and not ln.startswith("+++")),
+                "deletions": sum(1 for ln in diff.splitlines()
+                                 if ln.startswith("-") and not ln.startswith("---")),
+                "patch": diff,
+            })
+        return {"ahead_by": len(commits), "behind_by": len(behind.get("commits") or []),
+                "head_sha": (ahead.get("commit") or {}).get("id", ""),
+                "commits": [{"sha": c.get("id", ""), "message": c.get("message") or c.get("title") or "",
+                             "merge": len(c.get("parent_ids") or []) > 1}
+                            for c in reversed(commits)],   # GitLab lists newest first
+                "files_truncated": False, "files": files}
+
+    def get_commit(self, project_path, sha, max_files=40, patch_chars=1200):
         data = self._get(
             f"/projects/{self._enc(project_path)}/repository/commits/{urllib.parse.quote(sha, safe='')}/diff"
         )
         files = []
         for f in (data or [])[:max_files]:
-            diff = (f.get("diff") or "")[:1200]
+            diff = (f.get("diff") or "")[:patch_chars]
             adds = sum(1 for ln in diff.splitlines()
                        if ln.startswith("+") and not ln.startswith("+++"))
             dels = sum(1 for ln in diff.splitlines()

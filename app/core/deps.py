@@ -175,11 +175,27 @@ def _repo_list_commits(repo: dict, since_iso: str, ref: str = "", per_page: int 
                                pages=pages)
 
 
-def _repo_get_commit(repo: dict, sha: str, max_files: int = 40):
+def _repo_list_branches(repo: dict, pages: int = 10):
     provider, client = _provider_client(repo)
     if provider == "gitlab":
-        return client.get_commit(repo["full_name"], sha, max_files=max_files)
-    return client.get_commit(repo["owner"], repo["name"], sha, max_files=max_files)
+        return client.list_branches(repo["full_name"], pages=pages)
+    return client.list_branches(repo["owner"], repo["name"], pages=pages)
+
+
+def _repo_compare(repo: dict, base: str, head: str, max_files: int = 100):
+    provider, client = _provider_client(repo)
+    if provider == "gitlab":
+        return client.compare(repo["full_name"], base, head, max_files=max_files)
+    return client.compare(repo["owner"], repo["name"], base, head, max_files=max_files)
+
+
+def _repo_get_commit(repo: dict, sha: str, max_files: int = 40, patch_chars: int = 1200):
+    provider, client = _provider_client(repo)
+    if provider == "gitlab":
+        return client.get_commit(repo["full_name"], sha, max_files=max_files,
+                                 patch_chars=patch_chars)
+    return client.get_commit(repo["owner"], repo["name"], sha, max_files=max_files,
+                             patch_chars=patch_chars)
 
 
 def _repo_branch_sha(repo: dict, ref: str):
@@ -235,6 +251,13 @@ def _is_app_repo(repo: dict | None) -> bool:
     return bool(repo) and (repo.get("repo_type") or "app") == "app"
 
 
+def _has_scannable_tests(repo: dict | None) -> bool:
+    """A dedicated test repo, or an app repo whose tests live in the same repository."""
+    if not repo:
+        return False
+    return repo.get("repo_type") == "test" or bool(repo.get("contains_tests"))
+
+
 def _oid(s):
     # Not in docs/dev/REFACTOR_PLAN.md's explicit deps.py list, but moved here (rather than
     # left in main.py) because _implementation_repo_docs (below, which IS listed)
@@ -248,11 +271,15 @@ def _implementation_repo_docs(project_id: str, repo_ids=None):
     """Implementation repos only.
 
     Test repos are reserved for automation coverage and must not participate in
-    commit analysis, code coverage / mind map, or code generation flows.
+    commit analysis, code coverage / mind map, or code generation flows. An app repo
+    flagged `contains_tests` is still an implementation repo.
     """
     repo_ids = repo_ids or []
     if repo_ids:
-        docs = [store.repos.find_one({"_id": _oid(r)}) for r in repo_ids]
+        # Only this project's repos: the project was checked by the caller, the repo ids
+        # (from the request body) were not.
+        docs = [d for d in (store.repos.find_one({"_id": _oid(r)}) for r in repo_ids)
+                if d and d.get("project_id") == project_id]
     else:
         docs = list(store.repos.find({"project_id": project_id, "repo_type": "app"}))
     return [r for r in docs if _is_app_repo(r)]

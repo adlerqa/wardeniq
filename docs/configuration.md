@@ -460,6 +460,15 @@ interpreted later.
 
 ### Timeouts and incomplete runs
 
+**Automation coverage review.** When a test repo is scanned, the configured LLM reads candidate
+tests' code to decide whether they verify each case. Two settings bound that work so a scan
+never stalls on a slow model; cases not reached are shown as "not checked" and are not counted:
+
+| Variable | Default | What it does |
+|---|---|---|
+| `AUTOMATION_VERIFY_BUDGET_SECONDS` | `900` | Total time for one scan's review calls. `0` turns the review off (candidates are listed as "not checked"). |
+| `AUTOMATION_VERIFY_CALL_TIMEOUT_SECONDS` | `180` | Timeout for a single review call (never retried). |
+
 By default the pipeline gives each model call 180 to 300 seconds. A CPU-only model decodes
 at roughly 10 to 15 tokens per second, and a single-slot Ollama queues the pipeline's
 parallel workers behind each other, so on CPU a call can be cut off before the model
@@ -655,6 +664,9 @@ strictness when a verdict is going in front of someone who will act on it.
 | `OLLAMA_MAX_NUM_CTX` | `8192` | Hard ceiling on the context requested from a local Ollama model. Raising it on a machine with spare RAM **automatically widens the code window** (the excerpt budget is derived from it), which is the single biggest lever on Mind Map accuracy for local models |
 
 | `OLLAMA_AUTO_NUM_CTX_MAX` | `16384` | A call whose prompt does not fit in `OLLAMA_MAX_NUM_CTX` is given a larger window, in steps of 4096 tokens, up to this limit, instead of being refused by Ollama ("request exceeds the available context size"). Calls that fit keep their window. `0` turns it off |
+| `TESTGEN_CODE_API_LIMIT` | `12` | Most endpoints taken from the code index for a feature whose documents write none out (see [Jira](jira.md)). `0` turns the lookup off |
 | `TESTGEN_WORKER_CONCURRENCY` | `1` for a local Ollama model, `3` for hosted providers | Test-generation calls sent at once (1 to 6). A local Ollama answers one request at a time unless it was started with `OLLAMA_NUM_PARALLEL` above 1, so extra calls only wait in its queue and can hit the call timeout. Raise it only for an Ollama server set up to run several requests at once |
+| `MINDMAP_MAX_FILE_KB` | `1024` | Largest source file the code index reads, in KB. Files are read whole up to it. A larger file is left out and listed on the job under `skipped_too_large`. Files over 40 KB that are generated or minified (a generator header such as `Code generated ... DO NOT EDIT`, a name such as `.min.js` or `.g.dart`, or very long lines) are left out and listed under `skipped_generated`. Changing it rebuilds the index on the next run |
+| `MINDMAP_MAX_TOTAL_MB` | `500` | Most source text the code index reads from one repository, in MB. Reading stops there and the job shows `total_capped_at_bytes`. It guards the worker's memory against a monorepo with vendored sources; a typical app is well under 100 MB |
 | `MINDMAP_MAX_WINDOWS` | `0` _(unlimited)_ | Safety valve on the exhaustive sweep. `0` reads the **entire** retrieved corpus, however many windows that takes. Set a number only if you need to bound cost |
 | `MINDMAP_BATCH_SIZE` | `10` | Test cases judged per call. Lower it to give each case more of the model's attention |

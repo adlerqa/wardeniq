@@ -139,6 +139,7 @@ export default function FeatureCreatePanel() {
             <div className="fc-note" id="fc-run-result"></div>
             <div className="fc-run-actions">
               <button type="button" className="go" id="fc-open" hidden>Open the test cases</button>
+              <button type="button" className="go" id="fc-retry" hidden>Retry</button>
               <button type="button" className="ghost" id="fc-again" hidden></button>
             </div>
             <details className="fc-advanced">

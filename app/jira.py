@@ -3,10 +3,12 @@ import base64
 import random
 import re
 import time
+from urllib.parse import parse_qs, urlsplit
 
 import httpx
 
 MAX_ISSUES = 500   # per epic, so one huge epic can't flood a generation run
+MAX_SPACE_PAGES = 20   # 250 spaces each
 KEY_RE = re.compile(r"^[A-Z][A-Z0-9_]+-\d+$")
 
 
@@ -190,6 +192,38 @@ class Jira:
                 return f["id"]
         return None
 
+    def _children_of(self, epics, fields):
+        """The stories, tasks and bugs under the given epics. Newer projects link them
+        with `parent`, older ones with "Epic Link"."""
+        for field in ("parent", '"Epic Link"'):
+            try:
+                children = self.search(f"{field} in ({','.join(epics)})", fields)
+            except httpx.HTTPStatusError as e:
+                if e.response.status_code != 400:
+                    raise
+                continue
+            if children:
+                return children
+        return []
+
+    def epic_children(self, keys):
+        """{epic key: [child keys]} for each of `keys` that is an epic: its stories, tasks
+        and bugs, then their sub-tasks. Keys that are not epics are left out."""
+        keys = [k for k in dict.fromkeys(str(k).strip().upper() for k in keys) if KEY_RE.match(k)]
+        if not keys:
+            return {}
+        fields = "issuetype,parent"
+        epics = [i["key"] for i in self.search(f"key in ({','.join(keys)})", fields) if _is_epic(i)]
+        out = {}
+        for epic in epics:
+            children = [i["key"] for i in self._children_of([epic], fields)]
+            subs = []
+            for i in range(0, len(children), 50):
+                subs += [s["key"] for s in self.search(
+                    f"parent in ({','.join(children[i:i + 50])})", fields)]
+            out[epic] = list(dict.fromkeys(children + subs))[:MAX_ISSUES]
+        return out
+
     def collect_tickets(self, keys, comments=False):
         """The picked tickets as [(key, text)], in the order picked. An epic brings its
         stories, tasks and bugs, and any ticket brings its sub-tasks."""
@@ -204,19 +238,7 @@ class Jira:
         picked = {i["key"]: i for i in self.search(f"key in ({','.join(keys)})", fields)}
         issues = [picked[k] for k in keys if k in picked]
         epics = [i["key"] for i in issues if _is_epic(i)]
-        children = []
-        if epics:
-            # Newer projects link children with `parent`, older ones with "Epic Link".
-            for field in ("parent", '"Epic Link"'):
-                try:
-                    children = self.search(f"{field} in ({','.join(epics)})", fields)
-                except httpx.HTTPStatusError as e:
-                    if e.response.status_code != 400:
-                        raise
-                    continue
-                if children:
-                    break
-        issues += children
+        issues += self._children_of(epics, fields) if epics else []
         parents = [i["key"] for i in issues if i["key"] not in epics]   # one level of sub-tasks
         for i in range(0, len(parents), 50):
             issues += self.search(f"parent in ({','.join(parents[i:i + 50])})", fields)
@@ -275,17 +297,20 @@ class Jira:
             return ""
 
     def list_confluence_spaces(self):
-        """Confluence shares the Atlassian Cloud auth — base_url typically points to
-        the Jira site. We use the wiki path on the same site."""
-        if not self.ok():
-            return []
-        try:
-            r = httpx.get(f"{self.base}/wiki/rest/api/space",
-                          headers=self._headers(),
-                          params={"limit": 50, "type": "global"}, timeout=20.0)
-            r.raise_for_status()
-            data = r.json() or {}
-            return [{"key": s.get("key"), "name": s.get("name")}
-                    for s in (data.get("results") or [])]
-        except Exception:  # noqa: BLE001
-            return []
+        """Every current space the account can see, team spaces before personal ones.
+        Confluence shares the Atlassian Cloud auth and lives under /wiki on the same site.
+        Errors propagate: an empty list means there are no visible spaces, nothing else."""
+        spaces, cursor = [], None
+        for _ in range(MAX_SPACE_PAGES):
+            params = {"limit": 250, "status": "current", "sort": "name"}
+            if cursor:
+                params["cursor"] = cursor
+            data = self._get("/wiki/api/v2/spaces", params)
+            spaces += data.get("results") or []
+            # Only the cursor is taken from the link, so credentials stay on self.base.
+            next_link = (data.get("_links") or {}).get("next") or ""
+            cursor = (parse_qs(urlsplit(next_link).query).get("cursor") or [None])[0]
+            if not cursor:
+                break
+        spaces.sort(key=lambda s: s.get("type") == "personal")   # stable: keeps name order
+        return [{"key": s.get("key"), "name": s.get("name")} for s in spaces]

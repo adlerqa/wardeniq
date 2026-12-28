@@ -45,8 +45,10 @@ async function startApp() {
     await navigateTo("config");
     return;
   }
-  const hashView = (location.hash || "").replace(/^#/, "");
-  await navigateTo(hashView || nav.view || "dashboard"); // restore last view, not always Dashboard
+  // The address wins (a pasted or bookmarked link); otherwise restore the last screen.
+  const route = parseRoute(location.hash);
+  if (route) await applyRoute(route);
+  else await navigateTo(nav.view || "dashboard");
 }
 // If the user arrived via an invitation LINK (/invite?token=… or ?token=…), resolve
 // the token, steer them through login-in-context, then straight to accept/decline.

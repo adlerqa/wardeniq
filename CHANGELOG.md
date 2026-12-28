@@ -10,6 +10,232 @@
   without advancing `progress_at` (`update_job_progress()`, `merge_job_result()`, an
   explicit worker `update_job()`, or a changing dynamic `heartbeat(..., message=...)`
   caption), letting `sweep_stale_jobs()` mark stalled jobs failed and unblock migrations.
+
+## v1.0.1 — 2026-12-27
+
+### Added
+
+- **Features built from Jira tickets get API tests on the endpoints in their code.** Tickets
+  name no endpoints, so these features had no API tests at all ("api: no evidence"): asking
+  the model for endpoints made them up. wardenIQ now reads them from the project's code index.
+  For each ticket it takes the endpoints declared in the files the ticket's pull requests
+  changed, and the endpoints whose handler calls code those PRs changed. A ticket that changed
+  only screens gets none, and a ticket with no PR yet gets one only on a strict similarity
+  match. Endpoint declarations are read without a model: Express, Koa, Gin, FastAPI, Flask,
+  NestJS, Spring, Go and Firebase HTTP and callable functions (including `.region()` and
+  `.runWith()`). Each endpoint keeps only its own code: a call ends at its closing
+  parenthesis, a Python handler at its last indented line, a Java or TypeScript method at its
+  closing brace. The API prompt gets each
+  endpoint's handler code and takes request fields and status codes from it, and the API
+  tests are checked against that code. Other cases still carry no invented status code.
+  Features whose documents write out no endpoint use these endpoints instead of guessing
+  CRUD routes. The job result lists them under `code_apis`. `TESTGEN_CODE_API_LIMIT` (default
+  12, `0` off) caps how many are used.
+- **A function's code chunk now includes the statement that declares it.** The code index
+  splits files into functions. The handler in `exports.x = functions.https.onRequest(` with
+  the function on the next line, or a decorated Python route, went into one chunk and the
+  line naming it into another. On one Firebase backend 30% of the HTTP functions lost their
+  code that way. A function now takes in its top-level statement's first lines (up to 8
+  above it) and closing lines (up to 2 below). The chunker is part of the index fingerprint,
+  so the next Mind Map run rebuilds each index once.
+
+### Fixed
+
+- **The code index reads source files whole.** Every file was cut at 40 KB, and any file over
+  240 KB was dropped as "huge generated". On a real Firebase + Flutter repository that hid
+  18% of the implementation code: the second half of 190 files and a 248 KB backend module
+  with 14 endpoints. The Mind Map reported that code as uncovered because it never saw it.
+  Files are now read whole up to `MINDMAP_MAX_FILE_KB` (default 1024). A file over 40 KB is
+  left out only when it is generated or minified: a code-generator header, a generated file
+  name (`.min.js`, `.g.dart`, `.pb.go` ...) or minified lines. The Mind Map job lists the
+  files left out, and why, under `skipped_too_large` and `skipped_generated`. The new rules
+  are part of the index fingerprint, so the next Mind Map run rebuilds an index made with
+  the old cut once (about 15% more chunks to embed on that repository).
+  `MINDMAP_MAX_TOTAL_MB` (default 500) caps the source text read from one repository.
+  **Upgrade note:** after upgrading, every project's code index is rebuilt on its next Mind
+  Map run, with more chunks to embed than before. With a paid embedding provider, expect
+  that one-off cost.
+
+- **The Mind Map now uses the same coverage figures as the rest of the app.** A reviewed feature
+  showed only the Mind Map review's own verdicts, while an unreviewed feature showed coverage
+  from all sources, and the header counted reviewed features only. Every feature and the header
+  now use coverage from all sources (linked PRs, ticket branches, merged commits and the code
+  review), and the header is the average of the features, as on the Dashboard. The code
+  review's own verdicts are shown on a separate line and in the feature tooltips. A feature
+  with no review is placed under the project's repository instead of a "(no repository)"
+  branch, which was also counted as a second repository. The project Mind Map API now returns
+  `repos`.
+
+## v1.0.0 — 2026-12-26
+
+### Generally available
+
+- **wardenIQ 1.0 is generally available.** It is supported and maintained by the AdlerQA team
+  and built to run in production. From 1.0 on, releases follow semantic versioning: minor and
+  patch releases keep your data, `.env` settings and API working, and apply database changes
+  automatically on start. Breaking changes come only in a major release, with upgrade steps
+  here. The README has a new **Support & releases** section, `SECURITY.md` lists the supported
+  versions (1.x), and `docs/installation.md` has an **Upgrading** guide (back up, pull, restart,
+  roll back). The beta and "early, evolving" wording is gone from the README, roadmap, docs
+  site and config comments.
+- Manual runs of the Docker publish workflow now default to the `edge` tag instead of `beta`.
+  `latest` and `X.Y.Z` are still published only from version tags. Installs that pinned
+  `adlerqa/wardeniq:beta` should move to `latest` or a version (see
+  [Configuration](docs/configuration.md)).
+
+### Changed
+
+- **Automation coverage now reads the tests' code, and counts only end-to-end tests that
+  check the case.** Automation coverage compared test *names* only. Any test whose name shared
+  about 18% of its words with a generated case counted as automating it, with no LLM check by
+  default (`AUTOMATION_USE_LLM` was off). So a "user login with valid credentials" test covered
+  "user can reset password with a valid email", one broad test covered many cases, and
+  `describe(...)` group names counted as tests. Features showed ~90% automation next to 20–30%
+  code coverage. Now (`app/automation_verify.py`):
+  - Each scanned test is stored with its **code** (Playwright, Cypress, WebdriverIO, Jest/Mocha,
+    pytest, JUnit/TestNG, Cucumber), its `describe`/class/feature as context, and whether it is
+    skipped. `describe` blocks and `test.step` are no longer tests.
+  - Each test is classified from its code and file: **end to end** (drives the running app in a
+    browser, or calls its HTTP API), **integration** (app run inside the test process, e.g.
+    supertest or FastAPI `TestClient`, or a UI test with the backend stubbed by `route.fulfill` /
+    `cy.intercept`), **unit**, or **manual** (Markdown or JSON test descriptions).
+  - Candidates are found by BM25 over each test's name **and code**, then an LLM reads the code
+    next to the case's steps and expected result and answers verified / partial / none, quoting
+    the assertion it relied on.
+  - The verdict is checked against the code: the quoted assertion must be in that test, the test
+    must assert something, and it must be end to end and not skipped. An unsupported "verified"
+    becomes "partial" (needs review).
+  - Statuses: **verified end to end** (the only one counted), **partly verified**, **not end to
+    end**, **not checked** (the LLM call failed) and **no test**. Gap Analysis shows the quoted
+    check, what the test doesn't check, and why a test isn't end to end. The CSV/PDF exports use
+    the same statuses.
+
+  - A test is classified from its own code plus the file's shared set-up (imports, `beforeEach`,
+    fixtures it takes, helpers it calls), so a stub in one error-path test no longer demotes the
+    other tests in the file. Checks through page objects or custom commands
+    (`loginPage.expectWelcome()`, `cy.checkToast()`) count as assertions, and an HTTP client
+    from a fixture counts as an API call unless the repo's fixtures wrap the app in-process.
+    Component tests (`cy.mount`, Playwright CT) and tests with a mocked `page` are not end to end.
+  - The quoted check must be (nearly) a whole line of the test and share a word with the case;
+    a fragment like `expect(` grounds nothing. Long tests reach the reviewer with their start,
+    every assertion line and their end.
+  - pytest bodies come from `ast` (exact extent; class- and module-level skips). JUnit 5
+    `@ParameterizedTest`/`@RepeatedTest` are read, and `@Disabled("a; b")` and a disabled class
+    are seen. A test's code never runs into the next test. Postman checks are stored as plain
+    lines.
+  - Reviewer calls are bounded: no retries, a per-call timeout
+    (`AUTOMATION_VERIFY_CALL_TIMEOUT_SECONDS`, default 180) and a time budget per scan
+    (`AUTOMATION_VERIFY_BUDGET_SECONDS`, default 900; `0` turns the review off). Cases not
+    reached are "not checked", and the scan finishes instead of stalling on a slow local model.
+    One malformed answer affects only its own case.
+
+  `AUTOMATION_USE_LLM` is removed: there is no name-only mode any more. **Rescan your test repos**
+  after upgrading. Older scans stored no code, so they show as "matched by test name only (older
+  scan)" until rescanned. In a project with several test repos, a repo not rescanned yet is
+  named in Gap Analysis, and cases it might cover show as "not checked" with a rescan note,
+  never as "no test".
+
+
+### Added
+
+- **Code coverage from a feature's Jira ticket, not only from linked PRs.** **Check ticket
+  branches** finds branches named after the feature's ticket, and commits on the default branch
+  that name it, then judges which test cases that code implements. For an epic, its child
+  tickets and sub-tasks count too. A rerun redoes only branches whose commits changed and
+  failed results (**Retry N failed**), and links PRs already pulled in that name the ticket.
+  A branch is judged again when the feature's test cases change, and **Re-judge all** redoes
+  everything. Like the other analyses that call the model, it is admin-only (or a token with
+  `analysis:run`), and only one check per feature runs at a time.
+  API: `POST /api/features/{fid}/ticket-branches` accepts `only_failed` and `force`.
+- **Shareable addresses for every screen:** `#/projects/<id>`, `#/projects/<id>/features`,
+  `#/features/<id>`, and a feature's tools at `#/features/<id>/gap-analysis`, `/test-plan`,
+  `/validator` and `/cases`. Opening one loads that feature and its project first. Back and
+  Forward move between screens.
+- **Scoped API tokens.** A viewer or editor token can also be granted named scopes
+  (`settings:read`, `settings:write`, `tokens:write`, `repos:write`, `projects:delete`,
+  `content:delete`, `analysis:run`, `audit:read`), so integrations can change settings, manage
+  repos and keys, or run analyses through the API. Tokens with write scopes must expire (90 days
+  by default, 365 at most). A token can't create a token with more than it has, and can revoke
+  only itself or tokens made from it. Revoking a token also revokes every token made from it,
+  and a token stops working once the token that made it is revoked or expired. A token limited
+  to some projects can't reach other projects' repos, PRs or cycle templates through a scope,
+  and can't hold the instance-wide scopes (`settings:read`, `settings:write`, `audit:read`).
+  User management is never grantable. Scoped write calls are audited.
+- **Feature tiles show code and test coverage bars** (`GET /api/projects/{pid}/feature-coverage`).
+- **A feature shows when its analysis is still running**, with a live notice on the coverage
+  card until the background jobs finish.
+- **Usage & Cost can be sorted and filtered** by cost, tokens, time, project, type, model and
+  status.
+- **Mind Map: Index code (free)** indexes the main branch with local embeddings and no LLM
+  calls. A new feature is then reviewed against that index automatically (8 windows by default,
+  `MINDMAP_AUTO_REVIEW`, `MINDMAP_AUTO_MAX_WINDOWS`). A Mind Map run can be limited to chosen
+  features (`feature_ids`), and its window count capped (`max_windows`, `MINDMAP_MAX_WINDOWS`,
+  default 16). The feature page says how many code windows a review read ("read 16 of 64").
+- **Phone layout.** Below 820px the sidebar becomes a slide-out menu, the header takes two rows,
+  and pages use the full width.
+- **Dashboard tiles open the page behind each number.**
+- **The feature page shows its Jira tickets** at the top, and a failed generation can be retried
+  from there.
+
+- **Single-repo projects, and projects without a separate test repo.** A repository could be
+  connected as an app repo or a test repo, never both, and its kind had to be Backend or
+  Frontend. Now:
+  - **Kind** has a **Single repo (mono)** option for one repository with no backend/frontend split.
+    It is listed first and is the default when connecting an app repo in the UI. The wizard shows
+    Kind on every app repo row, before the repo is added, and it can now be changed on the project
+    page after a repo is connected. The **Test** kind is offered only for test-only repos, so a
+    repo that holds the app and its tests is never labelled as just Test.
+  - In the create-project wizard, a repo selected as an app repo stays available under **Test
+    repositories**, sorted to the top. Picking it in both connects it once: it keeps its webhook
+    and code analysis, and is also scanned for tests in Gap Analysis.
+  - For repos already connected, the project page has a **Use for tests** button, and **App +
+    tests in the same repo** as a type when connecting one.
+  - When an app repo is scanned, `features/`, `stories/` and `scenarios/` folders no longer count
+    as tests by themselves, since they usually hold product code or docs there. Dedicated test
+    repos are scanned as before.
+
+  API: `POST /api/projects/{pid}/repos` accepts `contains_tests`, and admins can change it with
+  `POST /api/repos/{rid}/contains-tests`, and a repo's kind with `POST /api/repos/{rid}/kind`.
+
+### Fixed
+
+- **Usage history survives deleting a project or feature.** Jobs that recorded LLM usage are
+  archived instead of deleted, and Usage & Cost labels them "(deleted)".
+- **Mind Map usage is saved while the run is going** (every 20 seconds), so a long run shows its
+  cost before it finishes and keeps it if it is interrupted.
+- **The Mind Map no longer shows 0% for features that have coverage.** Until a feature is
+  reviewed, it shows coverage from all sources (PRs, branches, main commits).
+- **The Dashboard's coverage is the average of the features' own figures.** Code and automation
+  coverage on the Dashboard, and on each project there, are now the mean of what each feature
+  tile shows. Before, code coverage counted only linked PRs, and automation added PR and branch
+  "developer test" flags on top of the matched tests, so it read 99% while the features read
+  about 77%.
+- **The project coverage map no longer shows outdated results**, and it warns when the code
+  index was built with older rules.
+- **Code indexing reads up to 5000 source files** instead of stopping at 400
+  (`MINDMAP_MAX_FILES`).
+- **Model calls retry on temporary errors** (rate limits, overload, timeouts) before failing a
+  job (`LLM_TRANSIENT_RETRY_WAITS`, default 2, 6 and 15 seconds).
+- **`run.sh` starts on Docker kernel 7.0.14 and later**, which fixed the rseq change that broke
+  MongoDB's allocator. It still refuses 6.19 through 7.0.13 (#27).
+- **Ticket branch checks:** a branch more than 300 commits ahead is compared at its real head;
+  GitLab merge commits on the default branch no longer count as ticket commits, and keys named
+  only in a commit's body are found; a hand-typed feature key such as "Payments" is no longer
+  treated as a Jira ticket.
+- **A malformed shared link no longer stops the app from loading**, and ids in links must be
+  id-shaped.
+- **The Connect repository form resets Type and Kind for each project.** They kept the last choice
+  when you opened another project, so after connecting a test repo in one project, an app repo in
+  the next could be connected as a test repo by mistake.
+- **Removing a repo now also removes the tests scanned from it.** They stayed behind when a repo was
+  removed or its project deleted, and kept counting towards the project's automation coverage on
+  later scans.
+- **Confluence spaces show up when creating a project.** The list only asked for spaces of type
+  "global", so collaboration, onboarding and personal spaces were left out, and sites that have
+  only those showed "0 space(s) available". It also stopped at 50. It now has every current space
+  the account can see, personal spaces last, read from Confluence's v2 API because the old
+  endpoint is deprecated. A Confluence failure (no access, a timeout) now shows its reason
+  instead of an empty list.
 - **The GitHub poller no longer shifts its sync cursor by the server's UTC offset.**
   `last_synced` was computed by reading GitHub's UTC `...Z` timestamps as local time,
   so on a server whose timezone is not UTC (or across a daylight-saving change) the

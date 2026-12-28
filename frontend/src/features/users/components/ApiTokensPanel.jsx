@@ -40,6 +40,16 @@ export default function ApiTokensPanel() {
         </div>
         <div id="at-proj-list" className="proj-checklist" hidden></div>
       </div>
+      <div className="at-scopes" style={{ marginTop: "14px" }}>
+        <label style={{ display: "block", marginBottom: "2px" }}>Extra permissions (scopes)</label>
+        <div className="muted" style={{ fontSize: "12px", marginBottom: "6px" }}>
+          Admin-only operations this token may also do. Leave all unticked for a plain
+          viewer or editor token. A token with any change permission must expire (90 days
+          if left blank, 365 at most). Users and database settings are never available to
+          tokens.
+        </div>
+        <div id="at-scope-list" className="at-scope-list"></div>
+      </div>
       <div className="muted" id="at-msg" style={{ marginTop: "8px" }}></div>
       <div id="at-list" style={{ marginTop: "14px" }}></div>
     </div>

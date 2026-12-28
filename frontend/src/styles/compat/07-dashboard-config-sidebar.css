@@ -679,3 +679,190 @@ button:disabled {
 #case-confirm {
   z-index: 80;
 }
+
+/* Feature page: the Jira ticket(s) the feature came from, under its name. */
+.feature-tickets {
+  margin-top: 6px;
+  font-size: 12.5px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.ticket-chip {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(19, 112, 171, 0.45);
+  background: rgba(19, 112, 171, 0.12);
+  font-weight: 600;
+  font-size: 12px;
+  color: inherit;
+  text-decoration: none;
+}
+a.ticket-chip:hover { border-color: rgba(19, 112, 171, 0.8); }
+
+/* Coverage card: where the code coverage comes from. */
+.cov-sources {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 12px;
+  font-size: 12.5px;
+}
+.cov-source {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.cov-source-label {
+  min-width: 190px;
+  color: var(--muted, #94a3b8);
+}
+.cov-source-body { flex: 1; }
+.cov-branch { margin-right: 10px; }
+.cov-error { color: #f6a623; }
+
+/* Feature coverage card: analysis still running */
+.cov-running {
+  margin: 4px 0 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(96, 165, 250, 0.35);
+  border-radius: 10px;
+  background: rgba(59, 130, 246, 0.08);
+  font-size: 12.5px;
+}
+.cov-running-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cov-running ul {
+  margin: 6px 0 0 22px;
+  padding: 0;
+  line-height: 1.6;
+}
+.cov-spinner {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid rgba(96, 165, 250, 0.3);
+  border-top-color: #60a5fa;
+  animation: cov-spin 0.9s linear infinite;
+  flex: none;
+}
+@keyframes cov-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cov-spinner {
+    animation: none;
+  }
+}
+.cov-provisional {
+  opacity: 0.45;
+}
+.cov-kids {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.cov-kids .ticket-chip {
+  font-size: 11px;
+  padding: 1px 7px;
+}
+.cov-source .ghost + .ghost {
+  margin-left: 6px;
+}
+
+/* API token scopes picker */
+.at-scope-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 8px 16px;
+}
+.at-scope {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.at-scope input {
+  margin-top: 3px;
+}
+.at-scope code {
+  font-size: 11px;
+}
+
+/* Mind Map: coverage from all sources, and the code index status */
+.mm-combined {
+  margin: 6px 0;
+  font-size: 12.5px;
+}
+.mm-index-line {
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+/* Feature tiles: code and automation coverage at a glance */
+.feat-cov {
+  margin: 12px 0 4px;
+  min-height: 46px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.feat-cov[aria-busy="true"]::before {
+  content: "";
+  height: 6px;
+  border-radius: 99px;
+  background: rgba(148, 163, 184, 0.12);
+}
+.feat-cov-row {
+  display: grid;
+  grid-template-columns: 38px 1fr 44px;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+}
+.feat-cov-l {
+  color: var(--muted, #94a3b8);
+}
+.feat-cov-row b {
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.feat-cov-track {
+  height: 6px;
+  border-radius: 99px;
+  background: rgba(148, 163, 184, 0.15);
+  overflow: hidden;
+}
+.feat-cov-track i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+}
+.feat-cov-track i.code {
+  background: linear-gradient(90deg, #34d399, #10b981);
+}
+.feat-cov-track i.auto {
+  background: linear-gradient(90deg, #60a5fa, #38bdf8);
+}
+.feat-cov-foot {
+  font-size: 11px;
+}
+.feat-cov-ready {
+  color: #34d399;
+}
+.feat-cov-running {
+  color: #60a5fa;
+}
+.feat-cov-none {
+  font-size: 11.5px;
+}

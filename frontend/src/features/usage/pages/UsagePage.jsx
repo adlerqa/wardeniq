@@ -142,6 +142,41 @@ export default function UsagePage() {
             </div>
           </div>
 
+          <div className="usage-recent-filters">
+            <label>
+              Sort by
+              <select id="usage-recent-sort" className="usage-select">
+                <option value="when:desc">Newest first</option>
+                <option value="cost:desc">Highest cost first</option>
+                <option value="tokens:desc">Most tokens first</option>
+                <option value="when:asc">Oldest first</option>
+                <option value="" hidden>
+                  By column
+                </option>
+              </select>
+            </label>
+            <label>
+              Project
+              <select id="usage-recent-project" className="usage-select" />
+            </label>
+            <label>
+              Process
+              <select id="usage-recent-type" className="usage-select" />
+            </label>
+            <label>
+              Model
+              <select id="usage-recent-model" className="usage-select" />
+            </label>
+            <label>
+              Status
+              <select id="usage-recent-status" className="usage-select" />
+            </label>
+            <label className="usage-recent-check">
+              <input id="usage-recent-paid" type="checkbox" /> Only processes that cost money
+            </label>
+          </div>
+          <div id="usage-recent-summary" className="usage-recent-summary" />
+
           <div className="usage-table-area">
             <div id="usage-recent" />
           </div>

@@ -58,9 +58,14 @@ Out of scope:
 
 ## Supported versions
 
-wardenIQ is `v0.5.0`. Security fixes are made against the `main` branch
-and shipped in the next release. Please upgrade to the latest release before
-reporting an issue if you can.
+| Version | Supported |
+|---|---|
+| 1.x (latest release) | Yes: bug and security fixes |
+| 0.x (pre-GA) | No: please upgrade to 1.x |
+
+Security fixes are made against the `main` branch and shipped in the next 1.x
+release. Please upgrade to the latest release before reporting an issue if you
+can.
 
 ## Handling secrets in reports
 
