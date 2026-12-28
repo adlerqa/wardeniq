@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### Added
+
+- **Refresh tickets on a feature built from Jira.** When a ticket is added to the epic or a
+  ticket's description or acceptance criteria change, **Refresh tickets** on the feature page
+  reads the tickets again and lists what is new, changed or no longer in Jira. **Make the next
+  version** then builds the next version from the tickets as they are now, keeping the
+  version's other sources and its generation size, carries the cases that still apply and
+  writes cases for the rest. When generation finishes, automation coverage and the code review
+  run as after any generation, and the ticket branch and PR check now runs too. A new status,
+  priority, label or link is not a change. Checking also stores the epic's tickets again, so
+  PRs that name a new ticket link to the feature straight away. API:
+  `POST /api/features/{id}/refresh-tickets` with `{"dry_run": true}` to check and
+  `{"dry_run": false}` to make the version.
+
 ## v1.0.1 — 2026-12-27
 
 ### Added

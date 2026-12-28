@@ -38,6 +38,28 @@ To pick up ticket changes later, open the feature, choose **New version**, and p
 **Jira tickets** card. The picker starts from the tickets the last version was read from; change the
 ticks to add or drop tickets. The existing version diff keeps the cases that still apply and retires the rest.
 
+### Refresh tickets
+
+When tickets are added to the epic, or a ticket's text changes, use **Refresh tickets** next
+to the feature's Jira ticket links (only on the latest version of a feature read from Jira):
+
+1. wardenIQ reads the same tickets again (an epic with everything under it now) and lists the
+   tickets that are new, changed or no longer in Jira. Only the summary, description,
+   acceptance criteria and (if the version read them) comments count: a new status,
+   priority, label or link is not a change. Nothing is made yet, but the epic's tickets are
+   stored again, so PRs that name a new ticket link to the feature from now on.
+2. **Make the next version** builds the next version from the tickets as they are now. The
+   version's documents, Confluence pages and Figma design are kept as they were, and the
+   generation size and focus of the last run are reused. As with New version, the cases that
+   still apply are carried and the new tickets get cases of their own.
+3. When generation finishes, automation coverage and the code review run as after any
+   generation, and the ticket branch and PR check runs too, so the new tickets' branches and
+   PRs are judged against the new cases.
+
+From a script: `POST /api/features/{id}/refresh-tickets` with `{"dry_run": true}` returns
+`changes` (`added`, `changed`, `removed`, `unchanged`); `{"dry_run": false}` also returns
+the new version's `feature_id`, `version` and generation `job_id` when something changed.
+
 Good to know:
 
 - wardenIQ calls Jira from where it runs (an outbound HTTPS request with your saved

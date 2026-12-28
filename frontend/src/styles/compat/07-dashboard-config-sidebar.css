@@ -701,6 +701,14 @@ button:disabled {
   text-decoration: none;
 }
 a.ticket-chip:hover { border-color: rgba(19, 112, 171, 0.8); }
+/* Refresh tickets: what changed in Jira since this version, under the ticket chips. */
+.ticket-refresh {
+  flex-basis: 100%;
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  margin-top: 2px;
+}
 
 /* Coverage card: where the code coverage comes from. */
 .cov-sources {

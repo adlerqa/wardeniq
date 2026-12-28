@@ -1284,10 +1284,86 @@ function renderTickets(f) {
             ? `<a class="ticket-chip" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.key)}</a>`
             : `<span class="ticket-chip">${esc(l.key)}</span>`,
         )
-        .join(" ")
+        .join(" ") +
+      (canRefreshTickets(f)
+        ? ` <button class="ghost needs-editor" type="button" id="d-tickets-refresh" onclick="checkTicketRefresh()"` +
+          ` title="Read the tickets again from Jira and see what was added or changed since this version">Refresh tickets</button>` +
+          `<div id="d-tickets-refresh-result" class="ticket-refresh" hidden></div>`
+        : "")
     : "";
   box.hidden = !links.length;
 }
+// Refresh tickets: only the latest version of a feature read from Jira tickets.
+function canRefreshTickets(f) {
+  if (!f || !(f.jira_keys || []).length) return false;
+  const versions = f.versions || [];
+  return !versions.length || versions[versions.length - 1].id === f.id;
+}
+// What changed in Jira since this version, as HTML.
+function ticketRefreshSummary(r) {
+  const c = (r && r.changes) || {};
+  const list = (items) =>
+    items.map((t) => `<b>${esc(t.key)}</b> ${esc(t.summary || "")}`).join("; ");
+  const lines = [];
+  if ((c.added || []).length) lines.push(`New: ${list(c.added)}`);
+  if ((c.changed || []).length) lines.push(`Changed: ${list(c.changed)}`);
+  if ((c.removed || []).length) lines.push(`No longer in Jira: ${list(c.removed)}`);
+  if (!lines.length)
+    return `<span class="muted">Nothing new in Jira: ${c.unchanged || 0} ticket(s), none added or changed since this version.</span>`;
+  const limit = r.limit_reached
+    ? `<div class="muted">Jira returned the most tickets wardenIQ reads at once; some may be missing.</div>`
+    : "";
+  return (
+    lines.map((l) => `<div>${l}</div>`).join("") +
+    limit +
+    `<div class="muted">Making the next version keeps the test cases that still apply, writes cases for what is new, ` +
+    `then updates automation coverage, the code review and the ticket branch and PR check.</div>` +
+    `<button class="needs-editor" type="button" id="d-tickets-apply" onclick="applyTicketRefresh()">Make the next version</button>`
+  );
+}
+window.checkTicketRefresh = async () => {
+  if (!currentFeature) return;
+  const out = $("#d-tickets-refresh-result");
+  const btn = $("#d-tickets-refresh");
+  if (btn) btn.disabled = true;
+  out.hidden = false;
+  out.innerHTML = `<span class="muted">Reading the tickets from Jira…</span>`;
+  try {
+    const r = await api(`/api/features/${currentFeature}/refresh-tickets`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ dry_run: true }),
+    });
+    out.innerHTML = ticketRefreshSummary(r);
+  } catch (e) {
+    out.innerHTML = `<span class="err">${esc(e.message || "failed")}</span>`;
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+};
+window.applyTicketRefresh = async () => {
+  if (!currentFeature) return;
+  const out = $("#d-tickets-refresh-result");
+  const btn = $("#d-tickets-apply");
+  if (btn) btn.disabled = true;
+  try {
+    const r = await api(`/api/features/${currentFeature}/refresh-tickets`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ dry_run: false }),
+    });
+    if (!r.job_id) {
+      out.innerHTML = ticketRefreshSummary(r);
+      return;
+    }
+    toast(`Version ${r.version} created from the tickets in Jira`);
+    openFeature(r.feature_id).then(() => watchFeatureGen(r.job_id, r.feature_id));
+    loadFeatures();
+  } catch (e) {
+    out.innerHTML = `<span class="err">${esc(e.message || "failed")}</span>`;
+    if (btn) btn.disabled = false;
+  }
+};
 function renderMatchKey(f) {
   const box = $("#d-match-key");
   if (!box) return;
